@@ -71,6 +71,12 @@ tasks:
     desc: Установить обе игры с отдельных дисков на один HDD в VoxelCore
     cmds: ['{{.PYTHON}} -B tools/media.py install {{.CLI_ARGS}}']
   play:
+    desc: Запустить постоянный мир разработки
+    cmds: ['{{.PYTHON}} -B tools/play.py {{.CLI_ARGS}}']
+  play:reset:
+    desc: Пересоздать мир разработки
+    cmds: ['{{.PYTHON}} -B tools/play.py --reset']
+  demo:play:
     desc: Открыть Peka в тестовом мире до нажатия Esc
     cmds: ['{{.PYTHON}} -B tools/project.py play {{.CLI_ARGS}}']
   pc:
