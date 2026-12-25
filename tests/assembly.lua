@@ -1,4 +1,4 @@
--- Используем штатные инвентари, события блока и панель мода в одноразовом мире
+-- Используем штатные инвентари, события блока и панель мода при создании мира
 local case,hardware,terminal,pid
 local x,y,z=0,27,0
 
@@ -21,6 +21,14 @@ end
 local media=os.getenv("D2_MEDIA_PACK")=="yes"
 local dev=os.getenv("D2_DEV_DISKS")=="yes"
 
+local persistent=os.getenv("D2_WORLD_NAME")
+
+local function play()
+    print("D2_OK","ПКМ по корпусу открывает инвентарь, по DM 140 - экран. PT 80 в слоте 7. Shift + Esc - выход, F8 - завершение")
+    app.sleep_until(function() return not world.is_open() or input.is_pressed("key:f8") end)
+    if world.is_open() then app.close_world(persistent~=nil) end
+end
+
 local function prepare()
     local packs={"base","peka"}
     if os.getenv("D2_USB_EXAMPLE")=="yes" then packs[#packs+1]="usb_clock" end
@@ -31,7 +39,12 @@ local function prepare()
         app.set_setting("display.framerate",0)
         assert(app.get_setting("display.framerate")==0)
     end
-    app.new_world("PekaTest","217","base:flat_grass")
+    if persistent and world.exists(persistent) then
+        app.open_world(persistent)
+        assert(world.is_open())
+        return
+    end
+    app.new_world(persistent or "PekaTest","217","base:flat_grass")
     assert(world.is_open())
     if vc.is_headless() then pid=player.create("Builder") else pid=hud.get_player() end
     player.set_pos(pid,x-1.6,y-0.1,z+2.25)
@@ -327,6 +340,7 @@ end
 
 local function main()
     local a,b=prepare()
+    if persistent and not a then return play() end
     if os.getenv("D2_NET") then
         assert(loadstring(file.read("script:network_world.lua"),"@tests/network_world.lua"))()(a,b,pid,ticks,shoot,loadHdd,app,test,choose)
         if world.is_open() then app.close_world(false) end
@@ -387,8 +401,8 @@ local function main()
             local inv=player.get_inventory(pid)
             inventory.set(inv,24,item.index("peka:d2_service"),1)
         end
-        print("D2_OK","ПКМ по корпусу открывает инвентарь, по DM 140 - экран. PT 80 в слоте 7. Shift + Esc - выход, F8 - завершение")
-        app.sleep_until(function() return not world.is_open() or input.is_pressed("key:f8") end)
+        if persistent then app.save_world() end
+        return play()
     elseif system or desk then
         assert(loadstring(file.read("script:desktop.lua"),"@tests/desktop.lua"))()(a,pid,shoot,app,test,ticks)
     else

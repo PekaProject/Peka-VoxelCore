@@ -1,0 +1,82 @@
+version: '3'
+tasks:
+  compare:
+    desc: Собрать C и сравнить кадры с нативным кодом в LuaJIT и VoxelCore
+    cmds: ['{{.PYTHON}} -B tools/toolchain.py demo {{.CLI_ARGS}}']
+  island:
+    desc: Собрать воксельный остров и проверить кадры по нативной сборке
+    cmds: ['{{.PYTHON}} -B tools/toolchain.py island {{.CLI_ARGS}}']
+  test:media:
+    desc: Проверить отдельный пак в VoxelCore без игровых ресурсов
+    cmds: ['{{.PYTHON}} -B tools/media.py test {{.CLI_ARGS}}']
+  test:media:install:
+    desc: Установить обе игры с отдельных дисков на один HDD в VoxelCore
+    cmds: ['{{.PYTHON}} -B tools/media.py install {{.CLI_ARGS}}']
+  doom:
+    desc: Запустить локальный Doom на экране Peka в отдельном мире
+    cmds: ['{{.PYTHON}} -B tools/doom.py play {{.CLI_ARGS}}']
+  quake:
+    desc: Запустить свою копию Quake в тестовом мире VoxelCore
+    cmds: ['{{.PYTHON}} -B tools/quake.py play {{.CLI_ARGS}}']
+  test:update:
+    desc: Проверить обновление в VoxelCore на временном HDD
+    cmds: ['{{.PYTHON}} -B tools/update_tests.py {{.CLI_ARGS}}']
+  play:
+    desc: Запустить постоянный мир PekaDev
+    cmds: ["{{.PYTHON}} -B tools/play.py {{.CLI_ARGS}}"]
+  reset:
+    desc: Перенести мир play или dev в резервную папку
+    cmds: ['{{.PYTHON}} -B tools/play.py --reset {{.CLI_ARGS}}']
+  build:
+    desc: Собрать мод в build/content/peka
+    cmds: ["{{.PYTHON}} -B tools/project.py build {{.CLI_ARGS}}"]
+  package:
+    desc: Упаковать мод в проверенный ZIP
+    cmds: ["{{.PYTHON}} -B tools/project.py package {{.CLI_ARGS}}"]
+  demo:
+    desc: Открыть Peka в тестовом мире до нажатия Esc
+    cmds: ["{{.PYTHON}} -B tools/project.py play {{.CLI_ARGS}}"]
+  test:
+    desc: Проверить мод в изолированном VoxelCore
+    cmds: ["{{.PYTHON}} -B tools/project.py headless {{.CLI_ARGS}}"]
+  pc:
+    desc: Два корпуса и комплектующие в отдельном мире (F8 для выхода)
+    cmds: ["{{.PYTHON}} -B tools/project.py play --pc {{.CLI_ARGS}}"]
+  bios:
+    desc: ПК с BIOS и установщиком PekOS или указанным образом диска
+    cmds: ["{{.PYTHON}} -B tools/project.py play --pc --bios {{.CLI_ARGS}}"]
+  os:
+    desc: ПК с системной дискетой PekOS
+    cmds:
+      [
+        "{{.PYTHON}} -B tools/project.py play --pc --bios --system {{.CLI_ARGS}}",
+      ]
+  desk:
+    desc: Открыть готовый рабочий стол PekOS в VoxelCore
+    cmds:
+      - task: :pekos:desk:build
+      - "{{.PYTHON}} -B tools/project.py play --pc --bios --hdd build/pekos-hdd.img {{.CLI_ARGS}}"
+  dev:
+    desc: Открыть Peka с дисками DEV и SRC в постоянном мире PekaDevelopment
+    cmds: ["{{.PYTHON}} -B tools/development.py play {{.CLI_ARGS}}"]
+  media:
+    desc: Открыть Peka Media, --games добавляет игры
+    cmds: ["{{.PYTHON}} -B tools/media.py play {{.CLI_ARGS}}"]
+  net:
+    desc: Два компьютера в отдельном мире с роутером
+    cmds: ["{{.PYTHON}} -B tools/net_tests.py --mode play {{.CLI_ARGS}}"]
+  test:hardware:
+    desc: Проверить сборку, питание и сохранение инвентаря в VoxelCore
+    cmds:
+      [
+        "{{.PYTHON}} -B tools/project.py headless --pc --usb-example {{.CLI_ARGS}}",
+      ]
+  test:net:
+    desc: Wi-Fi, Ethernet и TCP, UDP, HTTP на локальном стенде VoxelCore
+    cmds: ["{{.PYTHON}} -B tools/net_tests.py {{.CLI_ARGS}}"]
+  bench:hardware:
+    desc: Измерить нагрузку от 1 до 16 фоновых ПК в VoxelCore
+    cmds:
+      [
+        "{{.PYTHON}} -B tools/project.py headless --suites background {{.CLI_ARGS}}",
+      ]

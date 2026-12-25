@@ -25,7 +25,7 @@ F2 открывает сохранение. Выберите слот и вве�
 | Исходники C | `.local/doom-src/linuxdoom-1.10/` или `.local/doom-src/engine.tar.gz` | `DOOM_SOURCE` | `--source` |
 | IWAD Doom Shareware | `.local/doom-src/doom1.wad` | `DOOM_WAD` | `--wad` |
 
-Команда `task doom` запускает E1M1, а `task doom -- --title` открывает заставку. Щёлкните по экрану, чтобы захватить мышь. Правый Ctrl (правый Option на Mac) освобождает её. В этом режиме мир временный.
+Команда `task voxelcore:doom` запускает E1M1, а `task voxelcore:doom -- --title` открывает заставку. Щёлкните по экрану, чтобы захватить мышь. Правый Ctrl (правый Option на Mac) освобождает её. В этом режиме мир временный.
 
 | Клавиши | Действие |
 | --- | --- |
@@ -45,7 +45,7 @@ F2 открывает сохранение. Выберите слот и вве�
 
 ```sh
 task doom:disk
-task os -- --data build/doom.img
+task voxelcore:os -- --data build/doom.img
 ```
 
 Установите PekOS, выньте системный диск и вставьте собранный образ. Запустите `A:/setup` или откройте `A:/doom.pek` в "Файлах".
@@ -60,7 +60,7 @@ task os -- --data build/doom.img
 
 ## Эффекты и музыка
 
-[Драйвер эффектов](../ports/doom/effects.inc) передаёт звуки из WAD в банк PCM. Музыку в реальном времени воспроизводит [FM-синтезатор](DEVICES.md#синтез-в-реальном-времени). Команда `task doom -- --audio effects` оставляет только звуки. Ключ `--mute` отключает и их.
+[Драйвер эффектов](../ports/doom/effects.inc) передаёт звуки из WAD в банк PCM. Музыку в реальном времени воспроизводит [FM-синтезатор](DEVICES.md#синтез-в-реальном-времени). Команда `task voxelcore:doom -- --audio effects` оставляет только звуки. Ключ `--mute` отключает и их.
 
 ## Проверка и измерения
 
@@ -79,7 +79,7 @@ task os -- --data build/doom.img
 
 ## Проверка компилятора без игровых данных
 
-`task test:doom -- --standalone` собирает код движка с [тестовой платформой](../tests/doom/check.c). Для этого нужны исходники linuxdoom и LuaJIT. Тест создаёт небольшой WAD в памяти и [сравнивает](../tests/doom.lua) исполнение на интерпретаторе и на сгенерированном Lua.
+`task doom:test -- --standalone` собирает код движка с [тестовой платформой](../tests/doom/check.c). Для этого нужны исходники linuxdoom и LuaJIT. Тест создаёт небольшой WAD в памяти и [сравнивает](../tests/doom.lua) исполнение на интерпретаторе и на сгенерированном Lua.
 
 ## Doom Shareware 1.9 для каталога
 

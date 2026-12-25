@@ -1,29 +1,36 @@
 version: '3'
 vars:
   PYTHON: '{{if eq OS "windows"}}python{{else}}python3{{end}}'
+env:
+  PYTHONIOENCODING: utf-8
 includes:
-  voxelcore: {taskfile: tasks/voxelcore.yml, flatten: true}
-  d2: {taskfile: tasks/d2.yml, flatten: true}
-  computer: {taskfile: tasks/computer.yml, flatten: true}
-  pekos: {taskfile: tasks/pekos.yml, flatten: true}
-  ports: {taskfile: tasks/ports.yml, flatten: true}
-  release: {taskfile: tasks/release.yml, flatten: true}
+  d2: ./core/Taskfile.yml
+  computer: ./computer/Taskfile.yml
+  pekos: ./system/Taskfile.yml
+  dev: ./system/dev/Taskfile.yml
+  voxelcore: ./platforms/voxelcore/Taskfile.yml
+  standalone: ./platforms/standalone/Taskfile.yml
+  doom: ./ports/doom/Taskfile.yml
+  quake: ./ports/quake/Taskfile.yml
+  media: ./platforms/voxelcore/media/Taskfile.yml
+  release: ./tools/release/Taskfile.yml
+  platform: ./tools/platform/Taskfile.yml
 tasks:
   default:
     silent: true
     cmds:
       - |
         echo "Peka"
-        echo "task setup        Подготовить компилятор d2cc"
-        echo "task test         Проверить VM и устройства в LuaJIT"
-        echo "task standalone   Загрузить PekOS в терминале"
-        echo "task build        Собрать мод VoxelCore"
-        echo "task play         Открыть постоянный мир VoxelCore"
-        echo "task package      Собрать архив мода"
+        echo "task setup             Проверить окружение и собрать d2cc"
+        echo "task build             Собрать платформу и мод"
+        echo "task test              Проверить зависимости и запустить тесты LuaJIT"
+        echo "task standalone:play   Открыть консоль PekOS"
+        echo "task voxelcore:play    Открыть мир PekaDev"
+        echo "task voxelcore:dev     Открыть мир PekaDevelopment с DEV и SRC"
         echo ""
-        echo "Разделы  voxelcore  d2  computer  pekos  ports  release"
-        echo "task help:voxelcore   Команды раздела"
-        echo "task --list           Все команды"
+        echo "Разделы  d2  computer  pekos  dev  voxelcore  standalone  doom  quake  media  release  platform"
+        echo "task help:voxelcore    Команды раздела"
+        echo "task --list            Все команды"
   help:*:
     silent: true
     vars:
@@ -31,22 +38,27 @@ tasks:
     requires:
       vars:
         - name: GROUP
-          enum: [voxelcore, d2, computer, pekos, ports, release]
-    cmds: ['task -t tasks/{{.GROUP}}.yml --list']
-  test:deps:
-    desc: Проверить циклы импортов Python и зависимости VM и компьютера
-    cmds: ['{{.PYTHON}} -B tools/test_dependencies.py']
-  check:
-    desc: Проверить VM, встроенную программу и сборку C в обоих окружениях
+          enum: [d2, computer, pekos, dev, voxelcore, standalone, doom, quake, media, release, platform]
+    cmds: ['{{.PYTHON}} -B tools/workspace.py help {{.GROUP}}']
+  doctor:
+    desc: Проверить наличие инструментов сборки
+    cmds: ['{{.PYTHON}} -B tools/workspace.py doctor']
+  setup:
+    desc: Проверить окружение и собрать d2cc
     cmds:
-      - task: test:deps
-      - task: test
-      - task: headless
-      - task: test:hardware
-      - task: test:cc
-      - task: test:fs
-      - task: test:os
-      - task: test:audio
-      - task: demo
-      - task: island
-      - task: package
+      - task: doctor
+      - task: d2:build
+  build:
+    desc: Собрать PekOS, Dev и мод VoxelCore
+    cmds:
+      - task: pekos:desk:build
+      - task: dev:build
+      - task: voxelcore:build
+  test:
+    desc: Проверить зависимости и запустить тесты LuaJIT
+    cmds:
+      - task: platform:test:deps
+      - task: d2:test
+  clean:
+    desc: Очистить кэш компилятора и сборки паков без удаления дисков и миров
+    cmds: ['{{.PYTHON}} -B tools/workspace.py clean']

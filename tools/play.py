@@ -4,19 +4,20 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from project import ROOT, build
+from paths import ROOT
+from profiles import PLAY_PROFILE as PROFILE, WORLDS, backup_world, prepare_world
+from project import build
 
-PROFILE = ROOT / ".local" / "profiles" / "play"
 USER = PROFILE / "user"
-WORLD = "PekaDev"
+WORLD = WORLDS["play"]
 
 STARTUP = """
 app.config_packs({"base", "peka"})
 
-if world.exists("PekaDev") then
-    app.open_world("PekaDev")
+if world.exists("@world") then
+    app.open_world("@world")
 else
-    app.new_world("PekaDev", "217", "base:flat_grass")
+    app.new_world("@world", "217", "base:flat_grass")
 end
 """
 
@@ -36,11 +37,15 @@ def main():
 
     parser.add_argument(
         "--reset",
-        action="store_true",
-        help="Пересоздать мир разработки",
+        choices=WORLDS,
+        help="Убрать выбранный мир в резервную папку",
     )
 
     args = parser.parse_args()
+    if args.reset:
+        backup_world(PROFILE, args.reset)
+        return
+
     game = args.game.resolve()
 
     exe = game / (
@@ -64,17 +69,10 @@ def main():
 
     shutil.copytree(mod, target)
 
-    # При необходимости удаляем только мир разработки.
-    if args.reset:
-        world = USER / "worlds" / WORLD
-
-        if world.exists():
-            shutil.rmtree(world)
-            print(f"Мир {WORLD} удалён", flush=True)
-
     # Сценарий автоматического открытия мира.
+    prepare_world(PROFILE, "play")
     startup = PROFILE / "startup.lua"
-    startup.write_text(STARTUP, encoding="utf-8")
+    startup.write_text(STARTUP.replace("@world", WORLD), encoding="utf-8")
 
     env = dict(os.environ)
     env.update(

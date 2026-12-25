@@ -44,13 +44,22 @@
 Установите [инструменты сборки](docs/RELEASES.md#мод) и выполните обе команды в корне проекта.
 
 ```sh
-task setup
-task package
+task d2:build
+task voxelcore:package
 ```
 
 Архив появится в `dist/`. Для сборки `dev.pek` и архива с исходниками установите LuaJIT с FFI и выполните `task dev:package`.
 
-Чтобы запустить PekOS без VoxelCore, выполните `task standalone`. [Виртуальную машину D2](docs/PLATFORM.md) можно встроить в свою игру, а для самого компьютера написать [свою ОС](docs/KERNEL.md).
+Чтобы запустить PekOS без VoxelCore, выполните `task standalone:play`. [Виртуальную машину D2](docs/PLATFORM.md) можно встроить в свою игру, а для самого компьютера написать [свою ОС](docs/KERNEL.md).
+
+## Разработка
+
+Из корня проекта вызовите `task` для быстрого старта или `task help:voxelcore` для списка команд мода. Для запуска укажите `VOXELCORE_ROOT` или положите игру в `.local/game/`.
+
+- `task voxelcore:play` открывает постоянный мир PekaDev.
+- `task voxelcore:dev` открывает отдельный постоянный мир PekaDevelopment. При первом запуске вы получите ПК и дискеты DEV и SRC. Нажмите F8, чтобы сохранить мир и выйти.
+
+[Команды компонентов и сброс мира](docs/PLATFORM.md#команды-разработки) · [Выбор проверки](docs/TESTS.md)
 
 ## Лицензии
 
