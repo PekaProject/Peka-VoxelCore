@@ -6,6 +6,7 @@
 
 | Что изменилось | Команда |
 | --- | --- |
+| Импорты в инструментах, VM или плате | `task test:deps` |
 | Исполнение D2IR и контроль бюджета | `task test -- --suites isa,float,limits,fuzz` |
 | Компилятор, связывание, стек C | `task test:cc -- --standalone` |
 | Сравнение кадров в нативной сборке, LuaJIT и VoxelCore | `task demo` |
