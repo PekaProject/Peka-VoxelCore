@@ -52,6 +52,8 @@ task voxelcore:package
 
 Чтобы запустить PekOS без VoxelCore, выполните `task standalone:play`. [Виртуальную машину D2](docs/PLATFORM.md) можно встроить в свою игру, а для самого компьютера написать [свою ОС](docs/KERNEL.md).
 
+В [прототипе для Minecraft Java 1.21.1](docs/MINECRAFT.md) можно поставить белый D2 на стол, увеличить память и работать в PekOS за монитором DM 140. Для запуска из исходников выполните `task minecraft:dev`.
+
 ## Разработка
 
 Из корня проекта вызовите `task` для быстрого старта или `task help:voxelcore` для списка команд мода. Для запуска укажите `VOXELCORE_ROOT` или положите игру в `.local/game/`.
