@@ -8,3 +8,6 @@
 *.pcm binary
 *.wav binary
 *.zip binary
+*.jar binary
+*.ogg binary
+gradlew.bat text eol=crlf
