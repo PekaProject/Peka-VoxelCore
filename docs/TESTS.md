@@ -25,6 +25,7 @@
 | Отдельное приложение PekOS | `task pekos:test:desk -- --section files`. Другие разделы рядом с `files` в [сценариях](../tests/pekos.lua) |
 | Просмотр, Рисование и второй видеовыход | `task pekos:test:desk -- --section graphics` |
 | Правка и запуск Lua без Dev | `task pekos:test:desk -- --section demo` |
+| Ускоритель 16.16 и его границы памяти | `task d2:test -- --suites fixed` |
 | Графика | `task d2:test -- --suites graphics,raster,panels` |
 | Звук | `task computer:test:audio` |
 | Регистрация внешних носителей | `task voxelcore:test:media` |
