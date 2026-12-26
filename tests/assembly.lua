@@ -18,7 +18,8 @@ local function waitBlock()
     app.sleep_until(function() return block.get(x,y,z)~=-1 end)
 end
 
-local media=os.getenv("D2_MEDIA_PACK")=="yes"
+local diskPack=os.getenv("D2_DISK_PACK")
+if diskPack=="" then diskPack=nil end
 local dev=os.getenv("D2_DEV_DISKS")=="yes"
 
 local persistent=os.getenv("D2_WORLD_NAME")
@@ -32,7 +33,7 @@ end
 local function prepare()
     local packs={"base","peka"}
     if os.getenv("D2_USB_EXAMPLE")=="yes" then packs[#packs+1]="usb_clock" end
-    if media then packs[#packs+1]="peka_media" end
+    if diskPack then packs[#packs+1]=diskPack end
     app.config_packs(packs)
     app.set_setting("chunks.load-distance",os.getenv("D2_NET")=="display" and 7 or 3)
     if os.getenv("D2_NO_VSYNC")=="yes" then
@@ -65,16 +66,12 @@ local function prepare()
         inventory.set(inventoryId,9+i,assert(item.index("peka:d2_"..name)),1)
     end
     inventory.set(inventoryId,33,item.index("peka:d2_hd32"),1)
-    if media then
-        local api=require("peka:media_api")
-        local slot=7
-        for name in (os.getenv("D2_MEDIA_ITEMS") or "tools,source"):gmatch("[%w_]+") do
-            local id="peka_media:disk_"..name
-            if api.image(id) then
-                inventory.set(inventoryId,slot,assert(item.index(id)),1)
-                slot=slot+1
-                if slot==9 then break end
-            end
+    if diskPack then
+        local api=require("peka:disk_api")
+        for i,name in ipairs({"tools","source"}) do
+            local id=diskPack..":disk_"..name
+            assert(api.image(id))
+            inventory.set(inventoryId,6+i,assert(item.index(id)),1)
         end
     end
     if not vc.is_headless() then
@@ -387,11 +384,20 @@ local function main()
         })
     elseif vc.is_headless() then
         if dev then
-            assert(loadstring(file.read("script:devkit.lua"),"@tests/devkit.lua"))()(a,pid,case)
-        elseif media then
-            assert(loadstring(file.read("script:media.lua"),"@tests/media.lua"))()(a,pid,case,choose)
+            -- Проверяем выданные дискеты после загрузки мира без повторной выдачи.
+            app.close_world(true)
+            app.open_world("PekaTest")
+            waitBlock()
+            ticks(8)
+            case=require("peka:chassis")
+            a=assert(case.get(x,y,z))
+            assert(loadstring(file.read("script:devkit.lua"),"@tests/devkit.lua"))()(a,pid,case,diskPack)
+        elseif diskPack then
+            assert(loadstring(file.read("script:disk_api.lua"),"@tests/disk_api.lua"))()(a,pid,case,choose,diskPack)
         else
-            assert(not hardware.parts["peka_media:disk_tools"])
+            for name,part in pairs(hardware.parts) do
+                assert(part[1]~="disk" or not name:find(":"))
+            end
             checkInventory(a,b)
         end
     elseif os.getenv("D2_PLAY")=="yes" then

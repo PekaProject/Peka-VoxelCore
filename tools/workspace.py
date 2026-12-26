@@ -29,7 +29,6 @@ def clean():
     for name in (
         "compiler",
         "content/peka",
-        "content/peka_media",
         "custom/content/peka",
     ):
         path = BUILD / name

@@ -1,6 +1,6 @@
 -- Метка на предмете относится только к каталогу носителей открытого мира
 local sectors = require("machine.sectors")
-local media = require("peka:media_api")
+local disks = require("peka:disk_api")
 local storage = {}
 local field = "peka:medium"
 local root, files, nextId
@@ -72,7 +72,7 @@ function storage.mount(box, index, capacity)
     local slot = index - 1
     if index == 9 then
         local kind = inventory.get(box.inv, slot)
-        local path = media.image(item.name(kind))
+        local path = disks.image(item.name(kind))
         if path then return readonly(path, capacity) end
         if kind == item.index("peka:d2_data") or kind == item.index("peka:d2_data32") then
             local default = capacity == 65536 and "data32" or "data"

@@ -1,0 +1,10 @@
+{
+    "id": "peka_media",
+    "title": "Peka Dev",
+    "version": "0.8.0",
+    "creator": "Dagger",
+    "description": "DEV и SRC для мира разработки VoxelCore",
+    "dependencies": [
+        "!peka@>=1.0.0"
+    ]
+}

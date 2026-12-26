@@ -4,7 +4,7 @@ local hardware = require("machine.hardware")
 local interior = require("peka:interior")
 local mechanics = require("peka:mechanics")
 local M = { hardware = hardware, factory = { unpack(hardware.factory) } }
-M.factory[9] = require("peka:media_api").boot
+M.factory[9] = require("peka:disk_api").boot
 local lights = {}
 local usb = require("peka:usb")
 local devices = require("peka:usb_api")
