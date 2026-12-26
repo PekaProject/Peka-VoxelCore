@@ -1,4 +1,2 @@
 disk tools=Peka Dev · C and Lua tools
 disk source=Peka Dev · System sources
-disk doom=Doom installation disk
-disk quake=Quake installation disk

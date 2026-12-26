@@ -12,5 +12,3 @@ end
 
 disk("tools","Peka Dev",32768)
 disk("source","Исходники PekOS",32768)
-disk("doom","Doom",32768)
-disk("quake","Quake",65536)

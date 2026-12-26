@@ -1,7 +1,7 @@
 version: '3'
 tasks:
   build:
-    desc: Собрать Peka Media с DEV и SRC, --games добавляет игры
+    desc: Собрать Peka Media с DEV и SRC
     cmds: ['{{.PYTHON}} -B tools/media.py build {{.CLI_ARGS}}']
   package:
     desc: Упаковать Peka Media для локальной установки

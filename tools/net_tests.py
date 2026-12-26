@@ -55,11 +55,11 @@ class Web(BaseHTTPRequestHandler):
         pass
 
 
-def world(game, mode, disk):
+def world(game, mode, disk, runner=tests):
     play = mode=="play"
     settings = {"D2_NET":mode}
     with ExitStack() as stack:
-        if not play and mode!="quake-world":
+        if not play and mode!="lan-world":
             for name, cls, handler in (("TCP", ThreadingTCPServer, Echo),
                                        ("UDP", ThreadingUDPServer, Echo),
                                        ("HTTP", ThreadingHTTPServer, Web)):
@@ -71,12 +71,12 @@ def world(game, mode, disk):
                 thread.start()
                 stack.callback(server.shutdown)
                 settings["D2_NET_"+name] = str(server.server_address[1])
-        tests(argparse.Namespace(game=game, action={"clients":"headless","quake-world":"display"}.get(mode,mode), settings=settings,
+        runner(argparse.Namespace(game=game, action={"clients":"headless","lan-world":"display"}.get(mode,mode), settings=settings,
                                  seed=1, suites="", pc=True, bios=True, system=True, firmware=None,
                                  floppy=None, hdd=disk, timeout=None if play else 60))
 
 
-def run(game, mode):
+def run(game, mode, extra_files=(), runner=tests):
     import system
     sdk = mode=="sdk"
     files, tools, managed = system.build(system.guest_compiler())
@@ -93,23 +93,17 @@ def run(game, mode):
             base += development.headers("apps/dev/include")
             base += [("apps/dev/bin/cc.d2", development.OUT/"cc.d2"),
                      ("apps/dev/lib/libc.a", development.OUT/"libc.a")]
-    if mode in ("quake","quake-world"):
-        import quake
-        pak=Path(os.getenv("QUAKE_PAK",quake.LOCAL / "pak0.pak"))
-        if not pak.is_file():
-            raise SystemExit("Для проверки LAN в Quake укажите QUAKE_PAK")
-        image=quake.build(Path(os.getenv("QUAKE_SOURCE",quake.LOCAL / "src")),1)
-        base += [("games/QUAKE.D2",image),("games/ID1/PAK0.PAK",pak)]
+    base.extend(extra_files)
     with tempfile.TemporaryDirectory(dir=BUILD) as folder:
         disk=Path(folder)/"net.img"
         dirs=[name for name in system.HOME if not any(n.lower().startswith(name+"/") for n,_ in base)]
-        world_mode=mode in ("headless","display","play","clients","quake-world")
+        world_mode=mode in ("headless","display","play","clients","lan-world")
         volume(disk,medium="hdd" if world_mode else "hdd32",files=base,tools=tools[1:],managed=managed,
                boot=base[0][0],directories=dirs)
         if world_mode:
-            return world(game,mode,disk)
-        tests(argparse.Namespace(game=game,action="test",seed=1,suites="net_apps",firmware=None,
-                                 timeout=120 if mode=="quake" else 60,
+            return world(game,mode,disk,runner)
+        runner(argparse.Namespace(game=game,action="test",seed=1,suites="net_apps",firmware=None,
+                                 timeout=120 if mode=="lan" else 60,
                                  settings={"D2_NET_HDD":str(disk),"D2_NET_APPS":mode}))
         if mode=="apps":
             from screen import write_png
@@ -122,7 +116,7 @@ def run(game, mode):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--game", type=Path, default=Path(os.getenv("VOXELCORE_ROOT", ROOT / ".local/game")))
-    parser.add_argument("--mode", choices=("headless","display","play","apps","sdk","clients","quake","quake-world"), default="headless")
+    parser.add_argument("--mode", choices=("headless","display","play","apps","sdk","clients"), default="headless")
     args = parser.parse_args()
     run(args.game,args.mode)
 

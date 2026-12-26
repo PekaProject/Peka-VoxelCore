@@ -9,15 +9,6 @@ tasks:
   test:media:
     desc: Проверить отдельный пак в VoxelCore без игровых ресурсов
     cmds: ['{{.PYTHON}} -B tools/media.py test {{.CLI_ARGS}}']
-  test:media:install:
-    desc: Установить обе игры с отдельных дисков на один HDD в VoxelCore
-    cmds: ['{{.PYTHON}} -B tools/media.py install {{.CLI_ARGS}}']
-  doom:
-    desc: Запустить локальный Doom на экране Peka в отдельном мире
-    cmds: ['{{.PYTHON}} -B tools/doom.py play {{.CLI_ARGS}}']
-  quake:
-    desc: Запустить свою копию Quake в тестовом мире VoxelCore
-    cmds: ['{{.PYTHON}} -B tools/quake.py play {{.CLI_ARGS}}']
   test:update:
     desc: Проверить обновление в VoxelCore на временном HDD
     cmds: ['{{.PYTHON}} -B tools/update_tests.py {{.CLI_ARGS}}']
@@ -60,7 +51,7 @@ tasks:
     desc: Открыть Peka с дисками DEV и SRC в постоянном мире PekaDevelopment
     cmds: ["{{.PYTHON}} -B tools/development.py play {{.CLI_ARGS}}"]
   media:
-    desc: Открыть Peka Media, --games добавляет игры
+    desc: Открыть Peka Media с DEV и SRC
     cmds: ["{{.PYTHON}} -B tools/media.py play {{.CLI_ARGS}}"]
   net:
     desc: Два компьютера в отдельном мире с роутером

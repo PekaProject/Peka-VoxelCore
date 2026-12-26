@@ -68,7 +68,7 @@ local function prepare()
     if media then
         local api=require("peka:media_api")
         local slot=7
-        for _,name in ipairs({"doom","quake","tools","source"}) do
+        for name in (os.getenv("D2_MEDIA_ITEMS") or "tools,source"):gmatch("[%w_]+") do
             local id="peka_media:disk_"..name
             if api.image(id) then
                 inventory.set(inventoryId,slot,assert(item.index(id)),1)
@@ -361,7 +361,7 @@ local function main()
         block.place(x+1,y,z+1,block.index("peka:keyboard"),0,pid)
         ticks(3)
     end
-    if os.getenv("D2_RASTER")=="no" and os.getenv("D2_QUAKE") then assert(terminal.exchange(a,pid,5)) end
+    if os.getenv("D2_RASTER")=="no" then assert(terminal.exchange(a,pid,5)) end
     if bios then
         local inv=player.get_inventory(pid)
         if not system then
@@ -391,7 +391,7 @@ local function main()
         elseif media then
             assert(loadstring(file.read("script:media.lua"),"@tests/media.lua"))()(a,pid,case,choose)
         else
-            assert(not hardware.parts["peka_media:disk_doom"])
+            assert(not hardware.parts["peka_media:disk_tools"])
             checkInventory(a,b)
         end
     elseif os.getenv("D2_PLAY")=="yes" then

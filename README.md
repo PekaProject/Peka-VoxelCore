@@ -63,6 +63,6 @@ task voxelcore:package
 
 ## Лицензии
 
-Код и документация Peka распространяются по [MIT](LICENSE), оригинальная [графика и звук](ASSETS.md) по CC BY 4.0. Для адаптеров Doom и Quake в `ports/` и правок их исходников в `tools/doom_build.py` и `tools/quake.py` действует [GPL-2.0-only](ports/COPYING). Игры и игровые данные в репозиторий не входят.
+Код и документация Peka распространяются по [MIT](LICENSE), оригинальная [графика и звук](ASSETS.md) по CC BY 4.0. Игры и игровые данные в репозиторий не входят.
 
 Отдельные условия для [Lua](core/lua/COPYRIGHT), [xcc](system/dev/cc/xcc/LICENSE), [GNU Unifont](computer/licenses/OFL-Unifont.txt), [таблиц Unicode](computer/licenses/Unicode.txt), [записей механики](platforms/voxelcore/peka/licenses/MECHANICS.md).

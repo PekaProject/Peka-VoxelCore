@@ -72,7 +72,7 @@ return function(a,blank,pid,ticks,shoot,loadHdd,app,test,choose)
         local status=view()
         if #status.peers==2 then return status end
     end)
-    if mode~="quake-world" then assert(v.online,"В этой сборке VoxelCore нет внешней сети") end
+    if mode~="lan-world" then assert(v.online,"В этой сборке VoxelCore нет внешней сети") end
     assert(not v.internet)
     local n,m=v.peers[1],v.peers[2]
     if n.key~=a.key then n,m=m,n end
@@ -84,55 +84,9 @@ return function(a,blank,pid,ticks,shoot,loadHdd,app,test,choose)
             return text:match("C:[/\\]>%s*$") and (not expected or text:find(expected,1,true))
         end,pc)
     end
-    if mode=="quake-world" then
-        assert(n:join(v.name,"")==0 and m:join(v.name,"")==0)
-        block.destruct(x+1,y,z,pid)
-        block.destruct(x+3,y,z,pid)
-        untilReady("Оба игрока на Wi-Fi",function() return n.wifi and m.wifi and n:find(m.name)==m end)
-        local function open(pc)
-            if hud.is_inventory_open() then hud.close_inventory() ticks(2) end
-            local box=pc.box
-            player.set_selected_slot(pid,6)
-            assert(events.emit(block.name(box.id)..".interact",box.x,box.y,box.z,pid))
-            ticks(3)
-            assert(not pc.queued and hud.is_inventory_open())
-        end
-        local function launch(pc,args)
-            open(pc)
-            prompt(pc)
-            pc:input("cd games\r")
-            untilReady("Каталог",function() return screen(pc):match("C:/games>%s*$") end,pc)
-            pc:input("quake -d2status "..args.."\r")
-            untilReady("E1M1",function() return pc.serial:find("[D2 map maps/e1m1.bsp]",1,true) end,pc)
-        end
-        launch(n.pc,"-listen 2 +map e1m1")
-        launch(m.pc,"+connect "..n.name)
-        untilReady("Оба игрока",function() return n.pc.serial:find("[D2 LAN 2]",1,true) end,n.pc)
-        local clock=time.precise_time
-        local function measure(mode)
-            local start,frames,rx=clock(),m.pc.frames,m.rx
-            local last,updates,worst=start,0,0
-            repeat
-                ticks(1)
-                local now=clock()
-                worst=math.max(worst,now-last)
-                if m.rx~=rx then last,rx,updates=now,m.rx,updates+1 end
-            until clock()-start>=2
-            print("D2_OK","E1M1 Wi-Fi",mode,m.pc.frames-frames,"кадров клиента за 2 с",updates,"обновлений, макс. мс",math.ceil(worst*1000),n.lost+m.lost,"потерь")
-            assert(updates>0 and frames<m.pc.frames and n.lost+m.lost==0)
-            assert(worst<.3,"Пауза в передаче достигла порога индикатора Quake")
-        end
-        measure("Обычный фон")
-        open(n.pc)
-        local before=n.pc.frames
-        untilReady("Экран сервера",function() return n.pc.frames>before end,n.pc)
-        assert(terminal.setBackground(n.pc.box,1))
-        assert(n.pc.priority)
-        open(m.pc)
-        measure("Приоритет")
-        hud.close_inventory()
-        print("D2_OK","После смены монитора сервер снова рисует кадры")
-        return
+    if mode=="lan-world" then
+        local run=assert(loadstring(file.read("script:lan_world.lua"),"@lan_world.lua"))()
+        return run(n,m,v,x,y,z,pid,untilReady,ticks,prompt,screen,terminal)
     end
     if mode=="display" then
         local pid=hud.get_player()

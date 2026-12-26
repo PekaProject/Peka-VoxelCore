@@ -2,8 +2,7 @@
 return function(box,pid,shoot,app,test,frames)
     local screen=require("peka:machine/console")
     local installer=assert(loadstring(file.read("script:installer.lua"),"@tests/installer.lua"))()
-    local game=os.getenv("D2_GAME_CHECK")=="yes"
-    local quake=os.getenv("D2_QUAKE")=="hdd" or os.getenv("D2_QUAKE")=="desk"
+    local game=file.isfile("script:install_check.lua")
     local monitors=os.getenv("D2_MONITORS")=="yes"
     local pc,terminal,case,panel
     local profile={presented=function(machine) pc=machine end}
@@ -93,7 +92,7 @@ return function(box,pid,shoot,app,test,frames)
             elseif game then text("C:/>")
             else text("Черновик только в памяти") end
         end
-        return pc,panel
+        return pc,panel,box
     end
     local function swap(name,shot)
         test.click(panel.cabinet)
@@ -165,63 +164,12 @@ return function(box,pid,shoot,app,test,frames)
     profile.pressed=nil
     assert(pc.bus.source.kind==5)
     print("D2_OK","Установка PekOS на заводской HDD и запуск без дискеты")
-    command("dev",os.getenv("D2_RASTER")=="no" and os.getenv("D2_QUAKE") and "M1" or "D2 Graphics")
-    local check
+    command("dev",os.getenv("D2_RASTER")=="no" and "M1" or "D2 Graphics")
     if game then
-        if os.getenv("D2_MEDIA_PACK")=="yes" then
-            swap("peka_media:disk_doom","media-disks")
-            local first=pc.bus.drive.disk
-            assert(pc.bus.drive.caps==5 and first.sectors==32768)
-            command("dir A:/","doom.pek")
-            command("A:/setup","Установить на C:")
-            command("y","Установка завершена",25)
-            command("cls","C:/>")
-            -- Второй диск вставляем прямо из руки по ПКМ, без открытия корпуса
-            hud.close_inventory()
-            frames(2)
-            player.set_selected_slot(pid,8)
-            assert(events.emit("peka:computer.interact",x,y,z,pid))
-            assert(not hud.is_inventory_open() and case.get(x,y,z).parts[9]=="peka_media:disk_quake")
-            assert(not first.store and pc.bus.drive.caps==5 and pc.bus.drive.value==65536)
-            reopen()
-            assert(box.parts[9]=="peka_media:disk_quake" and pc.bus.drive.value==65536)
-            local second=pc.bus.drive.disk
-            command("dir A:/","quake.pek")
-            command("install A:","Установить на C:")
-            command("y","Установка завершена",60)
-            swap(false)
-            assert(not second.store and pc.bus.drive.value==0)
-            command("cls","C:/>")
-            command("dir apps/quake","quake.d2")
-            command("dir apps/doom","doom.d2")
-            text("doom1.wad")
-            command("dir apps/quake/id1","pak0.pak")
-            shoot("media-installed")
-            print("D2_OK","Обе игры на одном HDD, замена из руки, повторный вход с диском Quake и извлечение")
-            if os.getenv("D2_MEDIA_LAUNCH")=="yes" then
-                assert(loadstring(file.read("script:doom/disk.lua"),"@tests/doom/disk.lua"))()(
-                    false,pc,command,input,wait,shoot,test,profile)
-                command("cd /","C:/>")
-                assert(loadstring(file.read("script:quake_disk.lua"),"@tests/quake_disk.lua"))()(
-                    pc,command,input,wait,shoot,test,click,panel,profile)
-            end
-            hud.close_inventory()
-            return
-        end
-        swap(quake and "d2_data32" or "d2_data")
-        assert(pc.bus.drive.value==(quake and 65536 or 32768))
-        command("install A:","Установить на C:")
-        command("y","Установка завершена",quake and 60 or 25)
-        swap(false)
-        assert(pc.bus.drive.value==0)
-        if quake then
-            assert(loadstring(file.read("script:quake_disk.lua"),"@tests/quake_disk.lua"))()(
-                pc,command,input,wait,shoot,test,click,panel,profile)
-            hud.close_inventory()
-            return
-        end
-        check=assert(loadstring(file.read("script:doom/disk.lua"),"@tests/doom/disk.lua"))()
-        check(false,pc,command,input,wait,shoot,test)
+        local check=assert(loadstring(file.read("script:install_check.lua"),"@install_check.lua"))()
+        return check{box=box,pid=pid,pc=pc,panel=panel,case=case,swap=swap,frames=frames,
+            command=command,text=text,reopen=reopen,input=input,wait=wait,shoot=shoot,
+            test=test,click=click,profile=profile}
     else
         swap("d2_data")
         command("install A:","Установка завершена")
@@ -246,11 +194,6 @@ return function(box,pid,shoot,app,test,frames)
         text("Черновик только в памяти")
     end
     reopen()
-    if game then
-        check(true,pc,command,input,wait,shoot,test)
-        hud.close_inventory()
-        return
-    end
     assert(pc.textMode and pc.bus.source.kind==5)
     shoot("os-resume")
     test.press("escape")

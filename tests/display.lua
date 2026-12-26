@@ -21,53 +21,10 @@ local function main()
     assert(block.get(x,y,z)==pc)
     app.tick()
     local terminal=require("peka:terminal")
-    local profile
-    local limit,shown=tonumber(os.getenv("D2_PLAY_FRAMES")),0
-    if os.getenv("D2_QUAKE")=="play" then
-        if os.getenv("D2_SOFT")=="yes" then
-            local case=require("peka:chassis")
-            assert(terminal.exchange(assert(case.get(x,y,z)),pid,5))
-        end
-        local menu=os.getenv("D2_MENU")=="yes"
-        if limit then
-            -- Проверяем сам бюджет, чтобы тест не зависел от скорости машины
-            local active=require("peka:chassis").hardware.activeSeconds
-            local update=terminal.update
-            function terminal.update(mask,seconds)
-                assert(seconds==active,"Прямая программа получила бюджет простоя")
-                return update(mask,seconds)
-            end
-        end
-        local intro,warm,start=0,0,nil
-        local function presented(machine)
-            if not machine.serial:find("[D2 map ",1,true) then return end
-            if menu and not machine.serial:find("[D2 map maps/start.bsp]",1,true) then
-                intro=intro+1
-                -- Esc, Enter, Enter. Между нажатиями терминал отпускает клавишу
-                if intro==5 then machine:keyboard(1024) end
-                if intro==8 or intro==11 then machine:keyboard(512) end
-                assert(intro<90,"Не удалось начать новую игру")
-                return
-            end
-            if menu and warm<6 then warm=warm+1 return end
-            shown=shown+1
-            start=start or time.precise_time()
-            if shown==limit then
-                local elapsed=time.precise_time()-start
-                local accelerated=machine.rasterScratch and machine.rasterScratch.project~=nil or false
-                assert(accelerated==(os.getenv("D2_SOFT")~="yes"))
-                local fps=shown>1 and string.format("%.2f FPS",(shown-1)/elapsed) or ""
-                print("D2_OK","Прямой запуск Quake",accelerated and "D2 Graphics" or "Peka M1",
-                    menu and "start" or "демо","кадров",shown,fps)
-            end
-        end
-        terminal.configure({direct=true,showFps=true,keyboard=true,presented=limit and presented,
-            pressed=limit and function() return false end,
-            sound=os.getenv("D2_SOUND")=="yes",resource=Bytearray_as_string(file.read_bytes("user:resource0.bin")),
-            tip="Клик   захват мыши      Esc   меню      Shift + Esc   выход"})
-    elseif os.getenv("D2_RESOURCE")=="yes" then
-        local controller=assert(loadstring(file.read("script:doom/display.lua"),"@tests/doom/display.lua"))()
-        profile=controller(terminal,os.getenv("D2_PLAY")=="yes",app)
+    local profile,finished,verify
+    if file.isfile("script:direct.lua") then
+        local configure=assert(loadstring(file.read("script:direct.lua"),"@direct.lua"))()
+        profile,finished,verify=configure(terminal,app,x,y,z,pid)
     else
         terminal.configure({direct=os.getenv("D2_PLAY")~="yes" or os.getenv("D2_DIRECT")=="yes"})
     end
@@ -79,9 +36,9 @@ local function main()
     interact()
     if os.getenv("D2_PLAY")=="yes" then
         app.tick()
-        app.sleep_until(function() return shown==limit or not hud.is_inventory_open() or terminal.exit or terminal.failure end)
+        app.sleep_until(function() return (finished and finished()) or not hud.is_inventory_open() or terminal.exit or terminal.failure end)
         assert(not terminal.failure,terminal.failure)
-        assert(not limit or shown>=limit,"Не дождались кадров Quake, показано "..shown.."   "..tostring(terminal.exit))
+        if verify then verify() end
         if hud.is_inventory_open() then hud.close_inventory() end
         app.close_world(false)
         return

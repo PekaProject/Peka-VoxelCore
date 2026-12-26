@@ -11,7 +11,7 @@ from paths import BUILD
 
 
 def doctor():
-    if sys.version_info < (3, 10):
+    if sys.version_info < (3, 10):  # noqa: UP036 - doctor проверяет и старые версии Python
         raise SystemExit("Нужен Python 3.10 или новее")
     print("Python", sys.version.split()[0])
     missing = []
@@ -26,7 +26,12 @@ def doctor():
 
 def clean():
     # В build могут находиться образы пользователя и результаты экспериментов.
-    for name in ("compiler", "content/peka", "content/peka_media", "custom/content/peka"):
+    for name in (
+        "compiler",
+        "content/peka",
+        "content/peka_media",
+        "custom/content/peka",
+    ):
         path = BUILD / name
         if path.is_dir():
             if path.resolve() != BUILD.parent.resolve() / "build" / name:
@@ -39,7 +44,8 @@ def show_group(group):
     raw = subprocess.check_output(["task", "--list", "--json", "--no-status"])
     for item in json.loads(raw)["tasks"]:
         if item["name"].startswith(group + ":"):
-            print(f"task {item['name']:<29} {item['desc']}")
+            name = group if group in (item.get("aliases") or []) else item["name"]
+            print(f"task {name:<29} {item['desc']}")
 
 
 if __name__ == "__main__":
