@@ -27,14 +27,19 @@ function session.tip()
     if computer and computer.saveError then return "ПК не сохранён   " .. computer.saveError, true end
     if computer and computer.wakeError and computer.bios then return "Загрузка с нуля   " .. computer.wakeError, true end
     if profile.direct then return profile.tip or "Стрелки   скорость      Пробел   пауза      Esc   выход" end
-    if computer and computer.bios then return "Peka M1" end
+    if computer and computer.bios then
+        if current and current.device and current.device.firmware then return current.layout.title end
+        return "Peka M1"
+    end
     local device = computer and computer.bus and computer.bus.source
     if device then return device.kind == 5 and "HDD" or "FDD" end
 end
 
 function session.plan(box)
     local bytes
-    if pool then
+    if box.device and box.device.firmware then
+        bytes = box.device.firmware.ram
+    elseif pool then
         bytes = pool.image.ram
     else
         firmware = firmware or platform.firmware(not profile.direct)
@@ -269,7 +274,7 @@ local function release(id, pc, quiet)
     pool:remove(id)
 end
 
--- Закрытие крышки освобождает память и устройства только после записи снимка.
+-- Уход в сон освобождает память и устройства только после записи снимка.
 -- Прерванное пробуждение оставляет на месте предыдущий проверенный снимок.
 function session.fold(box)
     local id = tostring(box.inv)
@@ -482,7 +487,7 @@ local function powerOn(current, background)
     if not chassis.valid(current) then return nil, "Корпус недоступен" end
     local config, message = session.plan(current)
     if not config then return nil, message end
-    local pc, limit = pool:acquire(tostring(current.inv))
+    local pc, limit = pool:acquire(tostring(current.inv), current.device and current.device.firmware)
     if not pc then return nil, limit end
     faults[tostring(current.inv)] = nil
     pc.box, pc.hardware = current, config
@@ -510,7 +515,7 @@ local function powerOn(current, background)
     monitors.attach(pc)
     pc.waking = sleep.wake(pc, pool, platform.vm.loader)
     chassis.power(current, true)
-    if profile.sound ~= false then mechanics.start(pc) end
+    if profile.sound ~= false and not current.device then mechanics.start(pc) end
     return pc
 end
 
@@ -622,7 +627,7 @@ function session.update(buttons, seconds)
         if adjusting then
             computer:releaseKeys()
         else
-            readKeys(profile.pressed or input.is_pressed, controls.key, computer)
+            readKeys(profile.pressed or (current.hand and current.hand.pressed) or input.is_pressed, controls.key, computer)
         end
     end
     local credit = grant and grant(time.precise_time(), used) or profile.credit or 2000000

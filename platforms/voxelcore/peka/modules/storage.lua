@@ -68,6 +68,52 @@ local function directory()
     root, files, nextId = path .. "/", #list, id + 1
 end
 
+-- Один образ версии хранится в мире. У каждого предмета свой индекс изменённых страниц.
+-- При обновлении пака старый диск продолжает ссылаться на свою исходную версию.
+local baseKey = "peka:base"
+local function imageKey(data)
+    return #data .. "_" .. crc32(data)
+end
+
+local function imagePath(key)
+    local dir = pack.data_file("peka", "images")
+    file.mkdirs(dir)
+    return dir .. "/" .. key .. ".img"
+end
+
+function storage.install(box, path)
+    if inventory.get_data(box.inv, 6, field) or inventory.get_data(box.inv, 6, baseKey) then
+        return nil, "Диск уже используется"
+    end
+    local profile = require("machine.hardware").configure(box.parts)
+    local capacity = profile and profile.hdd
+    local size = file.isfile(path) and file.length(path)
+    if not capacity or not size or size < 512 or size % 512 ~= 0 or size > capacity * 512 then
+        return nil, "Проверьте образ диска   " .. path
+    end
+    local data = Bytearray_as_string(file.read_bytes(path))
+    if #data ~= size then return nil, "Ошибка чтения образа" end
+    local key = imageKey(data)
+    local target = imagePath(key)
+    if file.isfile(target) then
+        if file.length(target) ~= size or Bytearray_as_string(file.read_bytes(target)) ~= data then
+            return nil, "Ошибка проверки образа"
+        end
+    else
+        local function copy()
+            return file.write_bytes(target, Bytearray(data)) and file.length(target) == size
+                and Bytearray_as_string(file.read_bytes(target)) == data
+        end
+        local ok, saved = pcall(copy)
+        if not ok or not saved then
+            if file.isfile(target) then file.remove(target) end
+            return nil, "Не удалось записать заводской образ"
+        end
+    end
+    inventory.set_data(box.inv, 6, baseKey, key)
+    return true
+end
+
 function storage.mount(box, index, capacity)
     if not capacity then return end
     local slot = index - 1
@@ -134,8 +180,23 @@ function storage.mount(box, index, capacity)
         local filename = path(name)
         if file.isfile(filename) and file.remove(filename) then files = files - 1 end
     end
+    local base
+    local key = index == 7 and inventory.get_data(box.inv, slot, baseKey)
+    if key then
+        if type(key) ~= "string" or not key:match("^%d+_%-?%d+$") then return nil, "Неверная метка образа" end
+        local filename = imagePath(key)
+        local size = file.isfile(filename) and file.length(filename)
+        if not size or size < 512 or size % 512 ~= 0 or size > capacity * 512 then
+            return nil, "Исходный образ диска недоступен"
+        end
+        local ok, bytes = pcall(file.read_bytes, filename)
+        if not ok or not bytes then return nil, "Ошибка чтения исходного образа диска" end
+        base = Bytearray_as_string(bytes)
+        if imageKey(base) ~= key then return nil, "Повреждён исходный образ диска" end
+    end
     local store = {
         fresh = not id,
+        base = base,
         read = read,
         write = write,
         remove = remove,

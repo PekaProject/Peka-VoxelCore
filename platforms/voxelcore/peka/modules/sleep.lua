@@ -8,6 +8,7 @@ local unreadable = {}
 local used
 
 local function path(p)
+    if p.device then return root .. "device_" .. p.serial .. ".d2h" end
     if p.serial then return root .. "n12_" .. p.serial .. ".d2h" end
     return root .. "pc_" .. p.x .. "_" .. p.y .. "_" .. p.z .. ".d2h"
 end

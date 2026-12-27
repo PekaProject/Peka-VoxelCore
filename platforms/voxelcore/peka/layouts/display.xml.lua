@@ -5,6 +5,8 @@ local ethernet=require("peka:ethernet")
 local position,powered,meter,keyboard,model,lastClick
 local surface,width,height,source,since,first,hint
 local handheld,notebook
+local portable=require("peka:handheld")
+local handView=require("peka:hand_view")
 
 local function indicators()
     document.lamp.visible=powered
@@ -45,6 +47,7 @@ function control_key(code)
 end
 
 function screen_click(button)
+    if handheld and handheld.device then return handView.click(button) end
     -- Клики мыши, запрошенные программой, всегда принадлежат ей
     if button==1 and not keyboard and controls.freePointer() then
         local now=time.precise_time()
@@ -181,7 +184,8 @@ end
 function on_open(x,y,z,head,mx,my,mz,external)
     -- Движок дополняет пропущенные аргументы нулями
     lastClick=nil
-    handheld=external==7 and require("peka:notebook").held() or nil
+    handheld=external==7 and portable.held() or nil
+    if handheld and handheld.device then return handView.open(document,handheld,consent) end
     local style=require("peka:chassis").style(block.get(x,y,z))
     notebook=handheld~=nil or style and style.layout.portable
     keyboard=external==2
@@ -202,11 +206,12 @@ end
 
 function on_close()
     controls.close()
-    bezel.close()
+    local device=handheld and handheld.device
+    if device then handView.close() else bezel.close() end
     terminal.close(true)
     if handheld then
-        require("peka:notebook").close()
+        portable.close()
         handheld=nil
     end
-    clear()
+    if not device then clear() end
 end

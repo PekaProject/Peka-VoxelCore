@@ -34,6 +34,8 @@ local function prepare()
     local packs={"base","peka"}
     if os.getenv("D2_USB_EXAMPLE")=="yes" then packs[#packs+1]="usb_clock" end
     if diskPack then packs[#packs+1]=diskPack end
+    local addon=os.getenv("D2_ADDON")
+    if addon and addon~="" then packs[#packs+1]=addon end
     app.config_packs(packs)
     app.set_setting("chunks.load-distance",os.getenv("D2_NET")=="display" and 7 or 3)
     if os.getenv("D2_NO_VSYNC")=="yes" then

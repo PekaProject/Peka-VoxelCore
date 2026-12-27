@@ -14,7 +14,8 @@ end
 
 function on_world_quit()
     terminal.reset()
-    require("peka:notebook").reset()
+    require("peka:handheld").reset()
+    require("peka:device_api").clear()
     require("peka:disk_api").clear()
     creative.clear()
     usb.clear()
