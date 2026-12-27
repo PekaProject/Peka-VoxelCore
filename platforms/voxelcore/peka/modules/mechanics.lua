@@ -29,7 +29,7 @@ function M.start(pc)
     pc.noise=pc.box.inv%65536
     pc.traffic=0
     if not pc.waking then
-        pc.startSound=play(pc.box,pc.box.t40 and "switch" or "power_on")
+        pc.startSound=play(pc.box,pc.box.layout.quiet and "switch" or "power_on")
         pc.post=pc.bios and pc.frames
     end
     nextTick=0
@@ -39,7 +39,7 @@ function M.stop(pc,quiet)
     if not running[pc] then return end
     silence(pc)
     if pc.startSound and audio.is_playing(pc.startSound) then audio.stop(pc.startSound) end
-    if not quiet and pc.audible then play(pc.box,pc.box.t40 and "shutdown" or "power_off") end
+    if not quiet and pc.audible then play(pc.box,pc.box.layout.quiet and "shutdown" or "power_off") end
     running[pc]=nil
     for i,other in ipairs(nearest) do
         if pc==other then table.remove(nearest,i) break end
@@ -120,9 +120,9 @@ local function update(pc,now,gain)
         if mask~=0 or pc.lamps then interior.activity(pc,mask,now) end
         if volume>0 and audio then
             local t=math.max(0,now-pc.mechanicalStart)
-            local target=gain*(pc.box.t40 and .107 or .154)*math.min(1,.08+t/.8)
+            local target=gain*(pc.box.layout.quiet and .107 or .154)*math.min(1,.08+t/.8)
             if not pc.fan or not audio.is_playing(pc.fan) then
-                local pitch=(pc.box.t40 and .86 or .95)+variation(pc)*.055
+                local pitch=(pc.box.layout.quiet and .86 or .95)+variation(pc)*.055
                 pc.fan=play(pc.box,"fan",pitch,target)
                 pc.fanLevel=target
             elseif pc.fanLevel~=target then
@@ -147,7 +147,7 @@ function M.tick()
     local now=time.precise_time()
     for _,pc in ipairs(nearest) do
         local t=now-pc.mechanicalStart
-        interior.spin(pc.box.key,t-.33*(1-math.exp(-t/.33)))
+        interior.spin(pc.box,t-.33*(1-math.exp(-t/.33)))
     end
     if now<nextTick then return end
     nextTick=now+.15

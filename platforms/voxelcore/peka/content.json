@@ -4,6 +4,8 @@
         "chassis",
         "t40",
         "t40_empty",
+        "a14",
+        "a14_empty",
         "monitor",
         "d_link",
         "keyboard",
@@ -12,7 +14,10 @@
         "desktop",
         "lcd",
         "net_cable",
-        "router"
+        "router",
+        "computer_preview",
+        "t40_preview",
+        "a14_preview"
     ],
     "items": [
         "d2_m1",
@@ -35,7 +40,10 @@
         "d2_hd32",
         "d2_pt80",
         "d2_usb",
-        "d2_creative"
+        "d2_creative",
+        "computer.item",
+        "t40.item",
+        "a14.item"
     ],
     "entities": [
         "activity",

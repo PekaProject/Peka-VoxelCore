@@ -1,17 +1,26 @@
 -- Координаты органов управления в той же сетке 64x64, что и у модели корпуса
 local chassis=require("peka:chassis")
+local hardware=chassis.hardware
 local terminal=require("peka:terminal")
 local controls=require("peka:controls")
 local mechanics=require("peka:mechanics")
 local front={}
 local interior=require("peka:interior")
 local usb=require("peka:usb")
+local devices=require("peka:usb_api")
+local floppy=require("peka:floppy")
+local monitors=require("peka:monitors")
 local held,motion
+
+local function inside(r,x,y)
+    return x>=r[1] and x<=r[2] and y>=r[3] and y<=r[4]
+end
 
 local function target(box,pid,insert)
     local camera=cameras.get(player.get_camera(pid))
     if not camera or not camera:is_perspective() then return end
-    local hit=block.raycast(camera:get_pos(),camera:get_front(),12)
+    local ray=camera:get_front()
+    local hit=block.raycast(camera:get_pos(),ray,12)
     if not hit then return end
     local p=hit.iendpoint
     if p[1]~=box.x or p[2]~=box.y or p[3]~=box.z then return end
@@ -24,17 +33,18 @@ local function target(box,pid,insert)
     end
     if side==-1 then return "cover" end
     if face~=1 then return end
-    local port=usb.target(box,a,b,camera:get_front(),u,n,insert)
+    if box.layout.glass and monitors.glassPoint(hit,ray) then return "screen" end
+    local port=usb.target(box,a,b,ray,u,n,insert)
     if port or insert then return "usb",port end
-    local edge=box.t40 and 16 or 14
-    if box.parts[8] and a>=edge and a<=64-edge and b>=34 and b<=43 then return "drive" end
-    if box.t40 then
-        if a>=40 and a<=47.5 and b>=45.75 and b<=53.25 then return "power" end
-        if a>=35 and a<40 and b>=47 and b<=52 then return "reset" end
-    else
-        if a>=43 and a<=50 and b>=22.5 and b<=29.5 then return "power" end
-        if a>=37.5 and a<=42.5 and b>=23.5 and b<=28.5 then return "reset" end
+    local panel=box.layout
+    local d=panel.drive
+    if hardware.floppy(box.parts[hardware.bay]) and math.abs(a-d.x)<=d.width/2
+        and b>=d.y-5.5 and b<=d.y+3.5 then
+        if not box.parts.medium and b<=d.y-1.5 and math.abs(a-d.x-d.width*25/72)<=3.5 then return "eject" end
+        return "drive"
     end
+    if inside(panel.power,a,b) then return "power" end
+    if inside(panel.reset,a,b) then return "reset" end
 end
 
 function front.clear()
@@ -51,8 +61,17 @@ function front.busy()
     return held~=nil
 end
 
-function front.press(box,pid,insert)
+function front.press(box,pid,choice)
+    local insert=choice and devices.accepts(choice.id)
+    if choice and not insert and not box.layout.glass then return end
     local action,port=target(box,pid,insert)
+    -- Клик по экрану не должен менять носитель, оставшийся в руке.
+    if action=="screen" then
+        front.latch()
+        monitors.interact(box.x,box.y,box.z)
+        return true
+    end
+    if choice and not insert then return end
     if action=="usb" then
         front.latch()
         terminal.flash(box,pid,port,insert)
@@ -62,8 +81,12 @@ function front.press(box,pid,insert)
     if not action then return end
     front.latch()
     if action=="cover" then return chassis.cover(box,not box.open) end
+    if action=="eject" then
+        interior.emptyDrive(box,mechanics.play)
+        return true
+    end
     if action=="drive" then
-        if box.parts[9] then return terminal.exchange(box,pid,9) end
+        if box.parts.medium then return terminal.exchange(box,pid,hardware.bay) end
         return
     end
     if motion then motion.move(0) end
@@ -84,6 +107,7 @@ end
 
 function front.tick()
     usb.tick()
+    floppy.tick()
     local h=held
     if not h and not motion then return end
     local down=input.is_pressed("mouse:right")

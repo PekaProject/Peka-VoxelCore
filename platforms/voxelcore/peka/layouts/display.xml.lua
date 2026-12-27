@@ -172,14 +172,14 @@ function on_open(x,y,z,head,mx,my,mz,external)
     -- Движок дополняет пропущенные аргументы нулями
     lastClick=nil
     keyboard=external==2
-    model=external==3 and "PT 80" or external==4 and "LM 200" or "DM 140"
     local target,selected
     if keyboard then
         selected,target=require("peka:monitors").target(mx,my,mz)
         if selected then head=selected.output end
     end
-    position=(external==1 or external==4 or keyboard) and {x,y,z,head,mx,my,mz} or {x,y,z}
-    bezel.open(document,external)
+    -- Переносной PT 80 и прямой запуск не привязаны к блоку экрана.
+    position=(external and external~=0 and external~=3) and {x,y,z,head,mx,my,mz} or {x,y,z}
+    model=bezel.open(document,external)
     controls.open(document.root,bezel.capture,document.typing,not keyboard and document.glass,document.pointer,consent)
     meter=terminal.showFps()
     power_on()

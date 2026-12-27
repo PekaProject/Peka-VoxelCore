@@ -150,15 +150,25 @@ local function layout(view)
     end
 end
 
+-- Режим 2 использует камеру клавиатуры без рамки.
+local frames = {
+    [1] = { name = "DM 140", src = "gui/dm140" },
+    [3] = { name = "PT 80", src = "gui/pt80" },
+    [4] = { name = "LM 200", src = "gui/lm200", flat = true },
+    [5] = { name = "A14", src = "gui/a14" }
+}
+
 function M.open(document, external)
     doc, keyboard, full, locked, dirty = document, external == 2, false, false, false
     glassW, glassH = 640, 400
     scrollUntil = 0
-    shape(external == 4)
-    doc.frame.src = flat and "gui/lm200" or external == 3 and "gui/pt80" or "gui/dm140"
+    local frame = frames[external] or frames[1]
+    shape(frame.flat)
+    doc.frame.src = frame.src
     doc.rail.src = (external == 3 or flat) and "gui/pt_rail" or "gui/dm_rail"
     zoom = nil
     layout(gui.get_viewport())
+    return frame.name
 end
 
 function M.close()

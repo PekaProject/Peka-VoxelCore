@@ -1,14 +1,15 @@
 local chassis=require("peka:chassis")
 local terminal=require("peka:terminal")
 local hardware=chassis.hardware
-local labels={"Плата","CPU","ОЗУ A","ОЗУ B","Видео","Звук","HDD","FDD","Диск"}
+local bay=require("peka:bay")
+local labels={"Плата","CPU","ОЗУ A","ОЗУ B","Видео","Звук","HDD","Отсек"}
 local box,pid,bag,built,notice
 local checked,held,wasPowered,wasRunning,untilTime
 local modes={[0]="Обычный","Быстро","Пауза"}
 local hints={[0]="Общий лимит для фоновых ПК","Приоритет среди фоновых ПК","Остановить после закрытия монитора"}
 local specs={
     d2_m1="Видео, D-Link",d2_video="3D, два выхода",d2_fm="Стерео, FM",d2_pcm="Стерео",
-    d2_fdd="Дискеты и картриджи"
+    d2_fdd="Перетащите дискету сюда"
 }
 
 local function highlight()
@@ -16,7 +17,7 @@ local function highlight()
     held=inventory.get(hand,0)
     local choice=chassis.choice(hand,0)
     for i=1,#labels do
-        local fits=choice and hardware.fits(i,choice.part) and hardware.change(box.parts,i,choice.part)
+        local fits=choice and chassis.action(box,i,choice.part)
         document["part"..i].color=fits and {83,143,118,152} or {0,0,0,97}
     end
 end
@@ -26,14 +27,16 @@ end
 local function build()
     if built then return end
     for i,name in ipairs(labels) do
+        local x=math.floor((i-1)*(522-58)/(#labels-1)+.5)
+        local badge=i==hardware.bay and [[<image id="medium" pos="24,24" size="24,24" src="" interactive="false"/>]] or ""
         document.slots:add(string.format([[
             <container id="part%d" pos="%d,0" size="48,48" color="#00000061" hover-color="#ffffff30"
                 pressed-color="#ffffff45" onclick="click_slot(%d)" onrightclick="take_out(%d)">
-                <image id="icon%d" size="48,48" src="" interactive="false"/>
-            </container>]],i,5+(i-1)*58,i,i,i))
+                <image id="icon%d" size="48,48" src="" interactive="false"/>%s
+            </container>]],i,x+5,i,i,i,badge))
         document.slots:add(string.format([[
             <label pos="%d,50" size="58,22" align="center" color="#cbcbbfff" interactive="false">%s</label>]],
-            (i-1)*58,name))
+            x,name))
     end
     built=true
 end
@@ -80,6 +83,15 @@ local function refresh(message)
         local name=i==5 and parts[1] and "Встроенное видео M1" or "Свободно"
         cell.tooltip=slot[2].."   "..(part and part[2] or name)
         local spec=specs[parts[i]]
+        if i==hardware.bay then
+            local medium=bay.read(box)
+            document.medium.visible=medium~=nil
+            if medium then
+                document.medium.src=item.icon(item.index(medium.name))
+                local disk=hardware.media[parts.medium]
+                spec=(disk and disk.label or medium.name).."   ПКМ  Извлечь"
+            end
+        end
         if spec then cell.tooltip=cell.tooltip.."   "..spec end
         if asleep then cell.tooltip=cell.tooltip.."   Выключите или разбудите ПК" end
         icon.visible=part~=nil
@@ -106,6 +118,7 @@ end
 
 function on_open()
     build()
+    document.title.text=box.layout.title or "Системный блок"
     checked=0
     terminal.watchCase(update)
     refresh(notice)
@@ -140,13 +153,7 @@ function quick_install(inv,slot)
     if inventory.get(hud.get_exchange_inventory(),0)~=0 then return refresh("Освободите курсор") end
     local choice=chassis.choice(inv,slot)
     if not choice then return end
-    local target
-    for i=1,#hardware.slots do
-        if hardware.fits(i,choice.part) then
-            if not box.parts[i] then return exchange(i,choice) end
-            target=target or i
-        end
-    end
+    local target=hardware.target(box.parts,choice.part)
     if target then return exchange(target,choice) end
     refresh("Эта вещь не подходит для ПК")
 end

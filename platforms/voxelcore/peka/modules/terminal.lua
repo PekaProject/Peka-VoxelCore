@@ -194,8 +194,8 @@ function session.exchange(box, pid, index, choice, hand)
     end
     pc.box, pc.saved, pc.saveError = box, nil, nil
     sleep.discard(box)
-    -- Смену носителя корпус завершает вместе с переносом предмета
-    if index ~= 7 and index ~= 9 then
+    -- HDD и модуль отсека корпус подключает вместе с переносом предмета.
+    if index ~= 7 and index ~= hardware.bay then
         local part = box.parts[index]
         local sound
         if index == 6 and not pc.stalled then sound = speaker(part) end
@@ -455,7 +455,7 @@ local function powerOn(current, background)
     if profile.resource then pc:attach(0, profile.resource) end
     local hdd, err = storage.mount(current, 7, config.hdd)
     if err then return nil, err end
-    local disk, reason = storage.mount(current, 9, config.disk)
+    local disk, reason = storage.mount(current, hardware.bay, config.disk)
     if reason then
         if hdd then hdd:close() end
         return nil, reason

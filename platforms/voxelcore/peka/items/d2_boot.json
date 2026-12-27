@@ -1,5 +1,6 @@
 {
     "icon-type": "sprite",
     "icon": "items:d2_boot",
+    "model-name": "peka_floppy_boot_hand",
     "stack-size": 1
 }

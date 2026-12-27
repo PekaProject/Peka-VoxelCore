@@ -99,15 +99,15 @@ return function(box,pid,shoot,app,test,frames)
         frames(2)
         local form=env("case")
         if name then
-            for _,choice in ipairs(case.available(pid,9)) do
+            for _,choice in ipairs(case.available(pid,8)) do
                 if choice.part==name then
                     form.quick_install(player.get_inventory(pid),choice.slot)
                     break
                 end
             end
-            assert(case.get(x,y,z).parts[9]==name,"Не вставлен диск "..name.."   "..form.document.state.text)
-            assert(form.document.icon9.src==item.icon(inventory.get(box.inv,8)),"Неверная иконка диска")
-        else form.take_out(9) end
+            assert(case.get(x,y,z).parts.medium==name,"Не вставлен диск "..name.."   "..form.document.state.text)
+            assert(form.document.medium.visible and form.document.medium.src==item.icon(item.index("peka:"..name)),"Неверная иконка диска")
+        else form.take_out(8) end
         if shot then shoot(shot) end
         form.power_on()
         frames(2)
@@ -148,8 +148,8 @@ return function(box,pid,shoot,app,test,frames)
     test.click(panel.cabinet)
     frames(2)
     local ui=env("case")
-    test.click(ui.document.part9,{button="right"})
-    assert(not case.get(x,y,z).parts[9],"Установочная дискета осталась в приводе")
+    test.click(ui.document.part8,{button="right"})
+    assert(not case.get(x,y,z).parts.medium and not ui.document.medium.visible,"Установочная дискета осталась в приводе")
     ui.power_off()
     wait("Штатное выключение после установки",function() return not terminal.powered(box) end)
     pc=nil

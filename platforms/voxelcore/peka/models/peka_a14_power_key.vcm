@@ -1,0 +1,3 @@
+@box from (0.3125,-0.429688,0.484375) to (0.40625,-0.335938,0.5) texture "blocks:peka_sand" {
+  @part tags (south) texture "blocks:peka_switch" region (0,0,1,1)
+}

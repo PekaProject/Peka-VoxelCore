@@ -33,7 +33,7 @@
 @box from (0.765625,0.0625,0.984375) to (0.78125,0.496875,0.995313) texture "blocks:peka_slate"
 @box from (0.21875,0.5,0.984375) to (0.78125,0.50625,0.992188) texture "blocks:peka_carbon"
 @box from (0.21875,0.03125,0.984375) to (0.78125,0.059375,0.992188) texture "blocks:peka_carbon"
-@box from (0.240625,0.514062,0.984375) to (0.257812,0.639062,0.989844) texture "blocks:peka_copper"
+@box from (0.240625,0.514062,0.984375) to (0.257812,0.639062,0.990625) texture "blocks:peka_copper"
 @box from (0.636719,0.726562,0.984375) to (0.730469,0.820312,0.985938) texture "blocks:peka_slate" {
   @part tags (south) texture "blocks:peka_switch_t" region (0,0,1,1)
 }

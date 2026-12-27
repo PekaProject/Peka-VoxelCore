@@ -12,55 +12,16 @@
     "material": "base:metal",
     "script-name": "computer",
     "base:durability": 6.0,
-    "inventory-size": 11,
+    "inventory-size": 10,
     "fields": {
         "installed": {
             "type": "int32"
         }
     },
-    "model-name": "peka_closed_fdd",
+    "model-name": "peka_shell",
     "light-passing": true,
     "sky-light-passing": true,
     "ambient-occlusion": false,
-    "state-based": {
-        "offset": 0,
-        "bits": 4,
-        "variants": [
-            {
-                "model-name": "peka_shell_fdd"
-            },
-            {
-                "model-name": "peka_closed"
-            },
-            {
-                "model-name": "peka_shell"
-            },
-            {
-                "model-name": "peka_closed_disk"
-            },
-            {
-                "model-name": "peka_shell_disk"
-            },
-            {
-                "model-name": "peka_closed_fdd_on"
-            },
-            {
-                "model-name": "peka_shell_fdd_on"
-            },
-            {
-                "model-name": "peka_closed_on"
-            },
-            {
-                "model-name": "peka_shell_on"
-            },
-            {
-                "model-name": "peka_closed_disk_on"
-            },
-            {
-                "model-name": "peka_shell_disk_on"
-            }
-        ]
-    },
     "base:loot": [],
     "hitbox": [
         0.15625,

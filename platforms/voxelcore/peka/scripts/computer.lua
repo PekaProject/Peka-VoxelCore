@@ -17,7 +17,6 @@ function on_placed(x, y, z)
 end
 
 local front = require("peka:front")
-local usb = require("peka:usb_api")
 
 function on_interact(x, y, z, pid)
     local box = chassis.get(x, y, z)
@@ -33,27 +32,19 @@ function on_interact(x, y, z, pid)
         hud.show_overlay("peka:display", false, terminal.screen(box))
         return true
     end
-    local reason
-    if held and chassis.hardware.parts[held.part] then
-        reason = "Нет свободного слота"
-        for i = 1, #chassis.hardware.slots do
-            if chassis.hardware.fits(i, held.part) and (i == 9 or not box.parts[i]) then
-                if i ~= 9 and terminal.powered(box) then
-                    return terminal.openCase(x, y, z)
-                end
-                local ok
-                ok, reason = terminal.exchange(box, pid, i, held)
-                if ok then
-                    front.latch()
-                    return true
-                end
-                break
-            end
+    local ok, reason = front.press(box, pid, held)
+    if ok then return true end
+    local index = held and chassis.hardware.target(box.parts, held.part)
+    if index then
+        if not chassis.hardware.media[held.part] then
+            if box.parts[index] then return terminal.openCase(x, y, z, "Нет свободного слота") end
+            if terminal.powered(box) then return terminal.openCase(x, y, z) end
         end
-    elseif not held or usb.accepts(held.id) then
-        local ok
-        ok, reason = front.press(box, pid, held ~= nil)
-        if ok then return true end
+        ok, reason = terminal.exchange(box, pid, index, held)
+        if ok then
+            front.latch()
+            return true
+        end
     end
     return terminal.openCase(x, y, z, reason)
 end

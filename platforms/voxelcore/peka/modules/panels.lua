@@ -95,7 +95,7 @@ end
 -- Соседние DM 140 остаются независимыми. Через D-Link один DM 140
 -- может передать сигнал дальше на кабель или прямо на клавиатуру
 local function desktop(p,source)
-    return {id="dm:"..p.key..":"..p.orientation,desktop=true,w=1,h=1,cells={p},
+    return {id=p.kind..":"..p.key..":"..p.orientation,desktop=true,builtin=source==p,w=1,h=1,cells={p},
         center={p.x+0.5,p.y+0.5,p.z+0.5},u=p.u,v=p.v,normal=p.normal,source=source,output=p.output or 0}
 end
 
@@ -103,8 +103,9 @@ function Panels.layout(nodes)
     local seen,buses={},wires(nodes)
     local groups,map,speakers={},{},{}
     for _,p in pairs(nodes) do
-        if p.kind=="desktop" then
-            local g=desktop(p,buses[p].source)
+        if p.kind=="desktop" or (p.kind=="computer" and p.glass) then
+            -- Встроенное стекло подключено к своей плате даже при конфликте на внешней линии.
+            local g=desktop(p,p.kind=="computer" and p or buses[p].source)
             groups[#groups+1]=g
             map[p.key]=g
         end

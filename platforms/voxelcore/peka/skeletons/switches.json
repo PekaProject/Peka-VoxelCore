@@ -1,8 +1,15 @@
 {
     "root": {
         "nodes": [
+            {"name": "cover"},
+            {"name": "power_light"},
+            {"name": "bearing", "model": "peka_fan_hub"},
+            {"name": "drive"},
+            {"name": "flap"},
             {"name": "power"},
             {"name": "reset"},
+            {"name": "eject"},
+            {"name": "floppy"},
             {"name": "usb1", "model": "peka_usb"},
             {"name": "usb2", "model": "peka_usb"},
             {"name": "light1", "model": "peka_usb_light"},

@@ -1,0 +1,3 @@
+@box from (-0.25,0.0390625,0.484375) to (0.25,0.164062,0.489844) texture "blocks:peka_graphite" {
+  @part tags (south) texture "blocks:peka_t_drive" region (0,0,1,1)
+}

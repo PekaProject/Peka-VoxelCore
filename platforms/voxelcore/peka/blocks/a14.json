@@ -1,0 +1,13 @@
+{
+    "parent": "peka:computer",
+    "script-name": "computer",
+    "model-name": "peka_a14_shell",
+    "hitbox": [
+        0.03125,
+        0,
+        0.03125,
+        0.9375,
+        1,
+        0.96875
+    ]
+}

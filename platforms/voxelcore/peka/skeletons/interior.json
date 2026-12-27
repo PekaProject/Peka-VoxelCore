@@ -25,9 +25,6 @@
             {
                 "name": "fdd"
             },
-            {
-                "name": "disk"
-            },
             {"name": "cooler", "model": "peka_blades"},
             {"name": "intake", "model": "peka_blades"}
         ]

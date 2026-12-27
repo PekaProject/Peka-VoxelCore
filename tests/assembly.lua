@@ -85,8 +85,10 @@ local function prepare()
     ticks(12)
     local ready=assert(case.get(x,y,z))
     local blank=assert(case.get(x,y,z+2))
-    assert(ready.inv~=blank.inv and blank.t40 and not ready.t40)
+    assert(ready.inv~=blank.inv and blank.layout.empty=="peka:t40_empty" and ready.layout.empty=="peka:chassis")
     assert(blank.open and not ready.open)
+    assert(inventory.size(ready.inv)==10 and #hardware.slots==8)
+    assert(ready.parts.medium==case.factory.medium and not blank.parts.medium)
     for i,part in ipairs(case.factory) do
         assert(ready.parts[i]==part and not blank.parts[i])
     end
@@ -156,6 +158,19 @@ local function checkRecovery(box)
 end
 
 local function checkInventory(a,b)
+    local bay=require("peka:bay")
+    local usb=require("peka:usb")
+    assert(usb.slot(1)==8 and usb.slot(2)==9)
+    for _,name in ipairs({"computer","chassis","t40","t40_empty","a14","a14_empty"}) do
+        local id=block.index("peka:"..name)
+        local pick=block.get_picking_item(id)
+        assert(item.name(pick)=="peka:"..name..".item" and item.placing_block(pick)==id,name)
+    end
+    -- Крышка меняет только свой бит, установка комплектующих не меняет ни одного.
+    block.set_user_bits(x,y,z,1,3,5)
+    block.set_user_bits(x,y,z+2,1,3,4)
+    assert(case.cover(b,false) and not case.get(x,y,z+2).open and case.cover(b,true))
+    assert(block.get_user_bits(x,y,z+2,1,3)==4)
     local storage=require("peka:storage")
     local message=string.rep("D2",512)
     local hdd=assert(storage.mount(a,7,262144))
@@ -168,7 +183,10 @@ local function checkInventory(a,b)
     inventory.set(b.inv,6,0,0)
     hdd:close()
     local inv=player.get_inventory(pid)
-    assert(not case.exchange(b,pid,9,case.available(pid,9)[1],false))
+    local diskSlot=inventory.find_by_item(inv,item.index("peka:d2_disk"))
+    local diskChoice=assert(case.choice(inv,diskSlot))
+    assert(not case.exchange(b,pid,8,diskChoice,false))
+    assert(not b.parts[8] and not b.parts.medium and inventory.get(inv,diskSlot)==diskChoice.id)
     local stale=case.available(pid,2)[1]
     local first=inventory.get(inv,stale.slot)
     inventory.set(inv,stale.slot,item.index("peka:d2_pcm"),1)
@@ -200,9 +218,13 @@ local function checkInventory(a,b)
     choose(b,2,"d2_cpu200")
     assert(inventory.get(inv,stale.slot)==item.index("peka:d2_cpu50"))
     choose(b,4,"d2_ram32")
+    local stateBefore=block.get_states(x,y,z+2)
     choose(b,8,"d2_fdd")
-    choose(b,9,"d2_disk")
-    assert(not case.exchange(b,pid,8,nil,false))
+    choose(b,8,"d2_disk")
+    assert(block.get_states(x,y,z+2)==stateBefore)
+    assert(b.parts[8]=="d2_fdd" and b.parts.medium=="d2_disk")
+    assert(not hardware.change(b.parts,8,nil))
+    bay.set(b,"test:label","Данные")
     assert(hardware.configure(b.parts).ram==40*1024*1024)
     inventory.set_data(a.inv,6,"test:volume",731)
     assert(case.exchange(a,pid,7,nil,false))
@@ -218,9 +240,12 @@ local function checkInventory(a,b)
     empty:close()
     choose(b,7,"d2_hdd")
     assert(inventory.get_data(b.inv,6,"peka:medium")==id)
-    local floppy=assert(storage.mount(b,9,2880))
+    local floppy=assert(storage.mount(b,8,2880))
     assert(floppy:transfer(2878,2,message:reverse()))
     floppy:close()
+    local volume=assert(bay.get(b,"peka:medium"))
+    assert(case.exchange(a,pid,8,nil,false))
+    assert(a.parts[8]=="d2_fdd" and not a.parts.medium)
     for i=#hardware.slots,1,-1 do
         if a.parts[i] then assert(case.exchange(a,pid,i,nil,false)) end
     end
@@ -241,9 +266,22 @@ local function checkInventory(a,b)
         end
     end
     assert(not case.exchange(b,pid,4,nil,false) and b.parts[4]=="d2_ram32")
-    assert(not case.flash(b,pid,2,false) and inventory.get_data(b.inv,10,"peka:shared")==flash)
+    assert(not case.flash(b,pid,2,false) and inventory.get_data(b.inv,usb.slot(2),"peka:shared")==flash)
+    assert(not case.exchange(b,pid,8,nil,false) and bay.get(b,"peka:medium")==volume)
     for _,i in ipairs(saved) do inventory.set(inv,i,0,0) end
     print("D2_OK","Два корпуса, видео M1 и D2 Graphics, HDD 32 и 128 МиБ, обмен, полный инвентарь")
+    -- Переносим весь комплект, в том числе привод с носителем, в пустой A14.
+    block.place(x+2,y,z,block.index("peka:a14"),0,pid)
+    block.place(x+3,y,z,block.index("peka:a14_empty"),0,pid)
+    local donor=assert(case.get(x+2,y,z))
+    local recipient=assert(case.get(x+3,y,z))
+    assert(donor.layout==recipient.layout and not donor.open and recipient.open)
+    for i,part in ipairs(case.factory) do
+        assert(donor.parts[i]==part and not recipient.parts[i])
+        if part then inventory.move(donor.inv,i-1,recipient.inv,i-1) end
+    end
+    case.changed(donor)
+    case.changed(recipient)
     app.save_world()
     app.close_world(true)
     app.open_world("PekaTest")
@@ -252,7 +290,18 @@ local function checkInventory(a,b)
     case=require("peka:chassis")
     local old=assert(case.get(x,y,z))
     local restored=assert(case.get(x,y,z+2))
+    donor=assert(case.get(x+2,y,z))
+    recipient=assert(case.get(x+3,y,z))
+    for i,part in ipairs(case.factory) do assert(recipient.parts[i]==part and not donor.parts[i]) end
+    assert(not donor.parts.medium and recipient.parts.medium==case.factory.medium)
+    local monitors=require("peka:monitors")
+    assert(monitors.primary(recipient).source.key==recipient.key)
+    assert(monitors.primary(donor).source.key==donor.key)
+    print("D2_OK","Два A14. Перенос всех деталей и загрузочной дискеты, сохранение, независимые экраны")
     assert(old.open and restored.open)
+    assert(not old.parts.medium and restored.parts.medium=="d2_disk")
+    assert(bay.get(restored,"test:label")=="Данные" and bay.get(restored,"peka:medium")==volume)
+    assert(block.get_user_bits(x,y,z,1,3)==5 and block.get_states(x,y,z+2)==stateBefore)
     assert(case.settings(restored)==3)
     for i=1,#hardware.slots do
         assert(not old.parts[i],"Заводской ПК повторно выдал детали")
@@ -267,15 +316,15 @@ local function checkInventory(a,b)
     local drive=assert(storage.mount(restored,7,262144))
     assert(drive:transfer(31,2)==message and drive:transfer(0,1)==header)
     drive:close()
-    drive=assert(storage.mount(restored,9,2880))
+    drive=assert(storage.mount(restored,8,2880))
     assert(drive:transfer(2878,2)==message:reverse())
     drive:close()
     print("D2_OK","Данные HDD, дискеты и Shared USB сохранились в мире. Одновременная запись заблокирована")
     -- После повторного входа меняем только содержимое слота у уже сохранённого блока
     terminal=require("peka:terminal")
-    local variant=block.get_variant(x,y,z+2)
+    local state=block.get_states(x,y,z+2)
     choose(restored,2,"d2_cpu50")
-    assert(block.get_variant(x,y,z+2)==variant)
+    assert(block.get_states(x,y,z+2)==state)
     app.close_world(true)
     app.open_world("PekaTest")
     waitBlock()
@@ -294,11 +343,12 @@ local function checkInventory(a,b)
         assert(e:def_name()~="base:drop","Выпадение предметов отключено")
     end
     config.dropOnBreak=true
-    local expected={["peka:t40_empty.item"]=1,["peka:d2_usb"]=1}
+    local expected={["peka:t40_empty.item"]=1,["peka:a14_empty.item"]=1,["peka:d2_usb"]=1,["peka:d2_disk"]=1}
     for _,part in ipairs(restored.parts) do
         if part then expected["peka:"..part]=1 end
     end
     block.destruct(x,y,z+2,pid)
+    block.destruct(x+2,y,z,pid)
     config.dropOnBreak=original
     for _,e in pairs(entities.get_all()) do
         if e:def_name()=="base:drop" then
@@ -306,6 +356,10 @@ local function checkInventory(a,b)
             local name=item.name(drop.id)
             assert(expected[name]==1 and drop.count==1,name)
             if name=="peka:d2_usb" then assert(drop.data["peka:shared"]==flash) end
+            if name=="peka:d2_fdd" then assert(not drop.data or not drop.data["peka:inserted"]) end
+            if name=="peka:d2_disk" then
+                assert(drop.data["peka:medium"]==volume and drop.data["test:label"]=="Данные")
+            end
             if name=="peka:d2_hdd" then
                 assert(drop.data["test:volume"]==731 and drop.data["peka:medium"]==id)
             end
@@ -315,6 +369,20 @@ local function checkInventory(a,b)
     assert(not next(expected),"Не все детали возвращены")
     assert(not case.valid(restored))
     print("D2_OK","Сохранение и повторная загрузка мира, снятая крышка, разрушение ПК без выпадения и с возвратом деталей без дубликатов")
+end
+
+local function panel(box)
+    local rig
+    for _,e in pairs(entities.get_all()) do
+        if e:def_name()=="peka:switches" then
+            local p=e.transform:get_pos()
+            if p[1]==box.x+.5 and p[2]==box.y+.5 and p[3]==box.z+.5 then
+                assert(not rig,"Лишняя передняя панель")
+                rig=e.skeleton
+            end
+        end
+    end
+    return assert(rig,"Нет передней панели")
 end
 
 local function shoot(name)
@@ -364,10 +432,10 @@ local function main()
         if not system then
             if file.isfile("user:system1.img") then loadHdd(a) end
             if os.getenv("D2_BOOT_HDD")=="yes" then
-                assert(terminal.exchange(a,pid,9))
+                assert(terminal.exchange(a,pid,8))
             else
                 inventory.set(inv,23,item.index("peka:d2_service"),1)
-                choose(a,9,"d2_service")
+                choose(a,8,"d2_service")
             end
         end
         for i=1,tonumber(os.getenv("D2_MEDIA") or "0") do
@@ -380,7 +448,7 @@ local function main()
         local run=assert(loadstring(file.read("user:scenario.lua"),"@scenario.lua"))()
         run(a,b,{
             pid=pid,app=app,test=test,case=case,terminal=terminal,
-            ticks=ticks,shoot=shoot,env=env,choose=choose,waitBlock=waitBlock,loadHdd=loadHdd
+            ticks=ticks,shoot=shoot,env=env,choose=choose,waitBlock=waitBlock,loadHdd=loadHdd,panel=panel
         })
     elseif vc.is_headless() then
         if dev then
@@ -395,8 +463,8 @@ local function main()
         elseif diskPack then
             assert(loadstring(file.read("script:disk_api.lua"),"@tests/disk_api.lua"))()(a,pid,case,choose,diskPack)
         else
-            for name,part in pairs(hardware.parts) do
-                assert(part[1]~="disk" or not name:find(":"))
+            for name in pairs(hardware.media) do
+                assert(not name:find(":"))
             end
             checkInventory(a,b)
         end

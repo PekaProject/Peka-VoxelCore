@@ -22,12 +22,13 @@ end
 local function read(p)
     local x,y,z=p.x,p.y,p.z
     local id=block.get(x,y,z)
+    local style=chassis.style(id)
     local desktop=id==block.index("peka:desktop") and dm or id==block.index("peka:lcd") and lm
-    if desktop or id==block.index("peka:monitor") then
+    if style then
+        p.kind,p.glass="computer",style.layout.glass
+    elseif desktop or id==block.index("peka:monitor") then
         p.kind=desktop and "desktop" or "monitor"
         p.glass=desktop or wall
-        p.orientation=block.get_rotation(x,y,z)
-        p.u,p.v,p.normal={block.get_X(x,y,z)},{block.get_Y(x,y,z)},{block.get_Z(x,y,z)}
         p.output=block.get_field(x,y,z,"output")==1 and 1 or 0
     elseif id==block.index("peka:d_link") then
         p.kind="cable"
@@ -36,8 +37,10 @@ local function read(p)
     elseif id==block.index("peka:speakers") then
         p.kind="speakers"
         p.muted=block.get_field(x,y,z,"muted")==1
-    elseif chassis.style(id) then
-        p.kind="computer"
+    end
+    if p.glass then
+        p.orientation=block.get_rotation(x,y,z)
+        p.u,p.v,p.normal={block.get_X(x,y,z)},{block.get_Y(x,y,z)},{block.get_Z(x,y,z)}
     end
     local old=nodes[p.key]
     if not p.kind then nodes[p.key]=nil return old~=nil end
@@ -62,6 +65,8 @@ local function spawn(g)
     end
     panel.rigidbody:set_size(size)
     panel.transform:set_rot({u[1],u[2],u[3],0,v[1],v[2],v[3],0,n[1],n[2],n[3],0,0,0,0,1})
+    -- Рамка видеостены занимает всю ячейку. У моноблока она часть корпуса.
+    if not g.desktop then panel.skeleton:set_model(0,"peka_trim") end
     panel.skeleton:set_visible(panel.skeleton:index("picture"),false)
     return panel
 end
@@ -85,7 +90,7 @@ local function bind(g,s)
     local rig=g.panel.skeleton
     rig:set_visible(true)
     local i=rig:index("picture")
-    if g.desktop then
+    if g.glass.led then
         rig:set_model(0,g.glass.led..(s and "lit" or "off"))
         if s and not g.texture then mechanics.play(g.cells[1],"monitor") end
     end
@@ -298,24 +303,12 @@ function M.at(x,y,z)
     return byCell[key(x,y,z)]
 end
 
--- Луч нужен при нажатии и по запросу движений. Учитываем угол камеры, рамку и поля изображения
-function M.pixel(pc)
-    local camera=cameras.get(player.get_camera(hud.get_player()))
-    if not camera or not camera:is_perspective() then return end
-    local size,mouse=gui.get_viewport(),input.get_mouse_pos()
-    local k=math.tan(math.rad(camera:get_fov()*camera:get_zoom())/2)/size[2]
-    local a,b=(mouse[1]*2-size[1])*k,(size[2]-mouse[2]*2)*k
-    local f,u,v=camera:get_front(),camera:get_right(),camera:get_up()
-    local len=math.sqrt(1+a*a+b*b)
-    local ray={}
-    for i=1,3 do ray[i]=(f[i]+u[i]*a+v[i]*b)/len end
-    local hit=block.raycast(camera:get_pos(),ray,64)
+-- Общая точка на стекле для прицела игрока и курсора гостевой ОС.
+function M.glassPoint(hit,ray)
     if not hit then return end
     local p=hit.iendpoint
     local g=M.at(p[1],p[2],p[3])
-    if not g or not g.texture or not g.source or g.source.key~=pc.box.key then return end
-    local s=pc.displays[g.output]
-    local w,h=area(g,s)
+    if not g or not g.glass then return end
     -- Граница выбора корпуса выступает перед стеклом. Продлеваем луч
     -- до плоскости изображения, иначе у боковых краёв появится параллакс
     local depth,slope=0,0
@@ -332,6 +325,24 @@ function M.pixel(pc)
         dx,dy=dx+delta*g.u[i],dy+delta*g.v[i]
     end
     dy=dy-g.glass.y
+    if math.abs(dx)<=g.w*g.glass.w/2 and math.abs(dy)<=g.h*g.glass.h/2 then return g,dx,dy end
+end
+
+-- Луч нужен при нажатии и по запросу движений. Учитываем угол камеры, рамку и поля изображения
+function M.pixel(pc)
+    local camera=cameras.get(player.get_camera(hud.get_player()))
+    if not camera or not camera:is_perspective() then return end
+    local size,mouse=gui.get_viewport(),input.get_mouse_pos()
+    local k=math.tan(math.rad(camera:get_fov()*camera:get_zoom())/2)/size[2]
+    local a,b=(mouse[1]*2-size[1])*k,(size[2]-mouse[2]*2)*k
+    local f,u,v=camera:get_front(),camera:get_right(),camera:get_up()
+    local len=math.sqrt(1+a*a+b*b)
+    local ray={}
+    for i=1,3 do ray[i]=(f[i]+u[i]*a+v[i]*b)/len end
+    local g,dx,dy=M.glassPoint(block.raycast(camera:get_pos(),ray,64),ray)
+    if not g or not g.texture or not g.source or g.source.key~=pc.box.key then return end
+    local s=pc.displays[g.output]
+    local w,h=area(g,s)
     local x=math.floor((0.5+dx/(g.w*w))*s.width)
     local y=math.floor((0.5-dy/(g.h*h))*s.height)
     if x>=0 and x<s.width and y>=0 and y<s.height then return g.output,x,y end
@@ -346,6 +357,7 @@ local function dual(p)
 end
 
 function M.switch(g)
+    if g.builtin then return false end
     -- Старая привязка к выходу 2 может остаться после замены карты
     if g.output==0 and g.source and not dual(g.source) then return false end
     for _,cell in ipairs(g.cells) do
@@ -363,6 +375,7 @@ function M.primary(box)
     local best
     for _,g in ipairs(groups) do
         if g.source and g.source.key==box.key and (g.output==0 or dual(g.source)) then
+            if g.builtin then return g end
             if not best or g.output<best.output or (g.output==best.output and g.desktop and not best.desktop) then
                 best=g
             end

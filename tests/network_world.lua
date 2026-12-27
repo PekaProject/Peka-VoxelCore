@@ -51,7 +51,7 @@ return function(a,blank,pid,ticks,shoot,loadHdd,app,test,choose)
     local b=assert(chassis.get(x+4,y,z))
     if vc.is_headless() then terminal.configure({sound=false}) end
     for _,box in ipairs({a,b}) do
-        assert(terminal.exchange(box,pid,9))
+        assert(terminal.exchange(box,pid,8))
         if mode=="update" and os.getenv("PEK_LIVE")=="no" then
             inventory.set(player.get_inventory(pid),33,item.index("peka:d2_hd32"),1)
             choose(box,7,"d2_hd32")
@@ -97,7 +97,7 @@ return function(a,blank,pid,ticks,shoot,loadHdd,app,test,choose)
         untilReady("Рабочий стол PekOS",function()
             return n.pc.inputMode==11 and m.pc.inputMode==11 and n.pc.frames>=7 and m.pc.frames>=7
         end,n.pc)
-        assert(a.t40~=b.t40 and b.t40 and a.parts[5]==b.parts[5])
+        assert(a.layout~=b.layout and b.layout.empty=="peka:t40_empty" and a.parts[5]==b.parts[5])
         assert(Net.command(n,77,23,0,0,m.ip.."\0peka",4)==4)
         untilReady("Индикаторы сети обеих плат",function()
             return bit.band(n.pc.indication or 0,4)>0 and bit.band(m.pc.indication or 0,4)>0

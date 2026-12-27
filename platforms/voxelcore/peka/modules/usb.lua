@@ -1,18 +1,12 @@
--- Разъёмы над дисководом. Размеры в долях 1/64 блока
-local ports = { 20, 27 }
-local usb = { count = #ports }
+-- Разъёмы на лицевой панели. Размеры в долях 1/64 блока
+local usb = { count = 2 }
 local api = require("peka:usb_api")
 local travelMax = 9
 local slots = #require("machine.hardware").slots
 local motion = {}
 
 function usb.slot(port)
-    if ports[port] then return slots + port - 1 end
-end
-
-local function position(box)
-    if box.t40 then return 49.5, 63 end
-    return 48, 63.5
+    if port == 1 or port == 2 then return slots + port - 1 end
 end
 
 -- Прямой и косой взгляд на выступающую часть флешки
@@ -26,7 +20,8 @@ local function clip(lo, hi, x, dx, r)
 end
 
 function usb.target(box, x, y, ray, u, n, insert)
-    local height, z = position(box)
+    local ports = box.layout.usb
+    local height, z = ports.y, ports.z
     local dz = ray[1] * n[1] + ray[3] * n[3]
     if dz >= -1e-6 then return end
     local dx = (ray[1] * u[1] + ray[3] * u[3]) / dz
@@ -58,7 +53,8 @@ local function draw(box, rig, port, visible, lit, travel)
     rig:set_visible(stick, visible)
     rig:set_visible(led, visible and lit)
     if not visible then return end
-    local y, z = position(box)
+    local ports = box.layout.usb
+    local y, z = ports.y, ports.z
     -- Штекер выравнивается до входа в гнездо
     local lift = math.max(0, travel - 4)
     local mat = mat4.translate(mat4.idt(), { (ports[port] - 32) / 64, (y - 32 - lift * lift * .08) / 64, (z - 32 + travel) /
@@ -72,11 +68,18 @@ function usb.cancel(key)
 end
 
 function usb.show(box, rig, on)
-    usb.cancel(box.key)
+    local list = motion[box.key]
     for port = 1, usb.count do
         local id = inventory.get(box.inv, usb.slot(port))
-        if id ~= 0 then rig:set_model(rig:index("usb" .. port), api.model(id)) end
-        draw(box, rig, port, id ~= 0, on, 0)
+        local m = list and list[port]
+        -- Крышка, питание и дисковод могут измениться посреди движения флешки.
+        if m and m.rig == rig and m.target == id then
+            m.on = on
+        else
+            if list then list[port] = nil end
+            if id ~= 0 then rig:set_model(rig:index("usb" .. port), api.model(id)) end
+            draw(box, rig, port, id ~= 0, on, 0)
+        end
     end
 end
 
@@ -84,7 +87,8 @@ function usb.slide(box, rig, port, insert, on, id)
     rig:set_model(rig:index("usb" .. port), api.model(id))
     local list = motion[box.key] or {}
     motion[box.key] = list
-    list[port] = { box = box, rig = rig, start = time.precise_time(), insert = insert, on = on }
+    list[port] = { box = box, rig = rig, start = time.precise_time(), insert = insert, on = on,
+        target = insert and id or 0 }
     draw(box, rig, port, true, false, insert and travelMax or 0)
 end
 

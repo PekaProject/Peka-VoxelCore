@@ -1,0 +1,4 @@
+@box from (0.0208333,-0.0729167,0.484375) to (0.0625,-0.046875,0.489844) texture "blocks:peka_mint"
+@box from (-0.203125,-0.135417,0.484375) to (-0.0833333,-0.046875,0.485) texture "blocks:peka_ink" {
+  @part tags (south) texture "blocks:peka_digits" region (0,0,1,1)
+}

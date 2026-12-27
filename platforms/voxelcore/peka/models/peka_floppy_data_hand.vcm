@@ -1,0 +1,31 @@
+@bone move (0.015,0.015,0.015) {
+  @bone rotate (0,98,0) scale (0.72,0.72,0.72) {
+    @bone rotate (20,0,0) {
+      @box from (-0.21875,-0.0107812,-0.4375) to (0.21875,0.0107812,-0.01875) texture "blocks:peka_graphite"
+      @box from (-0.21875,-0.0107812,-0.453125) to (0.203125,0.0107812,-0.4375) texture "blocks:peka_graphite"
+      @box from (-0.21875,-0.0107812,-0.01875) to (0.21875,0.0107812,0) texture "blocks:peka_carbon"
+      @box from (-0.214062,0.0107812,-0.435937) to (0.214062,0.0120312,-0.0234375) texture "blocks:peka_slate" {
+        @part tags (top) texture "blocks:peka_floppy" region (0,0,1,1)
+      }
+      @box from (-0.15625,-0.0128125,-0.454688) to (0.140625,-0.0101562,-0.289062) texture "blocks:peka_steel"
+      @box from (-0.15625,-0.0109375,-0.455469) to (0.140625,0.0109375,-0.452969) texture "blocks:peka_silver"
+      @box from (-0.15625,0.0120313,-0.454688) to (0.140625,0.0139063,-0.289062) texture "blocks:peka_silver" {
+        @part tags (top) texture "blocks:peka_shutter" region (0,0,1,1)
+      }
+      @box from (-0.15625,-0.0125,-0.140625) to (0.15625,-0.0103125,-0.00390625) texture "blocks:peka_warm"
+      @box from (-0.15625,0.0120313,-0.246875) to (0.15625,0.01375,-0.00390625) texture "blocks:peka_bone" {
+        @part tags (top) texture "blocks:peka_label_data" region (0,0,1,1)
+      }
+      @box from (-0.15625,-0.0125,-0.00390625) to (0.15625,0.01375,0.000625) texture "blocks:peka_bone" {
+        @part tags (south) texture "blocks:peka_edge_data" region (0,0,1,1)
+      }
+      @box from (-0.219375,-0.0075,-0.265625) to (-0.218125,0.0075,-0.046875) texture "blocks:peka_graphite" {
+        @part tags (west) texture "blocks:peka_edge_data" region (0,0,1,1)
+      }
+      @box from (-0.219375,-0.00640625,-0.421875) to (-0.218125,0.00640625,-0.351562) texture "blocks:peka_steel"
+      @box from (-0.0625,-0.0123438,-0.289062) to (0.0625,-0.0104688,-0.164062) texture "blocks:peka_steel" {
+        @part tags (bottom) texture "blocks:peka_hub" region (0,0,1,1)
+      }
+    }
+  }
+}

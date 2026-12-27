@@ -3,17 +3,21 @@ local config = require("peka:config")
 local hardware = require("machine.hardware")
 local interior = require("peka:interior")
 local mechanics = require("peka:mechanics")
+local bay = require("peka:bay")
 local M = { hardware = hardware, factory = { unpack(hardware.factory) } }
-M.factory[9] = require("peka:disk_api").boot
+M.factory.medium = require("peka:disk_api").boot
 local lights = {}
 local usb = require("peka:usb")
 local devices = require("peka:usb_api")
 local capacity = #hardware.slots + usb.count
 
+local function modelName(name)
+    return name:match("^peka:(d2_%w+)$") or (hardware.media[name] and name) or "unknown"
+end
+
 local function model(id)
     if id == 0 then return false end
-    local name = item.name(id)
-    return name:match("^peka:(d2_%w+)$") or (hardware.parts[name] and name) or "unknown"
+    return modelName(item.name(id))
 end
 
 function M.choice(inv, slot)
@@ -70,19 +74,42 @@ local function refresh(box)
     for i = 1, #hardware.slots do
         box.parts[i] = model(inventory.get(box.inv, i - 1))
     end
+    local medium = bay.read(box)
+    box.parts.medium = medium and modelName(medium.name) or false
     return box
 end
 
--- Варианты отличаются только оболочкой и начальным заполнением инвентаря
-local models = {
-    ["peka:computer"] = { factory = true },
-    ["peka:chassis"] = {},
-    ["peka:t40"] = { factory = true, t40 = true },
-    ["peka:t40_empty"] = { t40 = true }
-}
+-- Геометрия лицевой панели в 1/64 блока. Разъёмы и отсеки одинаковы
+-- у пустого и собранного ПК. Набор допустимых деталей определяет плата.
+local styles = {}
+local function cabinet(ready, empty, layout)
+    layout.empty = "peka:" .. empty
+    styles["peka:" .. ready] = { factory = true, layout = layout }
+    styles[layout.empty] = { layout = layout }
+end
+
+cabinet("computer", "chassis", {
+    prefix = "peka_", usb = {20, 27, y=48, z=63.5},
+    drive = {x=32, y=39.5, width=36},
+    power = {43, 50, 22.5, 29.5}, reset = {37.5, 42.5, 23.5, 28.5}
+})
+cabinet("t40", "t40_empty", {
+    prefix = "peka_t_", usb = {20, 27, y=49.5, z=63}, quiet = true,
+    drive = {x=32, y=39.5, width=32},
+    power = {40, 47.5, 45.75, 53.25}, reset = {35, 40, 47, 52}
+})
+cabinet("a14", "a14_empty", {
+    prefix = "peka_a14_", title = "Моноблок A14",
+    usb = {8.5, 15.5, y=16, z=63},
+    drive = {x=40, y=16.5, width=36},
+    power = {51.5, 58.5, 4, 11}, reset = {45, 50, 5, 10},
+    glass = {w=50/64, h=31.25/64, y=10/64, z=28.2/64, mode=5},
+    -- Смещения узлов относительно D2. Плата выше HDD, привод под экраном.
+    mounts = {board={0,3,0}, hdd={0,-17,-33}, fdd={8,-23,3.5}, intake={0,22,-4}}
+})
 
 function M.style(id)
-    return id >= 0 and models[block.name(id)]
+    return id >= 0 and styles[block.name(id)]
 end
 
 function M.get(x, y, z)
@@ -90,15 +117,10 @@ function M.get(x, y, z)
     local style = M.style(id)
     if not style then return end
     local inv = inventory.get_block(x, y, z)
-    if inv == 0 then
-        -- В мире предыдущей версии у блока ещё не было инвентаря
-        inv = inventory.create(capacity)
-        inventory.bind_block(x, y, z, inv)
-        if inventory.get_block(x, y, z) ~= inv then return end
-    end
-    if inventory.size(inv) ~= capacity then return end
-    -- У готового ПК исходная модель закрыта, у пустого корпуса крышка снята
-    local opened = style.factory and 1 or 0
+    if inv == 0 or inventory.size(inv) ~= capacity then return end
+    -- Младший бит хранит отклонение от заводского положения крышки.
+    local open = not style.factory
+    if block.get_user_bits(x, y, z, 0, 1) == 1 then open = not open end
     local box = {
         id = id,
         x = x,
@@ -107,9 +129,8 @@ function M.get(x, y, z)
         inv = inv,
         key = M.key(x, y, z),
         parts = {},
-        t40 = style.t40,
-        opened = opened,
-        open = block.get_variant(x, y, z) % 2 == opened
+        layout = style.layout,
+        open = open
     }
     if block.get_field(x, y, z, "installed") ~= 1 then
         local factory = style.factory
@@ -123,24 +144,19 @@ function M.get(x, y, z)
             for i, part in ipairs(M.factory) do
                 if part then inventory.set(inv, i - 1, assert(item.index("peka:" .. part)), 1) end
             end
+            bay.write(box, { name = "peka:" .. M.factory.medium })
         end
         M.changed(box)
     end
     return refresh(box)
 end
 
-local function appearance(box)
-    local variant = box.open and box.opened or 1 - box.opened
-    -- Нулевая модель готового ПК уже содержит дисковод
-    local hasDrive = not not box.parts[8]
-    local factory = box.opened == 1
-    variant = variant + (box.parts[9] and 4 or hasDrive ~= factory and 2 or 0)
-    local on = lights[box.key] == box.inv
-    if on then variant = variant + 6 end
-    if block.get_variant(box.x, box.y, box.z) ~= variant then
-        block.set_variant(box.x, box.y, box.z, variant)
-    end
-    return interior.update(box, on)
+local function lit(box)
+    return lights[box.key] == box.inv
+end
+
+local function appearance(box, exchange)
+    return interior.update(box, lit(box), exchange)
 end
 
 function M.power(box, on)
@@ -156,8 +172,11 @@ end
 
 function M.cover(box, open)
     if not M.valid(box) then return nil, "Корпус недоступен" end
-    if box.open == open then return true end
+    local defaultOpen = not M.style(box.id).factory
+    local changed = open ~= defaultOpen and 1 or 0
     box.open = open
+    if block.get_user_bits(box.x, box.y, box.z, 0, 1) == changed then return true end
+    block.set_user_bits(box.x, box.y, box.z, 0, 1, changed)
     mechanics.play(box, "latch", open and 1.06 or 0.94)
     appearance(refresh(box))
     return true
@@ -169,7 +188,7 @@ function M.available(pid, index)
     for slot = 0, inventory.size(inv) - 1 do
         local id, count = inventory.get(inv, slot)
         local part = model(id)
-        if count == 1 and hardware.fits(index, part) then
+        if count == 1 and (hardware.fits(index, part) or index == hardware.bay and hardware.media[part]) then
             items[#items + 1] = { slot = slot, part = part }
         end
     end
@@ -184,58 +203,97 @@ local function put(inv, slot, id, data)
     end
 end
 
+-- Один клик достаёт только один предмет. У заполненного привода сначала выходит носитель.
+function M.action(box, index, part)
+    local parts = box.parts
+    if index == hardware.bay and (hardware.media[part] or not part and parts.medium) then
+        if not parts[index] then return nil, "Сначала установите дисковод" end
+        if part and not hardware.accepts(parts, part) then return nil, "Носитель не подходит к приводу" end
+        return "medium"
+    end
+    local ok, reason = hardware.change(parts, index, part)
+    if not ok then return nil, reason end
+    return "part"
+end
+
 -- Выбранная деталь и содержимое слота могли измениться, пока игрок смотрел на панель
 function M.exchange(box, pid, index, choice, pc, hand)
     if not M.valid(box) or not hardware.slots[index] then return nil, "Корпус недоступен" end
     if pc and pc.stalled then pc = nil end
-    if pc and index == 9 and not pc.bus.drive then return nil, "Дисковод недоступен" end
     local bag = player.get_inventory(pid)
     local inv = hand or bag
-    local before = box.parts[index]
+    local before, inserted = box.parts[index], box.parts.medium
     refresh(box)
-    if before ~= box.parts[index] then return nil, "Состав изменился" end
-    local allowed, why = hardware.change(box.parts, index, choice and choice.part)
-    if not allowed then return nil, why end
+    if before ~= box.parts[index] or (index == hardware.bay and inserted ~= box.parts.medium) then
+        return nil, "Состав изменился"
+    end
+    local part = choice and choice.part
+    local action, why = M.action(box, index, part)
+    if not action then return nil, why end
+    local media = action == "medium"
+    if pc and media and not pc.bus.drive then return nil, "Дисковод недоступен" end
     local from = choice and choice.slot or inventory.find_by_item(inv, 0)
     if not from or from < 0 or from >= inventory.size(inv) then return nil, "Нет свободного места" end
+    local old, saved
+    if media then
+        local disk = bay.read(box)
+        old, saved = disk and item.index(disk.name) or 0, disk and disk.data
+    else
+        local id, count = inventory.get(box.inv, index - 1)
+        if id ~= 0 and count ~= 1 then return nil, "Проверьте количество деталей" end
+        old, saved = id, inventory.get_all_data(box.inv, index - 1)
+    end
     -- VoxelCore при закрытии возвращает предмет с курсора в свободную ячейку
-    if hand and before then
+    if hand and old ~= 0 then
         local free = inventory.find_by_item(bag, 0)
         if not free or free < 0 then return nil, "Освободите место в инвентаре" end
     end
     local new, n = inventory.get(inv, from)
-    local old, m = inventory.get(box.inv, index - 1)
-    if old ~= 0 and m ~= 1 then return nil, "Проверьте количество деталей" end
     if choice then
-        if n ~= 1 or model(new) ~= choice.part or not hardware.fits(index, choice.part) then
+        if n ~= 1 or model(new) ~= part then
             return nil, "Проверьте выбранную деталь"
         end
     elseif old == 0 or new ~= 0 then
         return nil, "Слот пуст"
     end
-    local saved = inventory.get_all_data(box.inv, index - 1)
     local incoming = inventory.get_all_data(inv, from)
-    put(box.inv, index - 1, new, incoming)
+    local function install(id, data)
+        if media then
+            bay.write(box, id ~= 0 and {name = item.name(id), data = data} or nil)
+        else
+            put(box.inv, index - 1, id, data)
+        end
+    end
+    install(new, incoming)
     local ok = pcall(put, inv, from, old, saved)
     if not ok then
-        put(box.inv, index - 1, old, saved)
+        install(old, saved)
         return nil, "Не удалось обменять предметы"
     end
-    if pc and (index == 7 or index == 9) then
+    if pc and (index == 7 or media) then
         local disk, reason
         if choice then
-            disk, reason = require("peka:storage").mount(box, index, hardware.parts[choice.part][3])
+            local sectors = media and hardware.media[part].sectors or hardware.parts[part][3]
+            disk, reason = require("peka:storage").mount(box, index, sectors)
             if not disk then
                 put(inv, from, new, incoming)
-                put(box.inv, index - 1, old, saved)
+                install(old, saved)
                 return nil, reason
             end
         end
-        hardware.replace(pc, index, choice and choice.part, disk)
+        if media then hardware.replaceMedium(pc, disk)
+        else hardware.replace(pc, index, part, disk) end
+    elseif pc and index == hardware.bay then
+        hardware.replace(pc, index, part)
     end
     M.changed(box)
-    mechanics.play(box, index == 9 and (choice and "insert" or "eject") or "socket", choice and 1 or 0.93)
-    appearance(refresh(box))
+    if media then
+        appearance(refresh(box), {before=inserted, play=mechanics.play,
+            bag=inv, slot=from, id=old})
+    else
+        mechanics.play(box, "socket", choice and 1 or 0.93)
+        appearance(refresh(box))
+    end
     return true
 end
 
@@ -256,7 +314,7 @@ function M.flash(box, pid, port, insert, pc)
         pc.bus:plug(port, devices.device(box, port))
     end
     mechanics.play(box, "socket", insert and 1.32 or 1.1, .72)
-    interior.flash(box, port, insert, lights[box.key] == box.inv, id)
+    interior.flash(box, port, insert, lit(box), id)
     return true
 end
 
@@ -265,6 +323,11 @@ function M.broken(x, y, z)
     local box = M.get(x, y, z)
     if not box then return end
     local drop = require("base:util").drop
+    local medium = bay.read(box)
+    if medium then
+        drop({ x + 0.5, y + 0.5, z + 0.5 }, item.index(medium.name), 1, medium.data)
+        bay.write(box, nil)
+    end
     for i = 1, capacity do
         local id, count = inventory.get(box.inv, i - 1)
         if id ~= 0 then
@@ -275,7 +338,7 @@ function M.broken(x, y, z)
     end
     -- Корпус не должен выдавать заводской комплект при повторной установке
     drop({ x + 0.5, y + 0.5, z + 0.5 },
-        block.get_picking_item(block.index(box.t40 and "peka:t40_empty" or "peka:chassis")), 1)
+        block.get_picking_item(block.index(box.layout.empty)), 1)
     interior.remove(box.key)
 end
 

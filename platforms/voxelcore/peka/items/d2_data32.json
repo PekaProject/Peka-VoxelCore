@@ -1,5 +1,6 @@
 {
     "icon-type": "sprite",
     "icon": "items:d2_data32",
+    "model-name": "peka_floppy_data32_hand",
     "stack-size": 1
 }

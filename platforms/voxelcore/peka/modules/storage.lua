@@ -1,6 +1,7 @@
 -- Метка на предмете относится только к каталогу носителей открытого мира
 local sectors = require("machine.sectors")
 local disks = require("peka:disk_api")
+local bay = require("peka:bay")
 local storage = {}
 local field = "peka:medium"
 local root, files, nextId
@@ -70,24 +71,28 @@ end
 function storage.mount(box, index, capacity)
     if not capacity then return end
     local slot = index - 1
-    if index == 9 then
-        local kind = inventory.get(box.inv, slot)
-        local path = disks.image(item.name(kind))
+    local id
+    if slot == bay.slot then
+        local medium = bay.read(box)
+        if not medium then return nil, "В приводе нет носителя" end
+        local path = disks.image(medium.name)
         if path then return readonly(path, capacity) end
-        if kind == item.index("peka:d2_data") or kind == item.index("peka:d2_data32") then
+        id = bay.get(box, field)
+        if medium.name == "peka:d2_data" or medium.name == "peka:d2_data32" then
             local default = capacity == 65536 and "data32" or "data"
-            local source = inventory.get_data(box.inv, slot, "peka:source")
+            local source = bay.get(box, "peka:source")
             if source then
                 if type(source) ~= "number" or source % 1 ~= 0 or source < 1 or source > 8 then
                     return nil, "Неверный номер образа"
                 end
                 return readonly("peka:programs/data" .. source .. ".img", capacity)
-            elseif not inventory.get_data(box.inv, slot, field) and file.isfile("peka:programs/" .. default .. ".img") then
+            elseif not id and file.isfile("peka:programs/" .. default .. ".img") then
                 return readonly("peka:programs/" .. default .. ".img", capacity)
             end
         end
+    else
+        id = inventory.get_data(box.inv, slot, field)
     end
-    local id = inventory.get_data(box.inv, slot, field)
     if id ~= nil then
         if type(id) ~= "number" or id < 1 or id > 2147483647 or id % 1 ~= 0 then return nil, "Ошибка номера носителя" end
         if locks[id] then return nil, "Носитель занят другим ПК" end
@@ -118,7 +123,8 @@ function storage.mount(box, index, capacity)
         if not ok then return -6 end
         if not locks[id] then
             if read(name, #data) ~= data and read(name, #data) ~= data then return -6 end
-            inventory.set_data(box.inv, slot, field, id)
+            if slot == bay.slot then bay.set(box, field, id)
+            else inventory.set_data(box.inv, slot, field, id) end
             require("peka:chassis").changed(box)
             locks[id] = true
         end

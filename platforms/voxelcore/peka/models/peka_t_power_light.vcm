@@ -1,0 +1,2 @@
+@box from (0.136719,0.209375,0.484375) to (0.230469,0.217969,0.489062) texture "blocks:peka_copper"
+@box from (-0.222656,0.191406,0.484375) to (-0.179688,0.195312,0.485) texture "blocks:peka_mint"

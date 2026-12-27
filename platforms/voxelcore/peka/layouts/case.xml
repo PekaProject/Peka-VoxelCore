@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <inventory size="536,401" color="#222421f3">
-    <label pos="13,8" color="#f4f3eeff" interactive="false">Системный блок</label>
+    <label id="title" pos="13,8" color="#f4f3eeff" interactive="false">Системный блок</label>
     <label id="state" pos="148,8" size="375,22" align="right" color="#c0c1b6ff" interactive="false"/>
     <container id="slots" pos="7,39" size="522,73" color="#00000000"/>
     <button id="cover" pos="12,121" size="140,30" color="#50534fff" hover-color="#717368ff"
