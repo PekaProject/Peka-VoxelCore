@@ -57,8 +57,7 @@ function api.device(box, port)
             z = box.z,
             emit = emit,
             connected = function()
-                return active() and block.get(box.x, box.y, box.z) == box.id and
-                    inventory.get_block(box.x, box.y, box.z) == box.inv
+                return active() and require("peka:chassis").valid(box)
                     and inventory.get(box.inv, slot) == id
             end
         })

@@ -7,6 +7,7 @@ local nodes,dirty,computers,groups,byCell,slots={},{},{},{},{},{}
 local speakers={}
 local nextCheck=0
 local chassis=require("peka:chassis")
+local hinge=require("peka:hinge")
 -- Одни границы для рисунка, попадания луча, камеры и курсора
 local dm={w=51/64,h=32/64,y=5.5/64,z=27.15/64,led="peka_dm_",mode=1}
 local lm={w=61/64,h=38.125/64,y=5.75/64,z=15.1/64,led="peka_lm_",mode=4}
@@ -26,6 +27,9 @@ local function read(p)
     local desktop=id==block.index("peka:desktop") and dm or id==block.index("peka:lcd") and lm
     if style then
         p.kind,p.glass="computer",style.layout.glass
+        if style.folded or (style.layout.portable and hinge.busy(p.key)) then
+            p.glass=nil
+        end
     elseif desktop or id==block.index("peka:monitor") then
         p.kind=desktop and "desktop" or "monitor"
         p.glass=desktop or wall
@@ -255,7 +259,18 @@ function M.sync(x,y,z)
     local old={}
     for _,g in ipairs(groups) do old[g.id]=g end
     groups,byCell,speakers=Panels.layout(nodes)
-    for _,g in ipairs(groups) do g.glass=g.cells[1].glass end
+    for _,g in ipairs(groups) do
+        g.glass=g.cells[1].glass
+        if g.glass.tilt then
+            -- Нормаль грани блока остаётся горизонтальной при наклоне матрицы.
+            local c,s=math.cos(g.glass.tilt),math.sin(g.glass.tilt)
+            local up=g.v
+            g.face,g.normal,g.v=g.normal,{},{}
+            for i=1,3 do
+                g.v[i],g.normal[i]=c*up[i]+s*g.face[i],c*g.face[i]-s*up[i]
+            end
+        end
+    end
     for _,p in pairs(nodes) do
         if p.kind=="speakers" then
             local source=byCell[p.key].source
@@ -278,7 +293,7 @@ end
 
 function M.attach(pc)
     local p=pc.box
-    M.sync(p.x,p.y,p.z)
+    if not p.hand then M.sync(p.x,p.y,p.z) end
     pc.displays={}
     computers[p.key]=pc
     M.connect(pc)
@@ -311,9 +326,10 @@ function M.glassPoint(hit,ray)
     if not g or not g.glass then return end
     -- Граница выбора корпуса выступает перед стеклом. Продлеваем луч
     -- до плоскости изображения, иначе у боковых краёв появится параллакс
+    local face=g.face or g.normal
     local depth,slope=0,0
     for i=1,3 do
-        if hit.normal[i]~=g.normal[i] then return end
+        if hit.normal[i]~=face[i] then return end
         depth=depth+(hit.endpoint[i]-g.center[i])*g.normal[i]
         slope=slope+ray[i]*g.normal[i]
     end
@@ -387,7 +403,8 @@ end
 -- Клавиатура должна стоять вплотную к лицевой стороне конкретного экрана
 function M.target(x,y,z)
     M.sync(x,y,z)
-    local g=Panels.facing(byCell,x,y,z)
+    local g=byCell[key(x,y,z)]
+    if not g or not g.builtin then g=Panels.facing(byCell,x,y,z) end
     if not g or (g.output==1 and not dual(g.source)) then return end
     local point={}
     for i=1,3 do

@@ -155,7 +155,8 @@ local frames = {
     [1] = { name = "DM 140", src = "gui/dm140" },
     [3] = { name = "PT 80", src = "gui/pt80" },
     [4] = { name = "LM 200", src = "gui/lm200", flat = true },
-    [5] = { name = "A14", src = "gui/a14" }
+    [5] = { name = "A14", src = "gui/a14" },
+    [6] = { name = "N12", src = "gui/n12", flat = true }
 }
 
 function M.open(document, external)

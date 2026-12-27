@@ -31,12 +31,14 @@ function M.key(x, y, z)
 end
 
 function M.valid(box)
+    if box.hand then return box.hand.valid() end
     return block.get(box.x, box.y, box.z) == box.id and inventory.get_block(box.x, box.y, box.z) == box.inv
 end
 
 -- inventory.set меняет предмет, но не отмечает чанк для записи. Запись поля
 -- нужна и при замене деталей, которые не меняют внешний вид закрытого корпуса
 function M.changed(box)
+    if box.hand then return box.hand.sync() end
     block.set_field(box.x, box.y, box.z, "installed", 1)
 end
 
@@ -107,9 +109,29 @@ cabinet("a14", "a14_empty", {
     -- Смещения узлов относительно D2. Плата выше HDD, привод под экраном.
     mounts = {board={0,3,0}, hdd={0,-17,-33}, fdd={8,-23,3.5}, intake={0,22,-4}}
 })
+local notebook = {
+    prefix = "peka_n12_", title = "Ноутбук N12", portable = true, quiet = true,
+    usb = {7.5, 14.5, y=6, z=63},
+    drive = {x=36, y=7, width=30},
+    power = {56, 62, 3, 9}, reset = {51.5, 55.8, 3.5, 8.5},
+    glass = require("peka:hinge").glass
+}
+styles["peka:n12"] = { factory = true, layout = notebook, folded = true }
+styles["peka:n12_open"] = { factory = true, layout = notebook }
 
 function M.style(id)
     return id >= 0 and styles[block.name(id)]
+end
+
+-- В руке и на столе используются одни и те же слоты и заводская комплектация.
+function M.assemble(box, factory)
+    if factory then
+        for i, part in ipairs(M.factory) do
+            if part then inventory.set(box.inv, i - 1, assert(item.index("peka:" .. part)), 1) end
+        end
+        bay.write(box, { name = "peka:" .. M.factory.medium })
+    end
+    return refresh(box)
 end
 
 function M.get(x, y, z)
@@ -120,7 +142,7 @@ function M.get(x, y, z)
     if inv == 0 or inventory.size(inv) ~= capacity then return end
     -- Младший бит хранит отклонение от заводского положения крышки.
     local open = not style.factory
-    if block.get_user_bits(x, y, z, 0, 1) == 1 then open = not open end
+    if not style.layout.portable and block.get_user_bits(x, y, z, 0, 1) == 1 then open = not open end
     local box = {
         id = id,
         x = x,
@@ -132,6 +154,15 @@ function M.get(x, y, z)
         layout = style.layout,
         open = open
     }
+    if box.layout.portable then
+        -- Первый инвентарь даёт постоянный номер в пределах мира.
+        box.serial = block.get_field(x, y, z, "serial")
+        if not box.serial or box.serial <= 0 then
+            box.serial = inv
+            block.set_field(x, y, z, "serial", inv)
+        end
+        box.folded = style.folded == true
+    end
     if block.get_field(x, y, z, "installed") ~= 1 then
         local factory = style.factory
         for i = 1, #hardware.slots do
@@ -140,13 +171,9 @@ function M.get(x, y, z)
                 break
             end
         end
-        if factory then
-            for i, part in ipairs(M.factory) do
-                if part then inventory.set(inv, i - 1, assert(item.index("peka:" .. part)), 1) end
-            end
-            bay.write(box, { name = "peka:" .. M.factory.medium })
-        end
+        M.assemble(box, factory)
         M.changed(box)
+        return box
     end
     return refresh(box)
 end
@@ -160,6 +187,7 @@ local function appearance(box, exchange)
 end
 
 function M.power(box, on)
+    if box.hand then return end
     lights[box.key] = on and box.inv or nil
     -- Крышку могли снять уже после включения
     if M.valid(box) then M.present(box.x, box.y, box.z) end
@@ -171,6 +199,7 @@ function M.present(x, y, z)
 end
 
 function M.cover(box, open)
+    if box.layout.portable then return nil, "Корпус не разбирается" end
     if not M.valid(box) then return nil, "Корпус недоступен" end
     local defaultOpen = not M.style(box.id).factory
     local changed = open ~= defaultOpen and 1 or 0
@@ -211,6 +240,7 @@ function M.action(box, index, part)
         if part and not hardware.accepts(parts, part) then return nil, "Носитель не подходит к приводу" end
         return "medium"
     end
+    if box.layout.portable then return nil, "Корпус не разбирается" end
     local ok, reason = hardware.change(parts, index, part)
     if not ok then return nil, reason end
     return "part"
@@ -323,6 +353,12 @@ function M.broken(x, y, z)
     local box = M.get(x, y, z)
     if not box then return end
     local drop = require("base:util").drop
+    if box.layout.portable then
+        drop({ x + 0.5, y + 0.5, z + 0.5 }, block.get_picking_item(box.id), 1,
+            require("peka:notebook").packed(box))
+        for i = 0, capacity - 1 do inventory.set(box.inv, i, 0, 0) end
+        return M.remove(x, y, z)
+    end
     local medium = bay.read(box)
     if medium then
         drop({ x + 0.5, y + 0.5, z + 0.5 }, item.index(medium.name), 1, medium.data)

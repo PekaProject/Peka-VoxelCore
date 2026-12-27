@@ -139,6 +139,7 @@ end
 
 function session.start(box)
     if not chassis.valid(box) then return nil, "Корпус недоступен" end
+    if box.folded then return nil, "Откройте крышку ноутбука" end
     local id = tostring(box.inv)
     if starting[id] then
         starting[id].pauseOnStart = not starting[id].pauseOnStart
@@ -213,6 +214,10 @@ end
 function session.openCase(x, y, z, message)
     local box = chassis.get(x, y, z)
     if not box then return false end
+    if box.layout.portable then
+        if message then gui.alert(message) end
+        return true
+    end
     gui.get_env("peka:case").show(box, message)
     return true
 end
@@ -224,7 +229,9 @@ function session.close(keepStarting)
         computer.focusOutput, computer.focusPanel = nil, nil
         monitors.restore(computer)
     end
-    if keepStarting and current and not computer and chassis.valid(current) then
+    if current and current.hand then
+        if computer and not computer.waking then computer:suspend() end
+    elseif keepStarting and current and not computer and chassis.valid(current) then
         -- Игрок успел закрыть рамку ещё до первого кванта BIOS
         starting[tostring(current.inv)] = current
     elseif computer and computer.waking then
@@ -255,10 +262,36 @@ function session.save()
     return not err, err
 end
 
+local function release(id, pc, quiet)
+    monitors.detach(pc)
+    mechanics.stop(pc, quiet)
+    chassis.power(pc.box, false)
+    pool:remove(id)
+end
+
+-- Закрытие крышки освобождает память и устройства только после записи снимка.
+-- Прерванное пробуждение оставляет на месте предыдущий проверенный снимок.
+function session.fold(box)
+    local id = tostring(box.inv)
+    local pc = pool and pool.entries[id]
+    if pc then
+        if not pc.waking and not pc.saved then
+            local bytes, reason = sleep.save(pc, pool)
+            if not bytes then return nil, reason or "Сон недоступен. Выключите ПК" end
+        end
+        if not sleep.exists(box) then return nil, "Не удалось сохранить сеанс" end
+        release(id, pc, true)
+    end
+    starting[id], returning[box.key], faults[id] = nil, nil, nil
+    return true
+end
+
 function session.remove(x, y, z, unloaded, quiet)
     local key = chassis.key(x, y, z)
     if not unloaded then
-        sleep.discard({ x = x, y = y, z = z })
+        local style = chassis.style(block.get(x, y, z))
+        local serial = style and style.layout.portable and block.get_field(x, y, z, "serial")
+        sleep.discard({ x = x, y = y, z = z, serial = serial })
         returning[key] = nil
     end
     local function leaving(box)
@@ -282,10 +315,7 @@ function session.remove(x, y, z, unloaded, quiet)
                         returning[key] = pc.box.inv
                     end
                 end
-                monitors.detach(pc)
-                mechanics.stop(pc, unloaded or quiet)
-                chassis.power(pc.box, false)
-                pool:remove(id)
+                release(id, pc, unloaded or quiet)
             end
         end
     end
@@ -310,7 +340,12 @@ function session.shutdown(box, forced)
         session.close()
         if sink then sink(nil, "off") end
     end
-    session.remove(box.x, box.y, box.z)
+    if box.hand then
+        sleep.discard(box)
+        if pc then release(id, pc, false) end
+    else
+        session.remove(box.x, box.y, box.z)
+    end
     return true
 end
 
@@ -404,13 +439,14 @@ local function show()
     end
 end
 
-function session.open(x, y, z, sink, head, mx, my, mz, keyboard)
+function session.open(x, y, z, sink, head, mx, my, mz, keyboard, handheld)
     session.close()
     output = head or 0
     if mx then focus = { mx, my, mz, keyboard } end
     session.failure, session.exit, session.code, session.exitDevice = nil, nil, nil, nil
-    current, upload = chassis.get(x, y, z), sink
+    current, upload = handheld or chassis.get(x, y, z), sink
     if not current then return finish("Корпус недоступен", "") end
+    if current.folded then return finish("Откройте крышку ноутбука", "") end
     starting[tostring(current.inv)] = nil
     computer = pool and pool.entries[tostring(current.inv)]
     if computer then
@@ -630,7 +666,8 @@ function session.draw()
         local g = monitors.at(focus[1], focus[2], focus[3])
         if not g or not g.source or g.source.key ~= current.key
             or (not focus[4] and (g.kind or g.output ~= output))
-            or (focus[4] and (g.kind ~= "keyboard" or (computer and #computer.monitors[output] == 0))) then
+            or (focus[4] and ((g.kind ~= "keyboard" and not g.builtin)
+                or (computer and #computer.monitors[output] == 0))) then
             hud.close_inventory()
             return
         end

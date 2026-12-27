@@ -6,6 +6,8 @@
         "t40_empty",
         "a14",
         "a14_empty",
+        "n12",
+        "n12_open",
         "monitor",
         "d_link",
         "keyboard",
@@ -17,7 +19,8 @@
         "router",
         "computer_preview",
         "t40_preview",
-        "a14_preview"
+        "a14_preview",
+        "n12_preview"
     ],
     "items": [
         "d2_m1",
@@ -43,7 +46,8 @@
         "d2_creative",
         "computer.item",
         "t40.item",
-        "a14.item"
+        "a14.item",
+        "n12.item"
     ],
     "entities": [
         "activity",

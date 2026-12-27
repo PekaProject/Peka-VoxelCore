@@ -183,9 +183,9 @@ end
 
 function M.attach(pc)
     local box=pc.box
-    sync(box.x,box.y,box.z)
+    if not box.hand then sync(box.x,box.y,box.z) end
     revision=-1
-    return lan:attach(pc,box.key,box.inv)
+    return lan:attach(pc,box.key,box.serial or box.inv)
 end
 
 function M.tick()

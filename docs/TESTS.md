@@ -11,7 +11,7 @@
 | Компилятор, связывание, стек C | `task d2:test:cc -- --standalone` |
 | Сравнение кадров в нативной сборке, LuaJIT и VoxelCore | `task voxelcore:compare` |
 | Плата, устройства и диски | `task d2:test -- --suites hardware,devices,drives,hibernate` |
-| Инвентарь, сохранение мира, подключение USB из отдельного пака и остановка построек Creative | `task voxelcore:test:hardware` |
+| Инвентарь, перенос N12, сохранение мира, подключение USB из отдельного пака и остановка построек Creative | `task voxelcore:test:hardware` |
 | BIOS и запуск приложения | `task computer:test:bios` |
 | Загрузка ядра с SDK и PekOS из отдельных архивов | `task platform:test` |
 | Сборка мода без PekOS | `task platform:test -- --clean` |

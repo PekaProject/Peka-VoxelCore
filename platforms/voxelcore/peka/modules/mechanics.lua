@@ -117,7 +117,7 @@ local function update(pc,now,gain)
     if pc.audible then
         local mask=(hdd and hdd.travel and 1 or 0)+(fdd and fdd.travel and 2 or 0)
                    +(bytes~=pc.traffic and 4 or 0)
-        if mask~=0 or pc.lamps then interior.activity(pc,mask,now) end
+        if not pc.box.hand and (mask~=0 or pc.lamps) then interior.activity(pc,mask,now) end
         if volume>0 and audio then
             local t=math.max(0,now-pc.mechanicalStart)
             local target=gain*(pc.box.layout.quiet and .107 or .154)*math.min(1,.08+t/.8)

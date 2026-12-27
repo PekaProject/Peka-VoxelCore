@@ -2,6 +2,7 @@
 local M={}
 local usb=require("peka:usb")
 local floppy=require("peka:floppy")
+local hinge=require("peka:hinge")
 local models,switches={},{}
 local names={"board","cpu","memory1","memory2","video","audio","hdd","fdd"}
 local parts=require("machine.hardware").parts
@@ -16,6 +17,7 @@ end
 
 function M.remove(key)
     remove(models,key)
+    hinge.cancel(key)
     usb.cancel(key)
     floppy.cancel(key)
     remove(switches,key)
@@ -75,7 +77,7 @@ local function shade(x,z)
 end
 
 local fittings={
-    cover="cover", power_light="power_light", drive="drive", flap="flap",
+    power_light="power_light", drive="drive", flap="flap",
     eject="eject_key", power="power_key", reset="reset_key"
 }
 local function panel(box)
@@ -89,6 +91,8 @@ local function panel(box)
         for node,name in pairs(fittings) do
             e.skeleton:set_model(e.skeleton:index(node),prefix..name)
         end
+        local name=box.layout.portable and "lid" or "cover"
+        e.skeleton:set_model(e.skeleton:index(name),prefix..name)
         offset(e.skeleton,e.skeleton:index("bearing"),mount(box,"intake"))
     end
     local rig=e.skeleton
@@ -100,6 +104,10 @@ local function panel(box)
     rig:set_color(front,rig:index("flap"))
     rig:set_color(front,rig:index("power_light"))
     return rig
+end
+
+function M.turn(box)
+    hinge.turn(box,panel(box))
 end
 
 function M.flash(box,port,insert,on,id)
@@ -158,6 +166,7 @@ function M.update(box,on,exchange)
     local x,y,z=box.x,box.y,box.z
     if not vc.is_client() then return end
     local outer=panel(box)
+    if box.layout.portable then hinge.show(box,outer) end
     outer:set_visible(outer:index("cover"),not box.open)
     outer:set_visible(outer:index("power_light"),on)
     outer:set_visible(outer:index("bearing"),box.open and on)

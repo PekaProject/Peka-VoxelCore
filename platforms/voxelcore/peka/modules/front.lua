@@ -9,6 +9,7 @@ local interior=require("peka:interior")
 local usb=require("peka:usb")
 local devices=require("peka:usb_api")
 local floppy=require("peka:floppy")
+local hinge=require("peka:hinge")
 local monitors=require("peka:monitors")
 local held,motion
 
@@ -31,6 +32,14 @@ local function target(box,pid,insert)
         side=side+u[i]*hit.normal[i]
         a=a+(hit.endpoint[i]-p[i]-.5)*64*u[i]
     end
+    if box.layout.portable then
+        if b>12.51 then
+            if face==1 and monitors.glassPoint(hit,ray) then return "screen" end
+            return "lid"
+        end
+        if hit.normal[2]==1 then return "keyboard" end
+        if side~=0 then return end
+    end
     if side==-1 then return "cover" end
     if face~=1 then return end
     if box.layout.glass and monitors.glassPoint(hit,ray) then return "screen" end
@@ -52,7 +61,7 @@ function front.clear()
     held,motion=nil,nil
 end
 
--- Повтор события от зажатой ПКМ не должен выключить только что запущенный ПК
+-- При удержании ПКМ повторное событие не должно выключить ПК или забрать закрывшийся ноутбук.
 function front.latch()
     if input.is_pressed("mouse:right") then held=true end
 end
@@ -69,6 +78,17 @@ function front.press(box,pid,choice)
     if action=="screen" then
         front.latch()
         monitors.interact(box.x,box.y,box.z)
+        return true
+    end
+    if action=="lid" or action=="keyboard" then
+        front.latch()
+        if choice then return true end
+        if action=="lid" then
+            local _,reason=require("peka:notebook").toggle(box)
+            if reason then gui.alert(reason) end
+        else
+            hud.show_overlay("peka:display",false,{box.x,box.y,box.z,0,box.x,box.y,box.z,2})
+        end
         return true
     end
     if choice and not insert then return end
@@ -106,6 +126,7 @@ function front.press(box,pid,choice)
 end
 
 function front.tick()
+    hinge.tick()
     usb.tick()
     floppy.tick()
     local h=held

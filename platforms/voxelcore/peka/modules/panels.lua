@@ -143,7 +143,8 @@ function Panels.facing(map,x,y,z)
     for _,d in ipairs(sides) do
         if d[2]==0 then
             local g=map[Panels.key(x-d[1],y,z-d[3])]
-            if g and g.normal and g.source==k.source and g.normal[1]==d[1] and g.normal[3]==d[3] then
+            local face=g and (g.face or g.normal)
+            if face and g.source==k.source and face[1]==d[1] and face[3]==d[3] then
                 return g
             end
         end

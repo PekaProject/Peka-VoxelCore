@@ -157,9 +157,65 @@ local function checkRecovery(box)
     return f.id
 end
 
+local function checkNotebook()
+    local book=require("peka:notebook")
+    local id=block.index("peka:n12")
+    local laptop=item.index("peka:n12.item")
+    local bag,slot=player.get_inventory(pid)
+    assert(block.get_picking_item(id)==laptop and item.stack_size(laptop)==1)
+    assert(inventory.get(bag,slot)==0)
+    block.place(x+4,y,z,id,0,pid)
+    local box=assert(case.get(x+4,y,z))
+    local serial=box.serial
+    assert(box.folded and not box.open and not terminal.start(box))
+    assert(book.toggle(box) and not case.get(x+4,y,z).folded)
+    assert(not case.cover(box,true) and not case.get(x+4,y,z).open)
+    assert(case.saveSettings(box,3) and case.background(box,2))
+    assert(terminal.exchange(box,pid,hardware.bay) and not box.parts.medium)
+    for i=1,#hardware.slots do assert(not terminal.exchange(box,pid,i)) end
+    local boot=inventory.find_by_item(bag,item.index("peka:"..case.factory.medium))
+    inventory.set_data(bag,boot,"test:label","В пути")
+    assert(terminal.exchange(box,pid,hardware.bay,case.choice(bag,boot)))
+    inventory.set(bag,slot,item.index("peka:d2_usb"),1)
+    assert(case.flash(box,pid,1,true))
+    local usb=assert(inventory.get_data(box.inv,8,"peka:shared"))
+    assert(not book.take(box,pid) and case.valid(box) and not case.get(x+4,y,z).folded)
+    local free={}
+    for i=0,inventory.size(bag)-1 do
+        if inventory.get(bag,i)==0 then
+            inventory.set(bag,i,item.index("peka:d2_ram8"),1)
+            free[#free+1]=i
+        end
+    end
+    assert(book.toggle(box) and case.valid(box) and case.get(x+4,y,z).folded)
+    local ok,reason=book.take(box,pid)
+    assert(not ok and reason=="Нет свободного места" and case.valid(box) and case.get(x+4,y,z).folded)
+    for _,i in ipairs(free) do inventory.set(bag,i,0,0) end
+    assert(book.take(box,pid) and block.get(x+4,y,z)==0 and not case.valid(box))
+    assert(inventory.get(bag,slot)==laptop and not book.take(box,pid))
+    assert(not book.place(x,y-1,z,pid,{0,1,0}) and not book.place(x+5,y-1,z,pid,{0,0,1}))
+    assert(inventory.get(bag,slot)==laptop)
+    block.set(x+5,y-1,z,block.index("base:planks"),0)
+    box=assert(book.place(x+5,y-1,z,pid,{0,1,0}))
+    assert(inventory.get(bag,slot)==0 and box.folded and box.serial==serial and box.inv~=serial)
+    assert(case.settings(box)==3 and case.background(box)==2 and not box.open)
+    assert(require("peka:bay").get(box,"test:label")=="В пути" and inventory.get_data(box.inv,8,"peka:shared")==usb)
+    for i,part in ipairs(case.factory) do assert(box.parts[i]==part) end
+    block.set_rotation(box.x,box.y,box.z,3)
+    for i=1,5 do
+        assert(book.toggle(box))
+        local current=assert(case.get(box.x,box.y,box.z))
+        assert(current.inv==box.inv and current.serial==serial and current.folded==(i%2==0))
+        assert(block.get_rotation(box.x,box.y,box.z)==3 and block.get_picking_item(current.id)==laptop)
+    end
+    print("D2_OK","Готовый N12, несъёмные детали, полный инвентарь, перенос BIOS, дискеты и USB")
+    return serial
+end
+
 local function checkInventory(a,b)
     local bay=require("peka:bay")
     local usb=require("peka:usb")
+    local serial=checkNotebook()
     assert(usb.slot(1)==8 and usb.slot(2)==9)
     for _,name in ipairs({"computer","chassis","t40","t40_empty","a14","a14_empty"}) do
         local id=block.index("peka:"..name)
@@ -344,17 +400,24 @@ local function checkInventory(a,b)
     end
     config.dropOnBreak=true
     local expected={["peka:t40_empty.item"]=1,["peka:a14_empty.item"]=1,["peka:d2_usb"]=1,["peka:d2_disk"]=1}
+    expected["peka:n12.item"]=1
     for _,part in ipairs(restored.parts) do
         if part then expected["peka:"..part]=1 end
     end
     block.destruct(x,y,z+2,pid)
     block.destruct(x+2,y,z,pid)
+    local notebook=assert(case.get(x+5,y,z))
+    assert(notebook.serial==serial and not notebook.folded and case.settings(notebook)==3)
+    assert(block.get_rotation(x+5,y,z)==3 and bay.get(notebook,"test:label")=="В пути")
+    assert(require("peka:monitors").primary(notebook).builtin)
+    block.destruct(x+5,y,z,pid)
     config.dropOnBreak=original
     for _,e in pairs(entities.get_all()) do
         if e:def_name()=="base:drop" then
             local drop=e:get_component("base:drop").dropitem
             local name=item.name(drop.id)
             assert(expected[name]==1 and drop.count==1,name)
+            if name=="peka:n12.item" then assert(drop.data["peka:notebook"].serial==serial) end
             if name=="peka:d2_usb" then assert(drop.data["peka:shared"]==flash) end
             if name=="peka:d2_fdd" then assert(not drop.data or not drop.data["peka:inserted"]) end
             if name=="peka:d2_disk" then

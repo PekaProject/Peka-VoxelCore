@@ -1,0 +1,10 @@
+{
+    "parent": "peka:computer",
+    "script-name": "computer",
+    "model-name": "peka_n12_shell",
+    "fields": {
+        "installed": { "type": "int32" },
+        "serial": { "type": "int64" }
+    },
+    "hitbox": [0.015625, 0, 0.15625, 0.96875, 0.25390625, 0.84375]
+}

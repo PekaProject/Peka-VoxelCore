@@ -4,6 +4,7 @@ local bezel=require("peka:bezel")
 local ethernet=require("peka:ethernet")
 local position,powered,meter,keyboard,model,lastClick
 local surface,width,height,source,since,first,hint
+local handheld,notebook
 
 local function indicators()
     document.lamp.visible=powered
@@ -19,7 +20,16 @@ function toggle_fps()
 end
 
 function open_case()
+    if handheld then return hud.close_inventory() end
     hud.close_inventory()
+    if notebook then
+        local box=require("peka:chassis").get(position[1],position[2],position[3])
+        if box and not box.folded then
+            local _,reason=require("peka:notebook").toggle(box)
+            if reason then gui.alert(reason) end
+        end
+        return
+    end
     terminal.openCase(position[1],position[2],position[3])
 end
 
@@ -156,13 +166,13 @@ local function power_on()
     powered=true
     clear()
     terminal.open(position[1],position[2],position[3],display,
-                  position[4],position[5],position[6],position[7],keyboard)
+                  position[4],position[5],position[6],position[7],keyboard,handheld)
     indicators()
 end
 
 function toggle_power()
     if not powered then return power_on() end
-    local box=require("peka:chassis").get(position[1],position[2],position[3])
+    local box=handheld or require("peka:chassis").get(position[1],position[2],position[3])
     if not box then return hud.close_inventory() end
     local _,reason=terminal.shutdown(box)
     if reason then document.power.tooltip=reason end
@@ -171,6 +181,9 @@ end
 function on_open(x,y,z,head,mx,my,mz,external)
     -- Движок дополняет пропущенные аргументы нулями
     lastClick=nil
+    handheld=external==7 and require("peka:notebook").held() or nil
+    local style=require("peka:chassis").style(block.get(x,y,z))
+    notebook=handheld~=nil or style and style.layout.portable
     keyboard=external==2
     local target,selected
     if keyboard then
@@ -178,8 +191,9 @@ function on_open(x,y,z,head,mx,my,mz,external)
         if selected then head=selected.output end
     end
     -- Переносной PT 80 и прямой запуск не привязаны к блоку экрана.
-    position=(external and external~=0 and external~=3) and {x,y,z,head,mx,my,mz} or {x,y,z}
-    model=bezel.open(document,external)
+    position=(not handheld and external and external~=0 and external~=3) and {x,y,z,head,mx,my,mz} or {x,y,z}
+    model=bezel.open(document,handheld and 6 or external)
+    document.cabinet.tooltip=notebook and "Закрыть крышку" or "Открыть корпус"
     controls.open(document.root,bezel.capture,document.typing,not keyboard and document.glass,document.pointer,consent)
     meter=terminal.showFps()
     power_on()
@@ -190,5 +204,9 @@ function on_close()
     controls.close()
     bezel.close()
     terminal.close(true)
+    if handheld then
+        require("peka:notebook").close()
+        handheld=nil
+    end
     clear()
 end

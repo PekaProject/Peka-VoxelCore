@@ -1,6 +1,7 @@
 {
     "root": {
         "nodes": [
+            {"name": "lid"},
             {"name": "cover"},
             {"name": "power_light"},
             {"name": "bearing", "model": "peka_fan_hub"},
