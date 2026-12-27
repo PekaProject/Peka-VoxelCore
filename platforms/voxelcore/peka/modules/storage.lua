@@ -114,6 +114,26 @@ function storage.install(box, path)
     return true
 end
 
+-- Потоки VoxelCore односторонние. Открываем оба до записи, чтобы проверка
+-- не требовала повторного открытия только что изменённого файла.
+local function closePair(pair)
+    if pair.reader then pcall(pair.reader.close, pair.reader) end
+    if pair.writer then pcall(pair.writer.close, pair.writer) end
+end
+
+local function savePage(pair, filename, data)
+    if pair.writer then
+        pair.writer:seek("begin", 0)
+    else
+        pair.writer = file.open(filename, "wb")
+        pair.reader = file.open(filename, "rb")
+    end
+    pair.writer:write(Bytearray(data))
+    pair.writer:flush()
+    pair.reader:seek("begin", 0)
+    return Bytearray_as_string(pair.reader:read(#data))
+end
+
 function storage.mount(box, index, capacity)
     if not capacity then return end
     local slot = index - 1
@@ -147,13 +167,17 @@ function storage.mount(box, index, capacity)
         directory()
         return root .. "v" .. id .. "_" .. name
     end
+    local headers = {}
     local function read(name, size)
         local filename = path(name)
-        if not file.isfile(filename) then return end
-        if file.length(filename) ~= size then return "" end
-        local bytes = Bytearray_as_string(file.read_bytes(filename))
-        if #bytes ~= size then return nil, -6 end
-        return bytes
+        local length = file.length(filename)
+        if length == -1 then return end
+        if length ~= size then return "" end
+        local reader = file.open(filename, "rb")
+        local ok, bytes = pcall(reader.read, reader, size)
+        reader:close()
+        if not ok or #bytes ~= size then return nil, -6 end
+        return Bytearray_as_string(bytes)
     end
     local function write(name, data)
         directory()
@@ -162,19 +186,27 @@ function storage.mount(box, index, capacity)
             id, nextId = nextId, nextId + 1
         end
         local filename = path(name)
-        local new = not file.isfile(filename)
+        local header = name == "h0" or name == "h1"
+        local new = not headers[name] and not file.isfile(filename)
         if new and files >= maxFiles then return -15 end
-        local ok = file.write_bytes(filename, Bytearray(data))
-        if new and file.isfile(filename) then files = files + 1 end
+        local pair = headers[name] or {}
+        local ok, check = pcall(savePage, pair, filename, data)
+        if header and ok and check == data then
+            headers[name] = pair
+        else
+            closePair(pair)
+            headers[name] = nil
+        end
+        if new and (ok or file.isfile(filename)) then files = files + 1 end
         if not ok then return -6 end
         if not locks[id] then
-            if read(name, #data) ~= data and read(name, #data) ~= data then return -6 end
+            if check ~= data and read(name, #data) ~= data then return -6 end
             if slot == bay.slot then bay.set(box, field, id)
             else inventory.set_data(box.inv, slot, field, id) end
             require("peka:chassis").changed(box)
             locks[id] = true
         end
-        return 0
+        return 0, check
     end
     local function remove(name)
         local filename = path(name)
@@ -202,6 +234,7 @@ function storage.mount(box, index, capacity)
         remove = remove,
         identity = function() return id end,
         close = function()
+            for _, pair in pairs(headers) do closePair(pair) end
             if id then locks[id] = nil end
         end
     }

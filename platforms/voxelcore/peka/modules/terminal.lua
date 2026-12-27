@@ -15,7 +15,7 @@ local profile = {}
 local faults = {}
 local starting, returning = {}, {}
 local pool, load_part, firmware, current, computer, upload, grant, used
-local output, focus, shown, texture, caseUpdate
+local output, focus, shown, texture, caseUpdate, lastDraw
 
 -- Профиль выбирается хостом до открытия первого ПК в мире
 function session.configure(options)
@@ -366,7 +366,7 @@ function session.button(box, action, long)
 end
 
 function session.reset()
-    caseUpdate = nil
+    caseUpdate, lastDraw = nil, nil
     session.close()
     controls.reset()
     monitors.reset()
@@ -568,26 +568,21 @@ function session.tick()
     if not pool or #pool.background == 0 then return end
     monitors.proximity(pool.background, pool.entries, start)
     local left = hardware.backgroundSeconds - (time.precise_time() - start)
-    if left > 0 then pool:tick(time.precise_time, left, hardware.backgroundLimit, stopped, monitors.render) end
+    if left > 0 then pool:tick(time.precise_time, left, hardware.backgroundLimit, stopped, monitors.render, true) end
+    -- Без отрисовки HUD быстрые ПК продолжают работать по тикам мира.
+    if pool.priorityCount > 0 and (not lastDraw or start - lastDraw >= .1) then
+        pool:priorityFrame(time.precise_time, start + hardware.activeSeconds, stopped, monitors.render)
+    end
     for _, key in ipairs(pool.background) do
         local pc = pool.entries[key]
         if pc.speakers and pc.sound and pc.sound.song and not pc.sound.suspended then pc.sound:update() end
     end
 end
 
-local function priorityFrame(deadline, first, second)
-    if not pool or pool.priorityCount == 0 then return end
-    local now = time.precise_time()
-    if deadline and now >= deadline then return end
-    local pc = pool:nextPriority(first, second)
-    if pc then
-        pool:backgroundFrame(pc, time.precise_time, deadline or now + hardware.activeSeconds, stopped, monitors.render)
-    end
-end
-
-function session.update(buttons, seconds)
+function session.update(buttons, seconds, frameDeadline)
     if not upload or (computer and computer.stalled) then return end
     local deadline = time.precise_time() + seconds
+    if frameDeadline then deadline = math.min(deadline, frameDeadline) end
     if not pool then
         local ok, problem = prepare(deadline)
         if problem then return finish(problem, "") end
@@ -635,11 +630,16 @@ function session.update(buttons, seconds)
     if computer.nic and deadline < math.huge then
         first, second = pool:networkFrame(computer, time.precise_time, deadline, stopped, monitors.render)
     end
-    used, state, value = pool.runFrame(computer, credit, deadline, time.precise_time)
+    if frameDeadline then
+        used, state, value = pool:activeFrame(computer, credit, time.precise_time,
+            deadline, stopped, monitors.render, first, second)
+    else
+        used, state, value = pool.runFrame(computer, credit, deadline, time.precise_time)
+    end
     if state == "frame" then
         show()
         if profile.presented then profile.presented(computer) end
-        return true, first, second
+        return true, true
     elseif state == "halt" and computer.powerRequest == "restart" then
         -- Убираем машину целиком, не теряя открытый монитор и ракурс клавиатуры
         controls.bind(nil)
@@ -652,7 +652,7 @@ function session.update(buttons, seconds)
     elseif state ~= "sleep" and state ~= "budget" then
         finish(state, value)
     end
-    return nil, first, second
+    return nil, true
 end
 
 function session.draw()
@@ -665,8 +665,15 @@ function session.draw()
         start = time.precise_time()
         advanceStart(start + hardware.backgroundSeconds * (upload and .4 or 1))
     end
-    local deadline = pool and pool.priorityCount > 0 and (start or time.precise_time()) + hardware.activeSeconds
-    if not upload then return priorityFrame(deadline) end
+    local deadline
+    if pool and pool.priorityCount > 0 then
+        lastDraw = start or time.precise_time()
+        deadline = lastDraw + hardware.activeSeconds
+    end
+    if not upload then
+        if deadline then pool:priorityFrame(time.precise_time, deadline, stopped, monitors.render) end
+        return
+    end
     if focus then
         local g = monitors.at(focus[1], focus[2], focus[3])
         if not g or not g.source or g.source.key ~= current.key
@@ -684,10 +691,10 @@ function session.draw()
     -- runFrame возвращает управление сразу при сне, остановке или готовом кадре
     local seconds = profile.seconds or hardware.activeSeconds
     if start then seconds = math.max(0, seconds - (time.precise_time() - start)) end
-    local presented, first, second
-    if seconds > 0 then presented, first, second = session.update(mask, seconds) end
+    local presented, ran
+    if seconds > 0 then presented, ran = session.update(mask, seconds, deadline) end
     if not presented and computer and (output == 1 or texture or computer.hasMonitors) then show() end
-    if deadline then priorityFrame(deadline, first, second) end
+    if deadline and not ran then pool:priorityFrame(time.precise_time, deadline, stopped, monitors.render) end
 end
 
 return session

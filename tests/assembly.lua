@@ -234,8 +234,12 @@ local function checkInventory(a,b)
     local hdd=assert(storage.mount(a,7,262144))
     local header=assert(hdd:transfer(0,1))
     assert(header==string.rep("\0",512) and not inventory.get_data(a.inv,6,"peka:medium"))
-    assert(hdd:transfer(31,2,message))
+    assert(hdd:transfer(31,2,string.rep("A",1024)))
     local id=assert(inventory.get_data(a.inv,6,"peka:medium"))
+    -- Снова записываем оба индекса через открытые потоки. После переноса
+    -- в другой корпус должны прочитаться именно последние данные.
+    assert(hdd:transfer(31,2,string.rep("B",1024)))
+    assert(hdd:transfer(31,2,message))
     inventory.set(b.inv,6,inventory.get(a.inv,6),1,inventory.get_all_data(a.inv,6))
     assert(not storage.mount(b,7,262144),"Копия предмета открыла занятый диск")
     inventory.set(b.inv,6,0,0)
