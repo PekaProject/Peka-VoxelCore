@@ -13,8 +13,9 @@ local function medium(rig, part)
     if part then rig:set_model(disk, "peka_floppy_" .. (models[part] or "disk")) end
 end
 
-local function button(rig, depth)
-    rig:set_matrix(rig:index("eject"), mat4.translate(mat4.idt(), {0, 0, depth / 64}))
+local function button(rig, box, depth)
+    local delta = box.layout.drive.right and {depth / 64, 0, 0} or {0, 0, depth / 64}
+    rig:set_matrix(rig:index("eject"), mat4.translate(mat4.idt(), delta))
 end
 
 local function position(rig, drive, travel)
@@ -24,12 +25,14 @@ local function position(rig, drive, travel)
     local drop = math.min(1, (drive.y - 8) / 22)
     local angle = free * .24 * drop
     local c, s = math.cos(angle), math.sin(angle)
-    rig:set_matrix(rig:index("floppy"), {
-        drive.width/36, 0, 0, 0,
-        0, c, s, 0,
-        0, -s, c, 0,
-        (drive.x - 32 + 10*free*free)/64, (drive.y - 32 - (7*free + 8*free*free)*drop)/64,
-        (31.95 + travel)/64, 1
+    local x = (drive.x - 32 + 10*free*free)/64
+    local y = (drive.y - 32 - (7*free + 8*free*free)*drop)/64
+    local z = ((drive.right or 63) - 32 + .95 + travel)/64
+    local w = drive.width/36
+    rig:set_matrix(rig:index("floppy"), drive.right and {
+        0,0,-w,0, s,c,0,0, c,-s,0,0, z,y,-x,1
+    } or {
+        w,0,0,0, 0,c,s,0, 0,-s,c,0, x,y,z,1
     })
 end
 
@@ -54,7 +57,7 @@ local function advance(m, t)
     if m.removing then
         -- Кнопка уходит вглубь, пружина выбрасывает дискету. Короткая пауза перед захватом.
         local resting = m.before and 0 or -1
-        button(rig, resting - (1.53 + resting) * ease(t/.08) + .53 * ease((t-.09)/.09))
+        button(rig, m.box, resting - (1.53 + resting) * ease(t/.08) + .53 * ease((t-.09)/.09))
         if m.before then
             if t < .46 then returning(m) end
             local pop = 11 * ease((t-.08)/.09) - 1.2 * ease((t-.17)/.055)
@@ -76,7 +79,7 @@ local function advance(m, t)
         local latch = ease((t-.33)/.055)
         local settle = ease((t-.385)/.06)
         position(rig, m.box.layout.drive, 38 - 36*ease(t/.36) - 2.5*latch + .5*settle)
-        button(rig, -1 + 1.18*latch - .18*settle)
+        button(rig, m.box, -1 + 1.18*latch - .18*settle)
         if t < .445 then return end
     end
     return true
@@ -112,7 +115,7 @@ function floppy.show(box, rig, exchange)
         floppy.cancel(box.key)
         medium(rig, part)
         if part then position(rig, box.layout.drive, 0) end
-        button(rig, part and 0 or -1)
+        button(rig, box, part and 0 or -1)
     end
 end
 

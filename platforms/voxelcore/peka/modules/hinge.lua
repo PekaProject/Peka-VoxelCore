@@ -1,12 +1,12 @@
 -- Система координат крышки начинается на оси петель. Стекло и луч используют тот же угол.
 local hinge = {}
-local y, z = (12.5 - 32) / 64, (15.5 - 32) / 64
+local y, z = (9.75 - 32) / 64, (17.5 - 32) / 64
 local open, closed = -.15, math.pi / 2
 local c, s = math.cos(open), math.sin(open)
 hinge.glass = {
-    mode = 6, w = 52 / 64, h = 32.5 / 64,
-    y = y * c + z * s + 24 / 64,
-    z = z * c - y * s - .42 / 64,
+    mode = 6, w = 44 / 64, h = 27.5 / 64,
+    y = y * c + z * s + 19.75 / 64,
+    z = z * c - y * s - .34 / 64,
     tilt = open
 }
 local motion = {}

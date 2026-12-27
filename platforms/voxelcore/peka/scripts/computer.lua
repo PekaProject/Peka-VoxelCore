@@ -10,10 +10,10 @@ function on_block_present(x, y, z)
     terminal.present(x, y, z)
 end
 
-function on_placed(x, y, z)
+function on_placed(x, y, z, pid)
     monitors.mark(x, y, z)
     ethernet.mark(x, y, z)
-    chassis.present(x, y, z)
+    chassis.placed(x, y, z, pid)
 end
 
 local front = require("peka:front")

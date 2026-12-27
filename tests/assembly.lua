@@ -59,7 +59,7 @@ local function prepare()
     terminal=require("peka:terminal")
     for k=-2,4 do block.set(x,y-1,k,block.index("base:planks"),0) end
     block.place(x,y,z,block.index("peka:computer"),0,pid)
-    block.place(x,y,z+2,block.index("peka:t40_empty"),0,pid)
+    block.place(x,y,z+2,block.index("peka:t40"),case.emptyState,pid)
     local inventoryId=player.get_inventory(pid)
     for i,name in ipairs({"ram8","ram16","ram32","cpu200","cpu50","pcm","disk",
                           "video","m1","hdd","fm","fdd","cpu100"}) do
@@ -85,7 +85,7 @@ local function prepare()
     ticks(12)
     local ready=assert(case.get(x,y,z))
     local blank=assert(case.get(x,y,z+2))
-    assert(ready.inv~=blank.inv and blank.layout.empty=="peka:t40_empty" and ready.layout.empty=="peka:chassis")
+    assert(ready.inv~=blank.inv and blank.id==block.index("peka:t40") and ready.id==block.index("peka:computer"))
     assert(blank.open and not ready.open)
     assert(inventory.size(ready.inv)==10 and #hardware.slots==8)
     assert(ready.parts.medium==case.factory.medium and not blank.parts.medium)
@@ -217,7 +217,7 @@ local function checkInventory(a,b)
     local usb=require("peka:usb")
     local serial=checkNotebook()
     assert(usb.slot(1)==8 and usb.slot(2)==9)
-    for _,name in ipairs({"computer","chassis","t40","t40_empty","a14","a14_empty"}) do
+    for _,name in ipairs({"computer","t40","a14"}) do
         local id=block.index("peka:"..name)
         local pick=block.get_picking_item(id)
         assert(item.name(pick)=="peka:"..name..".item" and item.placing_block(pick)==id,name)
@@ -328,7 +328,7 @@ local function checkInventory(a,b)
     print("D2_OK","Два корпуса, видео M1 и D2 Graphics, HDD 32 и 128 МиБ, обмен, полный инвентарь")
     -- Переносим весь комплект, в том числе привод с носителем, в пустой A14.
     block.place(x+2,y,z,block.index("peka:a14"),0,pid)
-    block.place(x+3,y,z,block.index("peka:a14_empty"),0,pid)
+    block.place(x+3,y,z,block.index("peka:a14"),case.emptyState,pid)
     local donor=assert(case.get(x+2,y,z))
     local recipient=assert(case.get(x+3,y,z))
     assert(donor.layout==recipient.layout and not donor.open and recipient.open)
@@ -399,7 +399,7 @@ local function checkInventory(a,b)
         assert(e:def_name()~="base:drop","Выпадение предметов отключено")
     end
     config.dropOnBreak=true
-    local expected={["peka:t40_empty.item"]=1,["peka:a14_empty.item"]=1,["peka:d2_usb"]=1,["peka:d2_disk"]=1}
+    local expected={["peka:t40.item"]=1,["peka:a14.item"]=1,["peka:d2_usb"]=1,["peka:d2_disk"]=1}
     expected["peka:n12.item"]=1
     for _,part in ipairs(restored.parts) do
         if part then expected["peka:"..part]=1 end
@@ -417,6 +417,7 @@ local function checkInventory(a,b)
             local drop=e:get_component("base:drop").dropitem
             local name=item.name(drop.id)
             assert(expected[name]==1 and drop.count==1,name)
+            if name=="peka:t40.item" or name=="peka:a14.item" then assert(drop.data["peka:empty"]) end
             if name=="peka:n12.item" then assert(drop.data["peka:notebook"].serial==serial) end
             if name=="peka:d2_usb" then assert(drop.data["peka:shared"]==flash) end
             if name=="peka:d2_fdd" then assert(not drop.data or not drop.data["peka:inserted"]) end

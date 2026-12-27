@@ -1,11 +1,8 @@
 {
     "blocks": [
         "computer",
-        "chassis",
         "t40",
-        "t40_empty",
         "a14",
-        "a14_empty",
         "n12",
         "n12_open",
         "monitor",
@@ -53,6 +50,7 @@
         "activity",
         "interior",
         "panel",
-        "switches"
+        "switches",
+        "usb_tip"
     ]
 }

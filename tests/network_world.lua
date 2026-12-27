@@ -97,7 +97,7 @@ return function(a,blank,pid,ticks,shoot,loadHdd,app,test,choose)
         untilReady("Рабочий стол PekOS",function()
             return n.pc.inputMode==11 and m.pc.inputMode==11 and n.pc.frames>=7 and m.pc.frames>=7
         end,n.pc)
-        assert(a.layout~=b.layout and b.layout.empty=="peka:t40_empty" and a.parts[5]==b.parts[5])
+        assert(a.layout~=b.layout and b.id==block.index("peka:t40") and a.parts[5]==b.parts[5])
         assert(Net.command(n,77,23,0,0,m.ip.."\0peka",4)==4)
         untilReady("Индикаторы сети обеих плат",function()
             return bit.band(n.pc.indication or 0,4)>0 and bit.band(m.pc.indication or 0,4)>0

@@ -1,9 +1,6 @@
 computer=D2 computer
-chassis=Empty D2 case
 t40=T40 computer
-t40 empty=Empty T40 case
 a14=A14 all-in-one computer
-a14 empty=Empty A14 all-in-one case
 n12=N12 laptop
 lcd=LM 200 monitor with speakers
 keyboard t=Keyboard and mouse, graphite

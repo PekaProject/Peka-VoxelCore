@@ -17,6 +17,32 @@ local function inside(r,x,y)
     return x>=r[1] and x<=r[2] and y>=r[3] and y<=r[4]
 end
 
+local function drive(box,x,y)
+    local d=box.layout.drive
+    if not hardware.floppy(box.parts[hardware.bay]) or math.abs(x-d.x)>d.width/2 then return end
+    if y and (y<d.y-5.5 or y>d.y+3.5) then return end
+    if not box.parts.medium and (not y or y<=d.y-1.5) and math.abs(x-d.x-d.width*25/72)<=3.5 then return "eject" end
+    return "drive"
+end
+
+-- Сверху доступны те же гнёзда по меткам вдоль клавиатуры.
+local function deck(box,x,z,insert)
+    local panel=box.layout
+    if inside(panel.power,x,z) then return "power" end
+    if inside(panel.reset,x,z) then return "reset" end
+    if x<=11.5 then
+        for port,center in ipairs(panel.usb) do
+            if math.abs(z-center)<=4.5 then return "usb",port end
+        end
+    end
+    if x>=52.5 then
+        local action=drive(box,64-z)
+        if action then return action end
+    end
+    if insert then return "usb",usb.free(box) end
+    return "keyboard"
+end
+
 local function target(box,pid,insert)
     local camera=cameras.get(player.get_camera(pid))
     if not camera or not camera:is_perspective() then return end
@@ -26,19 +52,28 @@ local function target(box,pid,insert)
     local p=hit.iendpoint
     if p[1]~=box.x or p[2]~=box.y or p[3]~=box.z then return end
     local n,u={block.get_Z(box.x,box.y,box.z)},{block.get_X(box.x,box.y,box.z)}
-    local face,side,a,b=0,0,32,(hit.endpoint[2]-box.y)*64
+    local face,side,a,b,z=0,0,32,(hit.endpoint[2]-box.y)*64,32
     for i=1,3 do
         face=face+n[i]*hit.normal[i]
         side=side+u[i]*hit.normal[i]
-        a=a+(hit.endpoint[i]-p[i]-.5)*64*u[i]
+        local d=(hit.endpoint[i]-p[i]-.5)*64
+        a,z=a+d*u[i],z+d*n[i]
     end
     if box.layout.portable then
-        if b>12.51 then
+        if b>9.76 then
             if face==1 and monitors.glassPoint(hit,ray) then return "screen" end
             return "lid"
         end
-        if hit.normal[2]==1 then return "keyboard" end
-        if side~=0 then return end
+        if hit.normal[2]==1 then return deck(box,a,z,insert) end
+        if side==-1 then
+            local port=usb.target(box,z,b,ray,n,{-u[1],0,-u[3]},insert,64-a)
+            if port or insert then return "usb",port end
+        elseif side==1 then
+            return drive(box,64-z,b)
+        elseif insert and face==1 then
+            return "usb",usb.free(box)
+        end
+        return
     end
     if side==-1 then return "cover" end
     if face~=1 then return end
@@ -46,12 +81,8 @@ local function target(box,pid,insert)
     local port=usb.target(box,a,b,ray,u,n,insert)
     if port or insert then return "usb",port end
     local panel=box.layout
-    local d=panel.drive
-    if hardware.floppy(box.parts[hardware.bay]) and math.abs(a-d.x)<=d.width/2
-        and b>=d.y-5.5 and b<=d.y+3.5 then
-        if not box.parts.medium and b<=d.y-1.5 and math.abs(a-d.x-d.width*25/72)<=3.5 then return "eject" end
-        return "drive"
-    end
+    local action=drive(box,a,b)
+    if action then return action end
     if inside(panel.power,a,b) then return "power" end
     if inside(panel.reset,a,b) then return "reset" end
 end
@@ -82,6 +113,7 @@ function front.press(box,pid,choice)
     end
     if action=="lid" or action=="keyboard" then
         front.latch()
+        if action=="keyboard" and choice and hardware.media[choice.part] then return end
         if choice then return true end
         if action=="lid" then
             local _,reason=require("peka:notebook").toggle(box)

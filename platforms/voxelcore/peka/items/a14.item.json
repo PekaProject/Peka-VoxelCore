@@ -1,4 +1,6 @@
 {
     "icon-type": "block",
-    "icon": "peka:a14_preview"
+    "icon": "peka:a14_preview",
+    "description": "ПКМ - готовый ПК. Shift + ПКМ - пустой корпус.",
+    "script-name": "case_item"
 }

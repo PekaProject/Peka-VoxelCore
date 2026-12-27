@@ -1,0 +1,9 @@
+{
+    "components": ["peka:usb_tip"],
+    "hitbox": [0.17, 0.05, 0.094],
+    "body-type": "static",
+    "selectable": true,
+    "blocking": false,
+    "solid": false,
+    "save": false
+}

@@ -100,8 +100,9 @@ local function panel(box)
     local side,front=shade(-ax,-az),shade(bx,bz)
     rig:set_color(side,rig:index("cover"))
     rig:set_color(side,rig:index("bearing"))
-    rig:set_color(front,rig:index("drive"))
-    rig:set_color(front,rig:index("flap"))
+    local drive=box.layout.drive.right and shade(ax,az) or front
+    rig:set_color(drive,rig:index("drive"))
+    rig:set_color(drive,rig:index("flap"))
     rig:set_color(front,rig:index("power_light"))
     return rig
 end
@@ -127,8 +128,9 @@ function M.press(box,action)
             rig=nil
             return
         end
-        local dz=depth*(action=="power" and .82 or .57)/64
-        rig:set_matrix(rig:index(action),mat4.translate(mat4.idt(),{0,0,-dz}))
+        local delta=box.layout.portable and {0,-.32*depth/64,0}
+            or {0,0,-depth*(action=="power" and .82 or .57)/64}
+        rig:set_matrix(rig:index(action),mat4.translate(mat4.idt(),delta))
     end
 end
 

@@ -81,26 +81,24 @@ local function refresh(box)
     return box
 end
 
--- Геометрия лицевой панели в 1/64 блока. Разъёмы и отсеки одинаковы
+-- Геометрия корпуса в 1/64 блока. Разъёмы и отсеки одинаковы
 -- у пустого и собранного ПК. Набор допустимых деталей определяет плата.
 local styles = {}
-local function cabinet(ready, empty, layout)
-    layout.empty = "peka:" .. empty
-    styles["peka:" .. ready] = { factory = true, layout = layout }
-    styles[layout.empty] = { layout = layout }
+local function cabinet(name, layout)
+    styles["peka:" .. name] = { layout = layout }
 end
 
-cabinet("computer", "chassis", {
+cabinet("computer", {
     prefix = "peka_", usb = {20, 27, y=48, z=63.5},
     drive = {x=32, y=39.5, width=36},
     power = {43, 50, 22.5, 29.5}, reset = {37.5, 42.5, 23.5, 28.5}
 })
-cabinet("t40", "t40_empty", {
+cabinet("t40", {
     prefix = "peka_t_", usb = {20, 27, y=49.5, z=63}, quiet = true,
     drive = {x=32, y=39.5, width=32},
     power = {40, 47.5, 45.75, 53.25}, reset = {35, 40, 47, 52}
 })
-cabinet("a14", "a14_empty", {
+cabinet("a14", {
     prefix = "peka_a14_", title = "Моноблок A14",
     usb = {8.5, 15.5, y=16, z=63},
     drive = {x=40, y=16.5, width=36},
@@ -111,13 +109,14 @@ cabinet("a14", "a14_empty", {
 })
 local notebook = {
     prefix = "peka_n12_", title = "Ноутбук N12", portable = true, quiet = true,
-    usb = {7.5, 14.5, y=6, z=63},
-    drive = {x=36, y=7, width=30},
-    power = {56, 62, 3, 9}, reset = {51.5, 55.8, 3.5, 8.5},
+    -- Смотрим прямо на соответствующий торец. Кнопки на верхней панели заданы в X,Z.
+    usb = {34, 43, y=5, z=57, left=true},
+    drive = {x=27, y=5.75, width=30, right=56.5},
+    power = {48, 55, 17.8, 23.6}, reset = {42, 47.5, 18, 23.2},
     glass = require("peka:hinge").glass
 }
-styles["peka:n12"] = { factory = true, layout = notebook, folded = true }
-styles["peka:n12_open"] = { factory = true, layout = notebook }
+styles["peka:n12"] = { layout = notebook, folded = true }
+styles["peka:n12_open"] = { layout = notebook }
 
 function M.style(id)
     return id >= 0 and styles[block.name(id)]
@@ -140,9 +139,7 @@ function M.get(x, y, z)
     if not style then return end
     local inv = inventory.get_block(x, y, z)
     if inv == 0 or inventory.size(inv) ~= capacity then return end
-    -- Младший бит хранит отклонение от заводского положения крышки.
-    local open = not style.factory
-    if not style.layout.portable and block.get_user_bits(x, y, z, 0, 1) == 1 then open = not open end
+    local open = not style.layout.portable and block.get_user_bits(x, y, z, 0, 1) == 1
     local box = {
         id = id,
         x = x,
@@ -164,7 +161,7 @@ function M.get(x, y, z)
         box.folded = style.folded == true
     end
     if block.get_field(x, y, z, "installed") ~= 1 then
-        local factory = style.factory
+        local factory = not open
         for i = 1, #hardware.slots do
             if inventory.get(inv, i - 1) ~= 0 then
                 factory = false
@@ -198,14 +195,37 @@ function M.present(x, y, z)
     if box then return appearance(box) end
 end
 
+-- При block.place младший пользовательский бит задаёт снятую крышку.
+-- Только при первой установке это также означает пустой корпус.
+M.emptyState = 0x100
+
+-- Движок списывает предмет до on_placed. При отказе в установке метка
+-- не должна перейти к следующему предмету.
+local shells = {}
+function M.emptyItem(pid, id)
+    shells[pid] = id
+    time.post_runnable(function() shells[pid] = nil end)
+end
+
+function M.placed(x, y, z, pid)
+    local id = block.get(x, y, z)
+    local style = M.style(id)
+    if style and not style.layout.portable then
+        local shift = hud and pid == hud.get_player() and
+            (input.is_pressed("key:left-shift") or input.is_pressed("key:right-shift"))
+        if shift or shells[pid] == id then block.set_user_bits(x, y, z, 0, 1, 1) end
+        if pid then shells[pid] = nil end
+    end
+    M.present(x, y, z)
+end
+
 function M.cover(box, open)
     if box.layout.portable then return nil, "Корпус не разбирается" end
     if not M.valid(box) then return nil, "Корпус недоступен" end
-    local defaultOpen = not M.style(box.id).factory
-    local changed = open ~= defaultOpen and 1 or 0
+    local bit = open and 1 or 0
     box.open = open
-    if block.get_user_bits(box.x, box.y, box.z, 0, 1) == changed then return true end
-    block.set_user_bits(box.x, box.y, box.z, 0, 1, changed)
+    if block.get_user_bits(box.x, box.y, box.z, 0, 1) == bit then return true end
+    block.set_user_bits(box.x, box.y, box.z, 0, 1, bit)
     mechanics.play(box, "latch", open and 1.06 or 0.94)
     appearance(refresh(box))
     return true
@@ -327,7 +347,7 @@ function M.exchange(box, pid, index, choice, pc, hand)
     return true
 end
 
--- Передние разъёмы не входят в состав платы и не зависят от дисковода
+-- Разъёмы корпуса не входят в состав платы и не зависят от дисковода
 function M.flash(box, pid, port, insert, pc)
     local slot = usb.slot(port)
     if not slot or not M.valid(box) then return false end
@@ -373,8 +393,7 @@ function M.broken(x, y, z)
         end
     end
     -- Корпус не должен выдавать заводской комплект при повторной установке
-    drop({ x + 0.5, y + 0.5, z + 0.5 },
-        block.get_picking_item(block.index(box.layout.empty)), 1)
+    drop({ x + 0.5, y + 0.5, z + 0.5 }, block.get_picking_item(box.id), 1, { ["peka:empty"] = true })
     interior.remove(box.key)
 end
 
