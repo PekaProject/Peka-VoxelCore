@@ -231,7 +231,7 @@ return function(a,blank,pid,ticks,shoot,loadHdd,app,test,choose)
     end
     prompt(n.pc)
     prompt(m.pc)
-    -- На macOS VoxelCore 0.33.1 иногда пишет EBADF из потока recv внутри close
+    -- При закрытии VoxelCore 0.33.1 может вывести EBADF или WSAEINTR из потока recv
     local bridge=n.world.bridge
     local drop=bridge.drop
     function bridge:drop(socket)
