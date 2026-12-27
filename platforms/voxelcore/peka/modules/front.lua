@@ -37,6 +37,10 @@ local function target(box,pid,insert)
     end
 end
 
+local function remote(box,action)
+    return require("peka:multiplayer").client:interact(box.x,box.y,box.z,action)
+end
+
 function front.clear()
     if motion then motion.move(0) end
     held,motion=nil,nil
@@ -55,12 +59,14 @@ function front.press(box,pid,insert)
     local action,port=target(box,pid,insert)
     if action=="usb" then
         front.latch()
+        if box.remote then return port and remote(box,"usb"..port) or true end
         terminal.flash(box,pid,port,insert)
         return true
     end
     if insert then return end
     if not action then return end
     front.latch()
+    if box.remote and (action=="cover" or action=="drive") then return remote(box,action) end
     if action=="cover" then return chassis.cover(box,not box.open) end
     if action=="drive" then
         if box.parts[9] then return terminal.exchange(box,pid,9) end
@@ -72,13 +78,14 @@ function front.press(box,pid,insert)
     -- При холодном запуске щелчок уже есть в записи включения
     if action=="reset" then
         mechanics.play(box,"socket",1.24,.92)
-    elseif powered or terminal.asleep(box) or not terminal.plan(box) then
+    elseif powered or box.remote or terminal.asleep(box) or not terminal.plan(box) then
         mechanics.play(box,"monitor",.88,1.1)
     end
     if held and powered then
         held={box=box,pid=pid,action=action,start=time.precise_time()}
         return true
     end
+    if box.remote then return action=="reset" or remote(box,action) end
     return terminal.button(box,action,false)
 end
 
@@ -111,7 +118,10 @@ function front.tick()
     local long=time.precise_time()-h.start>=(h.action=="power" and 1 or .65)
     if long or not down then
         held=down or nil
-        terminal.button(box,h.action,long)
+        if box.remote then
+            if h.action=="power" then remote(box,long and "force" or "power")
+            elseif long then remote(box,"reset") end
+        else terminal.button(box,h.action,long) end
     end
 end
 

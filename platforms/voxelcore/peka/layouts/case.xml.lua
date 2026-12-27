@@ -1,9 +1,11 @@
 local chassis=require("peka:chassis")
 local terminal=require("peka:terminal")
+local multiplayer=require("peka:multiplayer")
 local hardware=chassis.hardware
 local labels={"Плата","CPU","ОЗУ A","ОЗУ B","Видео","Звук","HDD","FDD","Диск"}
 local box,pid,bag,built,notice
 local checked,held,wasPowered,wasRunning,untilTime
+local selected,grid
 local modes={[0]="Обычный","Быстро","Пауза"}
 local hints={[0]="Общий лимит для фоновых ПК","Приоритет среди фоновых ПК","Остановить после закрытия монитора"}
 local specs={
@@ -12,12 +14,47 @@ local specs={
 }
 
 local function highlight()
-    local hand=hud.get_exchange_inventory()
-    held=inventory.get(hand,0)
-    local choice=chassis.choice(hand,0)
+    local choice=selected
+    if not box.remote then
+        local hand=hud.get_exchange_inventory()
+        held=inventory.get(hand,0)
+        choice=chassis.choice(hand,0)
+    end
     for i=1,#labels do
         local fits=choice and hardware.fits(i,choice.part) and hardware.change(box.parts,i,choice.part)
         document["part"..i].color=fits and {83,143,118,152} or {0,0,0,97}
+    end
+end
+
+-- В сетевой игре предмет остаётся в рюкзаке до подтверждения сервера.
+-- Рисуем те же ряды в overlay без локального обменного инвентаря.
+local function backpack()
+    if not grid then
+        grid={}
+        for i=0,39 do
+            local x,y=i%10*52,i<10 and 164 or (math.floor(i/10)-1)*52
+            document.remoteBag:add(string.format([[
+                <container id="bag%d" pos="%d,%d" size="48,48" color="#00000061" hover-color="#ffffff30"
+                    onclick="select_slot(%d)" onrightclick="select_slot(%d)">
+                    <image id="bagIcon%d" size="48,48" interactive="false" src=""/>
+                    <label id="count%d" pos="0,25" size="46,22" align="right" interactive="false"/>
+                </container>]],i,x,y,i,i,i,i))
+        end
+    end
+    for i=0,39 do
+        local id,n=inventory.get(bag,i)
+        if selected and selected.slot==i and selected.id~=id then selected=nil highlight() end
+        local mark=selected and selected.slot==i
+        local state=id.."/"..n.."/"..tostring(mark)
+        if grid[i]~=state then
+            grid[i]=state
+            local cell,icon=document["bag"..i],document["bagIcon"..i]
+            cell.color=mark and {83,143,118,152} or {0,0,0,97}
+            cell.tooltip=id~=0 and item.caption(id) or ""
+            icon.visible=id~=0
+            if id~=0 then icon.src=item.icon(id) end
+            document["count"..i].text=n>1 and tostring(n) or ""
+        end
     end
 end
 
@@ -48,7 +85,8 @@ local function refresh(message)
     if not valid() then return end
     local asleep=terminal.asleep(box)
     local powered=asleep or terminal.powered(box)
-    local ready=terminal.plan(box)
+    local ready
+    if box.remote then ready=box.ready or nil else ready=terminal.plan(box) end
     local parts=box.parts
     local installed=hardware.parts[parts[2]]
     local cpu=installed and installed[2].."   " or ""
@@ -83,15 +121,20 @@ local function refresh(message)
         if spec then cell.tooltip=cell.tooltip.."   "..spec end
         if asleep then cell.tooltip=cell.tooltip.."   Выключите или разбудите ПК" end
         icon.visible=part~=nil
-        if part then icon.src=item.icon(inventory.get(box.inv,i-1)) end
+        if part then icon.src=item.icon(box.remote and box.items[i] or inventory.get(box.inv,i-1)) end
     end
+end
+
+function remote_update(message)
+    if box and box.remote then refresh(message) end
 end
 
 function show(target,message)
     notice=message
     box,pid=target,hud.get_player()
     bag=player.get_inventory(pid)
-    hud.open("peka:case",true,bag)
+    if box.remote then hud.show_overlay("peka:case",false,{box.x,box.y,box.z})
+    else hud.open("peka:case",true,bag) end
 end
 
 local function update()
@@ -99,13 +142,16 @@ local function update()
     if now<checked then return end
     checked=now+.08
     if not valid() then return end
+    if box.remote then backpack() end
     if terminal.powered(box)~=wasPowered or terminal.inBackground(box)~=wasRunning
         or (untilTime and now>=untilTime) then refresh()
-    elseif inventory.get(hud.get_exchange_inventory(),0)~=held then highlight() end
+    elseif not box.remote and inventory.get(hud.get_exchange_inventory(),0)~=held then highlight() end
 end
 
 function on_open()
     build()
+    document.remoteBag.visible=not not box.remote
+    if box.remote then backpack() end
     checked=0
     terminal.watchCase(update)
     refresh(notice)
@@ -113,31 +159,47 @@ function on_open()
 end
 
 function on_close()
+    if box and box.remote and multiplayer.client then multiplayer.client:close() end
+    selected=nil
     terminal.watchCase(nil)
     box,pid,bag=nil,nil,nil
 end
 
 local function exchange(index,choice,hand)
     if not valid() then return end
+    if box.remote then
+        selected=nil
+        highlight()
+        return multiplayer.client:command("exchange",index,choice)
+    end
     local _,reason=terminal.exchange(box,pid,index,choice,hand)
     refresh(reason)
 end
 
 function take_out(index)
     if not valid() or not box.parts[index] then return end
-    if inventory.get(hud.get_exchange_inventory(),0)~=0 then return refresh("Освободите курсор") end
+    if not box.remote and inventory.get(hud.get_exchange_inventory(),0)~=0 then return refresh("Освободите курсор") end
     exchange(index)
 end
 
 function click_slot(index)
     if input.is_pressed("key:left-shift") or input.is_pressed("key:right-shift") then return take_out(index) end
+    if box.remote then return exchange(index,selected) end
     local hand=hud.get_exchange_inventory()
     exchange(index,chassis.choice(hand,0),hand)
 end
 
+function select_slot(i)
+    if not valid() or not box.remote then return end
+    if input.is_pressed("key:left-shift") or input.is_pressed("key:right-shift") then return quick_install(bag,i) end
+    if selected and selected.slot==i then selected=nil else selected=chassis.choice(bag,i) end
+    backpack()
+    highlight()
+end
+
 function quick_install(inv,slot)
     if inv~=bag or not valid() then return end
-    if inventory.get(hud.get_exchange_inventory(),0)~=0 then return refresh("Освободите курсор") end
+    if not box.remote and inventory.get(hud.get_exchange_inventory(),0)~=0 then return refresh("Освободите курсор") end
     local choice=chassis.choice(inv,slot)
     if not choice then return end
     local target
@@ -153,18 +215,21 @@ end
 
 function toggle_cover()
     if not valid() then return end
+    if box.remote then return multiplayer.client:command("cover") end
     local _,message=chassis.cover(box,not box.open)
     refresh(message)
 end
 
 function power_off()
     if not valid() then return end
+    if box.remote then return multiplayer.client:command("stop") end
     local _,reason=terminal.shutdown(box)
     refresh(reason)
 end
 
 function change_background()
     if not valid() or not box.parts[1] then return end
+    if box.remote then return multiplayer.client:command("background") end
     local _,reason=terminal.setBackground(box,(chassis.background(box)+1)%3)
     refresh(reason)
 end
@@ -172,6 +237,7 @@ end
 function power_on()
     if not valid() then return end
     local pos=terminal.powered(box) and terminal.screen(box)
+    if box.remote then return multiplayer.client:command(pos and "display" or "start") end
     if pos then
         hud.close_inventory()
         hud.show_overlay("peka:display",false,pos)

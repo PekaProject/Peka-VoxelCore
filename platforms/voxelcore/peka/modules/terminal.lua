@@ -9,11 +9,13 @@ local storage = require("peka:storage")
 local usb = require("peka:usb_api")
 local sleep = require("peka:sleep")
 local config = require("peka:config")
+local multiplayer = require("peka:multiplayer")
 local hardware = chassis.hardware
 local session = {}
 local profile = {}
 local faults = {}
 local starting, returning = {}, {}
+local watching, turn = {}, 0
 local pool, load_part, firmware, current, computer, upload, grant, used
 local output, focus, shown, texture, caseUpdate
 
@@ -24,6 +26,7 @@ function session.configure(options)
 end
 
 function session.tip()
+    if multiplayer.client then return multiplayer.client:tip() end
     if computer and computer.saveError then return "ПК не сохранён   " .. computer.saveError, true end
     if computer and computer.wakeError and computer.bios then return "Загрузка с нуля   " .. computer.wakeError, true end
     if profile.direct then return profile.tip or "Стрелки   скорость      Пробел   пауза      Esc   выход" end
@@ -32,7 +35,17 @@ function session.tip()
     if device then return device.kind == 5 and "HDD" or "FDD" end
 end
 
+local function external(box)
+    local host = multiplayer.server and multiplayer.server.executors
+    if host and host.hosts[box.key] then return host end
+end
+
 function session.plan(box)
+    local host = external(box)
+    if host then
+        if sleep.exists(box) then return nil, "У корпуса есть сохранённый ПК" end
+        return hardware.configure(box.parts, host.ram)
+    end
     local bytes
     if pool then
         bytes = pool.image.ram
@@ -47,20 +60,24 @@ function session.plan(box)
 end
 
 function session.powered(box)
+    if box.remote then return box.powered end
     local id = tostring(box.inv)
     return starting[id] ~= nil or (pool and pool.entries[id] ~= nil) or false
 end
 
 function session.stalled(box)
+    if box.remote then return box.stalled end
     local pc = pool and pool.entries[tostring(box.inv)]
     return pc and pc.stalled
 end
 
 function session.asleep(box)
+    if box.remote then return box.asleep end
     return not session.powered(box) and sleep.exists(box)
 end
 
 function session.inBackground(box)
+    if box.remote then return box.running end
     local id = tostring(box.inv)
     if starting[id] then return not starting[id].pauseOnStart end
     local pc = pool and pool.entries[id]
@@ -72,18 +89,24 @@ function session.showFps()
 end
 
 local function stopped(id, pc, state, reason)
-    sleep.discard(pc.box)
+    if not pc.executor then sleep.discard(pc.box) end
     mechanics.stop(pc)
     chassis.power(pc.box, false)
     monitors.detach(pc)
     if pc.powerRequest == "restart" then starting[id] = pc.box end
     if state == "halt" and reason == 0 then return end
-    local frame = pc.cpu.stack[pc.cpu.depth]
-    faults[id] = string.format("Остановка   %s   %s   %d/%d", state, tostring(reason), frame.fid, frame.pc)
+    if pc.executor then
+        faults[id] = "Исполнитель остановлен"
+        print("Peka", state, reason)
+    else
+        local frame = pc.cpu.stack[pc.cpu.depth]
+        faults[id] = string.format("Остановка   %s   %s   %d/%d", state, tostring(reason), frame.fid, frame.pc)
+    end
     print("Peka", faults[id])
 end
 
 function session.fault(box)
+    if box.remote then return box.fault end
     local id = tostring(box.inv)
     local pc = pool and pool.entries[id]
     if pc and pc.saveError then return "ПК не сохранён   " .. pc.saveError end
@@ -93,6 +116,7 @@ end
 -- Отдельным устройствам нужен настоящий видеовыход. Переносной монитор
 -- подключается к первому выходу, пока игрок держит его в руке
 function session.screen(box)
+    if box.remote then return box.screen end
     local bag, slot = player.get_inventory(hud.get_player())
     if inventory.get(bag, slot) == item.index("peka:d2_pt80") then
         return { box.x, box.y, box.z, 0, 0, 0, 0, 3 }
@@ -131,7 +155,7 @@ function session.setBackground(box, mode)
         if pc.queued then pool:setBackground(id, false) end
         policy(pc, mode)
         if pc ~= computer and not pc.waking then
-            if pc.background then queue(pc) else pc:suspend() end
+            if pc.viewed or pc.background then queue(pc) else pc:suspend() end
         end
     end
     return true
@@ -173,17 +197,20 @@ end
 
 function session.flash(box, pid, port, insert)
     local pc = pool and pool.entries[tostring(box.inv)]
+    if pc and pc.executor then return false end
     return chassis.flash(box, pid, port, insert, pc)
 end
 
 local function speaker(model)
     if model and profile.sound ~= false then
+        if multiplayer.server then return require("peka:multiplayer/audio").device(model == "d2_fm") end
         return require("peka:speaker")(profile.tracks, model == "d2_fm" and profile.fm ~= false)
     end
 end
 
 function session.exchange(box, pid, index, choice, hand)
     local pc = pool and pool.entries[tostring(box.inv)]
+    if pc and pc.executor then return nil, "Сначала выключите ПК" end
     if starting[tostring(box.inv)] or (pc and pc.waking) then return nil, "Идёт запуск ПК" end
     if not pc and sleep.exists(box) then return nil, "Выключите или разбудите ПК" end
     local ok, reason = chassis.exchange(box, pid, index, choice, pc, hand)
@@ -210,7 +237,18 @@ function session.watchCase(fn)
     caseUpdate = fn
 end
 
+function session.install(box, pid, held)
+    for i = 1, #hardware.slots do
+        if hardware.fits(i, held.part) and (i == 9 or not box.parts[i]) then
+            if i ~= 9 and session.powered(box) then return end
+            return session.exchange(box, pid, i, held)
+        end
+    end
+    return nil, "Нет свободного слота"
+end
+
 function session.openCase(x, y, z, message)
+    if multiplayer.client then return multiplayer.client:interact(x, y, z, "case") end
     local box = chassis.get(x, y, z)
     if not box then return false end
     gui.get_env("peka:case").show(box, message)
@@ -218,6 +256,7 @@ function session.openCase(x, y, z, message)
 end
 
 function session.close(keepStarting)
+    if multiplayer.client then return multiplayer.client:close() end
     controls.bind(nil)
     if computer then
         if computer.sound then computer.sound:inputFrame(false) end
@@ -275,7 +314,7 @@ function session.remove(x, y, z, unloaded, quiet)
     if pool then
         for id, pc in pairs(pool.entries) do
             if leaving(pc.box) then
-                if unloaded then
+                if unloaded and not pc.executor then
                     local _, reason = sleep.save(pc, pool)
                     if reason then faults[id] = "ПК не сохранён   " .. reason end
                     if (pc.queued or (pc.waking and pc.background)) and sleep.exists(pc.box) then
@@ -336,6 +375,7 @@ function session.reset()
     pool, load_part, firmware = nil, nil, nil
     profile = {}
     faults, starting, returning = {}, {}, {}
+    watching, turn = {}, 0
     chassis.clear()
     storage.reset()
     sleep.reset()
@@ -405,6 +445,7 @@ local function show()
 end
 
 function session.open(x, y, z, sink, head, mx, my, mz, keyboard)
+    if multiplayer.client then return multiplayer.client:open(x, y, z, sink, head) end
     session.close()
     output = head or 0
     if mx then focus = { mx, my, mz, keyboard } end
@@ -446,11 +487,19 @@ local function powerOn(current, background)
     if not chassis.valid(current) then return nil, "Корпус недоступен" end
     local config, message = session.plan(current)
     if not config then return nil, message end
-    local pc, limit = pool:acquire(tostring(current.inv))
+    local host = external(current)
+    local provider = host and require("peka:executors").provider(host, current.parts)
+    local pc, limit = pool:acquire(tostring(current.inv), provider)
     if not pc then return nil, limit end
     faults[tostring(current.inv)] = nil
-    pc.box, pc.hardware = current, config
+    pc.box = current
     policy(pc, chassis.background(current))
+    if pc.executor then
+        monitors.attach(pc)
+        chassis.power(current, true)
+        return pc
+    end
+    pc.hardware = config
     pc.sound = speaker(config.audio)
     if profile.resource then pc:attach(0, profile.resource) end
     local hdd, err = storage.mount(current, 7, config.hdd)
@@ -493,7 +542,8 @@ local function startBackground(id, box, deadline)
         monitors.connect(pc)
         policy(pc, chassis.background(box))
     end
-    if not box.pauseOnStart and pc.background then queue(pc) else pc:suspend() end
+    pc.viewed = watching[id]
+    if pc.viewed or (not box.pauseOnStart and pc.background) then queue(pc) else pc:suspend() end
     box.pauseOnStart = nil
     return true
 end
@@ -541,6 +591,78 @@ local function priorityFrame(deadline, first, second)
     local pc = pool:nextPriority(first, second)
     if pc then
         pool:backgroundFrame(pc, time.precise_time, deadline or now + hardware.activeSeconds, stopped, monitors.render)
+    end
+end
+
+-- На сервере нет HUD. Открытые экраны используют тот же пул, часы,
+-- сохранения и квоты CPU. Число зрителей не умножает время исполнения.
+function session.machine(box)
+    local pc = pool and pool.entries[tostring(box.inv)]
+    if pc and pc.box and pc.box.key == box.key and not pc.waking then return pc end
+end
+
+function session.machines()
+    return pool and pool.entries
+end
+
+function session.view(box, enabled)
+    local id = tostring(box.inv)
+    if enabled and not session.powered(box) then
+        local ok, err = session.start(box)
+        if not ok then return nil, err end
+    end
+    watching[id] = enabled or nil
+    local pc = session.machine(box)
+    if pc then
+        pc.viewed = watching[id]
+        pc:releaseKeys()
+        pc.focusOutput = nil
+        if not pc.stalled then
+            if enabled and not pc.queued then
+                queue(pc)
+            elseif not enabled and not pc.background then
+                pool:setBackground(id, false)
+                pc:suspend()
+            else
+                mechanics.route(pc)
+            end
+        end
+    end
+    return true
+end
+
+function session.serverFrame(now, seconds)
+    local deadline = now + seconds
+    if next(starting) then advanceStart(now + seconds * .4) end
+    if not pool then return end
+    pool:poll(now, stopped)
+    local active, serving = {}, {}
+    for _, id in ipairs(pool.background) do
+        local pc = pool.entries[id]
+        if watching[id] and not pc.stalled and not pc.executor then
+            if not pc.wakeAt or pc:seconds() >= pc.wakeAt then active[#active + 1] = pc end
+            -- Сервер игры внутри LAN может работать с закрытым экраном.
+            -- Даже у нескольких игроков он получает один квант за обход.
+            local partner = pc.nic and pc.nic:partner()
+            if partner and not partner.viewed and not serving[partner] then
+                active[#active + 1], serving[partner] = partner, true
+            end
+        end
+    end
+    local count = #active
+    if count > 0 then
+        turn = turn % count + 1
+        for i = 1, count do
+            local start = time.precise_time()
+            if start >= deadline then break end
+            local pc = active[(turn + i - 2) % count + 1]
+            local finish = start + (deadline - start) / (count - i + 1)
+            pool:backgroundFrame(pc, time.precise_time, finish, stopped, nil, serving[pc])
+        end
+    end
+    if pool.priorityCount > 0 then
+        local pc = pool:nextPriority()
+        if pc and not pc.viewed and not serving[pc] then pool:backgroundFrame(pc, time.precise_time, deadline, stopped) end
     end
 end
 
@@ -617,6 +739,7 @@ end
 function session.draw()
     if caseUpdate then caseUpdate() end
     if controls.exitPending() then return end
+    if multiplayer.client then return multiplayer.client:draw() end
     -- Загрузка одного ПК за квант. Основной тик остаётся и при скрытом HUD.
     -- Время восстановления вычитается из бюджета кадра активного ПК.
     local start

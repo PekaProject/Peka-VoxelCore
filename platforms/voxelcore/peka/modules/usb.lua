@@ -10,6 +10,11 @@ function usb.slot(port)
     if ports[port] then return slots + port - 1 end
 end
 
+local function connected(box, port)
+    if box.remote then return box.items[usb.slot(port) + 1] or 0 end
+    return inventory.get(box.inv, usb.slot(port))
+end
+
 local function position(box)
     if box.t40 then return 49.5, 63 end
     return 48, 63.5
@@ -38,13 +43,13 @@ function usb.target(box, x, y, ray, u, n, insert)
         if math.abs(py - height) <= 4 and math.abs(px - ports[nearest]) <= 4.5 then return nearest end
         -- По лицевой панели без прицеливания занимаем первый свободный порт
         for port = 1, #ports do
-            if inventory.get(box.inv, usb.slot(port)) == 0 then return port end
+            if connected(box, port) == 0 then return port end
         end
         return
     end
     local best, depth
     for port, cx in ipairs(ports) do
-        if inventory.get(box.inv, usb.slot(port)) ~= 0 then
+        if connected(box, port) ~= 0 then
             local a, b = clip(z - 64, z - 64 + 10.9, x - cx, dx, 3.05)
             a, b = clip(a, b, y - height, dy, 1.65)
             if a <= b and (not best or b > depth) then best, depth = port, b end
@@ -74,7 +79,7 @@ end
 function usb.show(box, rig, on)
     usb.cancel(box.key)
     for port = 1, usb.count do
-        local id = inventory.get(box.inv, usb.slot(port))
+        local id = connected(box, port)
         if id ~= 0 then rig:set_model(rig:index("usb" .. port), api.model(id)) end
         draw(box, rig, port, id ~= 0, on, 0)
     end

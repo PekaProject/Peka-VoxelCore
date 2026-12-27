@@ -1,4 +1,5 @@
 local ethernet=require("peka:ethernet")
+local multiplayer=require("peka:multiplayer")
 local key=require("voxelcore.peka.modules.panels").key
 local target,index,access,viewing,request,grant
 local internet,unlock,savedKey,result
@@ -16,6 +17,7 @@ local function refresh()
     if index>(viewing and v.total or #v.peers) then index=1 end
     document.count.text=v.count>0 and "Запросы   "..v.count or "В сети   "..#v.peers
     document.access.text=access and "К настройкам" or v.count>0 and "Запросы   "..v.count or "Разрешения   "..v.total
+    document.access.enabled=not multiplayer.client
     document.settings.visible=not access
     document.save.visible=not access
     document.rights.visible=access
@@ -29,6 +31,7 @@ local function refresh()
         document.internet.text=internet and "Включён" or "Выключен"
         document.internet.enabled=v.online or internet
         document.notice.text=v.error or result or (v.multiple and "В одной линии должен быть один роутер"
+            or multiplayer.client and (savedKey~="" and "Пустое поле сохранит пароль. Доступна только локальная сеть" or "Открытая локальная сеть")
             or not v.online and "Внешняя сеть недоступна в VoxelCore"
             or savedKey~="" and "Оставьте поле пустым, чтобы сохранить пароль"
             or "Открытая сеть. Пароль можно оставить пустым")
@@ -72,6 +75,10 @@ end
 
 function apply()
     local password=document.password.text
+    if multiplayer.client then
+        result=multiplayer.client:configure(document.ssid.text,password,password=="" and savedKey~="")
+        return refresh()
+    end
     if password=="" then password=savedKey end
     local ok,message=ethernet.configure(target,document.ssid.text,password,internet)
     result=message or "Настройки сохранены"
@@ -79,6 +86,17 @@ function apply()
         savedKey=password
         document.password.text=""
         document.ssid.text=ethernet.view(target).name
+    end
+    refresh()
+end
+
+function remote_update(v)
+    if not target then return end
+    if v.error=="Настройки сохранены" then
+        document.ssid.text=v.name
+        document.password.text=""
+        savedKey=v.password
+        result=v.error
     end
     refresh()
 end
@@ -123,6 +141,7 @@ function on_open(x,y,z)
 end
 
 function on_close()
+    if multiplayer.client then multiplayer.client:close() end
     document.password.text=""
     target,request,grant,savedKey=nil,nil,nil,nil
     ethernet.watch(nil)

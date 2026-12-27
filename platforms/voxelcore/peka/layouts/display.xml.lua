@@ -2,13 +2,23 @@ local terminal=require("peka:terminal")
 local controls=require("peka:controls")
 local bezel=require("peka:bezel")
 local ethernet=require("peka:ethernet")
+local multiplayer=require("peka:multiplayer")
 local position,powered,meter,keyboard,model,lastClick
 local surface,width,height,source,since,first,hint
 
 local function indicators()
+    local client=multiplayer.client
+    local viewing=client and not (client.session and client.session.control)
     document.lamp.visible=powered
-    document.power.tooltip=powered and "Выключить компьютер" or "Включить компьютер"
+    document.power.enabled=not viewing
+    document.power.tooltip=viewing and "Только просмотр" or powered and "Выключить компьютер" or "Включить компьютер"
     document.meter.visible=powered and meter
+end
+
+function remote_update()
+    indicators()
+    hint=terminal.tip()
+    document.info.tooltip=hint or model
 end
 
 function toggle_fps()
@@ -162,6 +172,8 @@ end
 
 function toggle_power()
     if not powered then return power_on() end
+    local client=multiplayer.client
+    if client then return client:command("stop") end
     local box=require("peka:chassis").get(position[1],position[2],position[3])
     if not box then return hud.close_inventory() end
     local _,reason=terminal.shutdown(box)
