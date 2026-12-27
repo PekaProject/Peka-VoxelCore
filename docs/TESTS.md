@@ -12,6 +12,7 @@
 | Сравнение кадров в нативной сборке, LuaJIT и VoxelCore | `task voxelcore:compare` |
 | Плата, устройства и диски | `task d2:test -- --suites hardware,devices,drives,hibernate` |
 | Инвентарь, перенос N12, сохранение мира, подключение USB из отдельного пака и остановка построек Creative | `task voxelcore:test:hardware` |
+| [Мультиплеер](MULTIPLAYER.md), сеансы, кодирование кадров, ввод и звук | `task voxelcore:test:multiplayer` |
 | BIOS и запуск приложения | `task computer:test:bios` |
 | Загрузка ядра с SDK и PekOS из отдельных архивов | `task platform:test` |
 | Сборка мода без PekOS | `task platform:test -- --clean` |
@@ -42,6 +43,8 @@
 `task platform:test -- --clean` дополнительно собирает d2cc из распакованного SDK. В этом же каталоге собирает мод с диском примера ядра без `system/` и `tools/system.py`. Проверяет имя и содержимое загрузочного диска в ZIP.
 
 ## Сеть
+
+`task voxelcore:test:multiplayer` использует изолированный VoxelCore без окон и сторонних паков. Проверяет повторное подключение, все видеорежимы, сборку фрагментов, остановку при задержке подтверждений, восстановление кадра, ввод и стерео PCM. Для проверки реального транспорта нужны сервер и два клиента по [инструкции](MULTIPLAYER.md).
 
 `task voxelcore:test:update` запускает два ПК в отдельном мире и раздаёт образ с локального HTTP-сервера. Для временного ключа нужен OpenSSL 3. Проверка не обращается к GitHub.
 

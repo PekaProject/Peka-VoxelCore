@@ -9,6 +9,7 @@ M.factory.medium = require("peka:disk_api").boot
 local lights = {}
 local usb = require("peka:usb")
 local devices = require("peka:usb_api")
+local multiplayer = require("peka:multiplayer")
 local capacity = #hardware.slots + usb.count
 
 local function modelName(name)
@@ -19,6 +20,7 @@ local function model(id)
     if id == 0 then return false end
     return modelName(item.name(id))
 end
+M.model = model
 
 function M.choice(inv, slot)
     if not slot or slot < 0 or slot >= inventory.size(inv) then return end
@@ -32,6 +34,7 @@ end
 
 function M.valid(box)
     if box.hand then return box.hand.valid() end
+    if box.remote then return block.get(box.x, box.y, box.z) == box.id end
     return block.get(box.x, box.y, box.z) == box.id and inventory.get_block(box.x, box.y, box.z) == box.inv
 end
 
@@ -66,6 +69,7 @@ end
 
 -- 0 - обычный фон, 1 - свободное время кадра, 2 - пауза после закрытия
 function M.background(box, mode)
+    if box.remote then return box.mode end
     local key = "peka:background"
     if mode ~= nil then return mode >= 0 and mode <= 2 and mode % 1 == 0 and writeBoard(box, key, mode) end
     local n = inventory.get_data(box.inv, 0, key)
@@ -134,6 +138,7 @@ function M.assemble(box, factory)
 end
 
 function M.get(x, y, z)
+    if multiplayer.client then return multiplayer.client:box(x, y, z) end
     local id = block.get(x, y, z)
     local style = M.style(id)
     if not style then return end
@@ -192,6 +197,10 @@ end
 
 function M.present(x, y, z)
     local box = M.get(x, y, z)
+    if multiplayer.client then
+        if box then return interior.update(box, box.powered) end
+        return
+    end
     if box then return appearance(box) end
 end
 

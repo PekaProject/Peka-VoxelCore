@@ -6,8 +6,10 @@ local M={}
 local nodes,dirty,computers,groups,byCell,slots={},{},{},{},{},{}
 local speakers={}
 local nextCheck=0
+local sectors
 local chassis=require("peka:chassis")
 local hinge=require("peka:hinge")
+local multiplayer=require("peka:multiplayer")
 -- Одни границы для рисунка, попадания луча, камеры и курсора
 local dm={w=51/64,h=32/64,y=5.5/64,z=27.15/64,led="peka_dm_",mode=1}
 local lm={w=61/64,h=38.125/64,y=5.75/64,z=15.1/64,led="peka_lm_",mode=4}
@@ -46,6 +48,7 @@ local function read(p)
         p.orientation=block.get_rotation(x,y,z)
         p.u,p.v,p.normal={block.get_X(x,y,z)},{block.get_Y(x,y,z)},{block.get_Z(x,y,z)}
     end
+    if multiplayer.client then multiplayer.client:fields(p) end
     local old=nodes[p.key]
     if not p.kind then nodes[p.key]=nil return old~=nil end
     if old and old.glass==p.glass and old.kind==p.kind and old.output==p.output and old.orientation==p.orientation and old.muted==p.muted then
@@ -205,6 +208,7 @@ function M.render(pc)
 end
 
 local function lamp(p,on)
+    if multiplayer.client then return end
     if p.kind~="speakers" then return end
     local variant=on and (p.muted and 2 or 1) or 0
     if block.get(p.x,p.y,p.z)==block.index("peka:speakers")
@@ -249,8 +253,9 @@ function M.sync(x,y,z)
     local pending=dirty
     dirty={}
     if not contacts(nodes,pending,read,x,y,z) then return end
+    sectors=nil
     for _,p in pairs(nodes) do
-        if p.kind=="cable" then
+        if p.kind=="cable" and not multiplayer.client then
             local shape,rotation=Panels.cable(nodes,p)
             if block.get_variant(p.x,p.y,p.z)~=shape then block.set_variant(p.x,p.y,p.z,shape) end
             if block.get_rotation(p.x,p.y,p.z)~=rotation then block.set_rotation(p.x,p.y,p.z,rotation) end
@@ -316,6 +321,30 @@ end
 function M.at(x,y,z)
     M.sync(x,y,z)
     return byCell[key(x,y,z)]
+end
+
+-- Общий индекс для всех игроков. Перестраиваем только при смене схемы,
+-- в выборку не включаем провода и клавиатуры без собственных полей.
+function M.nearby(x,z,radius,visit)
+    if not sectors then
+        sectors={}
+        for _,p in pairs(nodes) do
+            if p.glass or p.kind=="computer" or p.kind=="speakers" then
+                local k=key(math.floor(p.x/32),0,math.floor(p.z/32))
+                local list=sectors[k] or {}
+                list[#list+1]=p
+                sectors[k]=list
+            end
+        end
+    end
+    for i=math.floor((x-radius)/32),math.floor((x+radius)/32) do
+        for j=math.floor((z-radius)/32),math.floor((z+radius)/32) do
+            local list=sectors[key(i,0,j)]
+            if list then
+                for _,p in ipairs(list) do visit(p) end
+            end
+        end
+    end
 end
 
 -- Общая точка на стекле для прицела игрока и курсора гостевой ОС.
@@ -452,17 +481,26 @@ function M.project(pc,index,x,y)
     return size[1]*.5+a*k,size[2]*.5-b*k,k*g.h*h/s.height
 end
 
+function M.mute(x,y,z)
+    block.set_field(x,y,z,"muted",nodes[key(x,y,z)].muted and 0 or 1)
+    M.mark(x,y,z)
+    M.sync()
+end
+
 function M.interact(x,y,z)
+    if multiplayer.server or not hud then return false end
     local g=M.at(x,y,z)
-    if not g or not hud then return false end
-    if g.kind=="speakers" then
-        block.set_field(x,y,z,"muted",nodes[key(x,y,z)].muted and 0 or 1)
-        M.mark(x,y,z)
-        M.sync()
-        return true
-    end
+    if not g then return false end
     local modifier=input.is_pressed("key:left-ctrl") or input.is_pressed("key:right-ctrl")
         or input.is_pressed("key:left-shift") or input.is_pressed("key:right-shift")
+    if multiplayer.client then
+        if not g.kind and not g.desktop and not modifier then return false end
+        return multiplayer.client:interact(x,y,z,modifier and "switch" or "monitor")
+    end
+    if g.kind=="speakers" then
+        M.mute(x,y,z)
+        return true
+    end
     if not g.kind and modifier then return M.switch(g) end
     if not g.kind and not g.desktop then return false end
     local p=g.source
@@ -487,6 +525,7 @@ function M.reset()
         if exists(g.panel) then g.panel:despawn() end
     end
     nodes,dirty,computers,groups,byCell,slots={},{},{},{},{},{}
+    sectors=nil
     speakers={}
     nextCheck=0
 end

@@ -62,6 +62,9 @@ tasks:
   test:net:
     desc: Wi-Fi, Ethernet и TCP, UDP, HTTP на локальном стенде VoxelCore
     cmds: ["{{.PYTHON}} -B tools/net_tests.py {{.CLI_ARGS}}"]
+  test:multiplayer:
+    desc: Протокол удалённого ПК, экран, ввод и звук в VoxelCore без сервера
+    cmds: ["{{.PYTHON}} -B tools/project.py headless --suites multiplayer {{.CLI_ARGS}}"]
   bench:hardware:
     desc: Измерить нагрузку от 1 до 16 фоновых ПК в VoxelCore
     cmds:

@@ -3,6 +3,7 @@ local bay = { slot = require("machine.hardware").bay - 1 }
 local key = "peka:inserted"
 
 function bay.read(box)
+    if box.remote then return box.medium end
     return inventory.get_data(box.inv, bay.slot, key)
 end
 

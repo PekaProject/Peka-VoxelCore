@@ -1,4 +1,5 @@
 local terminal = require("peka:terminal")
+local multiplayer = require("peka:multiplayer")
 
 local front = require("peka:front")
 local bezel = require("peka:bezel")
@@ -7,7 +8,7 @@ local devices = require("peka:device_api")
 local handView = require("peka:hand_view")
 
 function on_hud_open()
-    require("peka:creative").hud()
+    if not multiplayer.client then require("peka:creative").hud() end
     require("peka:view").recover()
 end
 
@@ -28,5 +29,6 @@ function on_hud_close()
     front.clear()
     handView.close()
     bezel.close()
+    if multiplayer.client then multiplayer.client:reset() end
     terminal.reset()
 end

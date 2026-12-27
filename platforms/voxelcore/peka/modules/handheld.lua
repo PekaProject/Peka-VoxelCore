@@ -62,6 +62,7 @@ function handheld.release(serial)
 end
 
 function handheld.use(pid, name, key, blockId, device)
+    if require("peka:multiplayer").transport then return nil, "Устройство доступно в одиночной игре" end
     if not hud or hud.is_inventory_open() then return end
     local itemId, data, bag, slot = handheld.selected(pid, name, key)
     if not itemId then return end

@@ -2,9 +2,11 @@ local monitors = require("peka:monitors")
 local ethernet = require("peka:ethernet")
 local terminal = require("peka:terminal")
 local chassis = require("peka:chassis")
+local multiplayer = require("peka:multiplayer")
 
 function on_block_present(x, y, z)
     monitors.mark(x, y, z)
+    if multiplayer.client then return chassis.present(x, y, z) end
     ethernet.mark(x, y, z)
     chassis.present(x, y, z)
     terminal.present(x, y, z)
@@ -12,6 +14,7 @@ end
 
 function on_placed(x, y, z, pid)
     monitors.mark(x, y, z)
+    if multiplayer.client then return end
     ethernet.mark(x, y, z)
     chassis.placed(x, y, z, pid)
 end
@@ -19,11 +22,18 @@ end
 local front = require("peka:front")
 
 function on_interact(x, y, z, pid)
-    local box = chassis.get(x, y, z)
-    if not box or not hud then return false end
+    if multiplayer.server or not hud then return false end
     if front.busy() then return true end
+    local box = chassis.get(x, y, z)
     pid = pid or hud.get_player()
     local ctrl = input.is_pressed("key:left-ctrl") or input.is_pressed("key:right-ctrl")
+    if multiplayer.client then
+        if ctrl or box and box.layout.portable then return terminal.openCase(x, y, z) end
+        local bag, slot = player.get_inventory(pid)
+        if box and front.press(box, pid, chassis.choice(bag, slot)) then return true end
+        return multiplayer.client:interact(x, y, z, "use")
+    end
+    if not box then return false end
     if box.layout.portable then
         if require("peka:hinge").busy(box.key) then
             front.latch()
@@ -52,14 +62,8 @@ function on_interact(x, y, z, pid)
     end
     local ok, reason = front.press(box, pid, held)
     if ok then return true end
-    local index = held and chassis.hardware.target(box.parts, held.part)
-    if index then
-        if not chassis.hardware.media[held.part] then
-            if box.layout.portable then return true end
-            if box.parts[index] then return terminal.openCase(x, y, z, "Нет свободного слота") end
-            if terminal.powered(box) then return terminal.openCase(x, y, z) end
-        end
-        ok, reason = terminal.exchange(box, pid, index, held)
+    if held then
+        ok, reason = terminal.install(box, pid, held)
         if ok then
             front.latch()
             return true
@@ -70,6 +74,7 @@ end
 
 function on_broken(x, y, z)
     monitors.mark(x, y, z)
+    if multiplayer.client then return multiplayer.client:removed(x, y, z) end
     ethernet.mark(x, y, z)
     terminal.remove(x, y, z)
     chassis.broken(x, y, z)
@@ -77,6 +82,7 @@ end
 
 function on_replaced(x, y, z)
     monitors.mark(x, y, z)
+    if multiplayer.client then return multiplayer.client:removed(x, y, z) end
     ethernet.mark(x, y, z)
     terminal.remove(x, y, z)
     chassis.remove(x, y, z)
@@ -87,6 +93,7 @@ function on_block_removed(x, y, z)
     local style = chassis.style(block.get(x, y, z))
     if style and style.layout.portable and require("peka:hinge").busy(chassis.key(x, y, z)) then return end
     monitors.mark(x, y, z)
+    if multiplayer.client then return multiplayer.client:removed(x, y, z) end
     ethernet.mark(x, y, z)
     terminal.remove(x, y, z, true)
     chassis.remove(x, y, z)

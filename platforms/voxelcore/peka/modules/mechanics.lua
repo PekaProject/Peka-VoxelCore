@@ -56,6 +56,10 @@ end
 -- включённых колонок, даже когда к одному ПК подключено несколько пар
 function M.route(pc,x,y,z)
     if not pc.sound then return end
+    if pc.sound.output and pc.sound.output.remote then
+        if (pc.viewed or pc.listeners) and pc.clock then pc.sound:resume() else pc.sound:suspend() end
+        return
+    end
     local speakers=pc.speakers
     if pc.queued and speakers and not x and hud then x,y,z=player.get_pos(hud.get_player()) end
     local gain=0

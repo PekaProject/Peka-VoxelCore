@@ -4,6 +4,7 @@ local Panels=require("voxelcore.peka.modules.panels")
 local contacts=require("peka:contacts")
 local Internet=require("peka:internet")
 local config=require("peka:config")
+local multiplayer=require("peka:multiplayer")
 local chassis=require("peka:chassis")
 local publication=require("peka:publication")
 local M={}
@@ -18,7 +19,7 @@ function M.reset()
     if lan then
         for _,n in pairs(lan.nodes) do n:detach() end
     end
-    bridge=Internet.new(network,time.precise_time,config.internet)
+    bridge=Internet.new(network,time.precise_time,config.internet and not multiplayer.transport)
     lan=Lan.new(bridge)
     nodes,dirty,revision={},{},-1
 end
@@ -72,6 +73,7 @@ function M.watch(refresh)
 end
 
 function M.mark(x,y,z)
+    if multiplayer.client then return end
     local k=key(x,y,z)
     if not dirty[k] then dirty[k]={key=k,x=x,y=y,z=z} end
 end
@@ -84,6 +86,7 @@ local function forget(k)
 end
 
 function M.remove(x,y,z)
+    if multiplayer.client then return end
     M.mark(x,y,z)
     dirty[key(x,y,z)].removed=true
 end
@@ -214,6 +217,8 @@ function M.tick()
 end
 
 function M.view(k,index)
+    local client=multiplayer.client
+    if client then return client:router(k) end
     sync()
     if readError and nodes[k] and nodes[k].kind=="router" then
         return {error=readError,name="",password="",peers={},ports=0,count=0,total=0}

@@ -10,6 +10,11 @@ function usb.slot(port)
     if port == 1 or port == 2 then return slots + port - 1 end
 end
 
+local function connected(box, port)
+    if box.remote then return box.items[usb.slot(port) + 1] end
+    return inventory.get(box.inv, usb.slot(port))
+end
+
 -- Прямой и косой взгляд на выступающую часть флешки
 local function clip(lo, hi, x, dx, r)
     if math.abs(dx) < 1e-6 then
@@ -22,7 +27,7 @@ end
 
 function usb.free(box)
     for port = 1, usb.count do
-        if inventory.get(box.inv, usb.slot(port)) == 0 then return port end
+        if connected(box, port) == 0 then return port end
     end
 end
 
@@ -43,7 +48,7 @@ function usb.target(box, x, y, ray, u, n, insert, plane)
     end
     local best, depth
     for port, cx in ipairs(ports) do
-        if inventory.get(box.inv, usb.slot(port)) ~= 0 then
+        if connected(box, port) ~= 0 then
             local a, b = clip(z, z + 10.9, x - cx, dx, 3.05)
             a, b = clip(a, b, y - height, dy, 1.65)
             if a <= b and (not best or b > depth) then best, depth = port, b end
@@ -104,7 +109,7 @@ end
 function usb.show(box, rig, on)
     local list = motion[box.key]
     for port = 1, usb.count do
-        local id = inventory.get(box.inv, usb.slot(port))
+        local id = connected(box, port)
         local m = list and list[port]
         -- Крышка, питание и дисковод могут измениться посреди движения флешки.
         if m and m.rig == rig and m.target == id then

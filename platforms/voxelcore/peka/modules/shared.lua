@@ -27,7 +27,8 @@ local function prepare(inv, slot)
     if not file.isdir(path) and not file.mkdir(path) then return end
     inventory.set_data(inv, slot, key, id)
     inventory.set_caption(inv, slot, "Shared " .. label(id))
-    inventory.set_description(inv, slot, file.path(path))
+    local server = require("peka:multiplayer").server
+    inventory.set_description(inv, slot, server and "Shared " .. label(id) or file.path(path))
     return id, path
 end
 

@@ -1,4 +1,5 @@
 local config = require("peka:config")
+local multiplayer = require("peka:multiplayer")
 local blocks = require("peka:creative_blocks")
 local scene = require("peka:creative_world")
 local Creative = {}
@@ -9,6 +10,7 @@ local active = {}
 local cells, requests, spawns = 64, 256, 2
 
 local function allowed(ctx)
+    if multiplayer.transport then return false end
     -- Стандартное правило появляется при открытии HUD. В headless его может не быть
     local cheats = rules.get("allow-cheats")
     return config.creative and (cheats == true or cheats == nil and vc.is_headless()) and ctx.connected()
