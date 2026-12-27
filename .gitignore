@@ -2,6 +2,9 @@
 /build/
 /dist/
 /.task/
+/platforms/minecraft/.gradle/
+/platforms/minecraft/.idea/
+/platforms/minecraft/run/
 /platforms/voxelcore/*/programs/
 /platforms/voxelcore/*/disks/
 *.img

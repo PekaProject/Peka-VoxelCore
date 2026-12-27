@@ -15,6 +15,7 @@
 | BIOS и запуск приложения | `task computer:test:bios` |
 | Загрузка ядра с SDK и PekOS из отдельных архивов | `task platform:test` |
 | Сборка мода без PekOS | `task platform:test -- --clean` |
+| [Minecraft](MINECRAFT.md), загрузка из JAR, два D2, звук, ввод и восстановление | `task minecraft:test` |
 | Своя ОС, шрифт, курсор и дочерний процесс | `task computer:test:kernel` |
 | Загрузка того же диска в VoxelCore после `task computer:kernel:build` | `task voxelcore:test -- --suites kernel --boot build/kernel.img` |
 | Файловая система D2FS | `task pekos:test:fs` |
