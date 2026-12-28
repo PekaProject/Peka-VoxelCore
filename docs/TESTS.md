@@ -16,7 +16,7 @@
 | BIOS и запуск приложения | `task computer:test:bios` |
 | Загрузка ядра с SDK и PekOS из отдельных архивов | `task platform:test` |
 | Сборка мода без PekOS | `task platform:test -- --clean` |
-| [Minecraft](MINECRAFT.md), загрузка из JAR, два D2, звук, ввод и восстановление | `task minecraft:test` |
+| [Minecraft](MINECRAFT.md), установка из JAR, перенос HD128, две Shared USB и RS-6 на Lua, два ПК, TCP и UDP, второй экран, ввод, звук, сон и замена деталей | `task minecraft:test` |
 | Своя ОС, шрифт, курсор и дочерний процесс | `task computer:test:kernel` |
 | Загрузка того же диска в VoxelCore после `task computer:kernel:build` | `task voxelcore:test -- --suites kernel --boot build/kernel.img` |
 | Файловая система D2FS | `task pekos:test:fs` |
@@ -66,4 +66,8 @@ task voxelcore:test:update -- --live PekOS-1.5.0.zip --pack Peka-1.0.0.zip --app
 
 ## Производительность
 
-`task d2:bench -- --standalone` измеряет работу VM в LuaJIT, `task d2:bench` позволяет сравнить её с VoxelCore. `task voxelcore:bench:hardware` измеряет выполнение фоновых программ. Сравнивайте прогоны с одной версией LuaJIT, одинаковыми сценой и настройками.
+`task d2:bench` запускает сцену в VoxelCore, `task d2:bench -- --standalone` в отдельном LuaJIT. В каждой серии меняется порядок исполнителей. Сверяем первый и последний кадры и число команд. Время подготовки образа и первые десять кадров хранятся в JSON отдельно. Медиана и p95 считаются по всем кадрам после прогрева. Разброс медиан по сериям помогает заметить медленный запуск.
+
+Для сравнения со штатными настройками LuaJIT добавьте к `--standalone` флаг `--stock-jit`. Для подсчёта сбросов трасс и ошибок выделения машинного кода есть `--trace-jit`. Счётчики влияют на время, поэтому скорость измеряйте отдельно. Укажите `--output build/run.json`, чтобы сохранить результат под своим именем.
+
+`task voxelcore:bench:hardware` измеряет время фонового тика для парка до 16 ПК. Сравнивайте прогоны на одной сборке LuaJIT.

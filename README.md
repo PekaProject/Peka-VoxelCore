@@ -1,17 +1,18 @@
 ![Peka. Компьютеры для VoxelCore](docs/peka.jpg)
 
 <p align="center">
-  <strong><a href="https://github.com/boolean-false/Peka/releases/latest">Скачать Peka</a></strong> ·
+  <strong><a href="https://github.com/boolean-false/Peka/releases/latest">Скачать для VoxelCore</a></strong> ·
+  <strong><a href="docs/MINECRAFT.md">Minecraft 1.21.1 · NeoForge</a></strong> ·
   <a href="docs/ASSEMBLY.md">Сборка ПК</a> ·
   <a href="#установка-из-каталога">Каталог</a> ·
   <a href="docs/DEVELOPMENT.md">Lua&nbsp;и&nbsp;C</a>
 </p>
 
-**Peka** добавляет в VoxelCore компьютеры, которые можно собрать по частям. Установите [PekOS](docs/OS.md) с дискеты, запустите Doom или напишите на Lua программу, которая [построит вам дом](docs/ASSEMBLY.md#creative-usb).
+**Peka** добавляет в VoxelCore и Minecraft компьютеры, которые можно собрать по частям. Установите [PekOS](docs/OS.md) с дискеты и напишите программу на Lua. В Minecraft она может [открывать дверь](docs/MINECRAFT.md#кнопка-и-железная-дверь) по сигналу редстоуна, а в VoxelCore [построить дом](docs/ASSEMBLY.md#creative-usb).
 
 ![Белый D2 и монитор DM 140 в VoxelCore. За окном тот же маяк, что и на обоях PekOS](docs/coast.png)
 
-## Первый запуск
+## Первый запуск в VoxelCore
 
 Нужна сборка VoxelCore с LuaJIT и Bytearray. Для установки PekOS интернет не нужен.
 
@@ -52,7 +53,7 @@ task voxelcore:package
 
 Чтобы запустить PekOS без VoxelCore, выполните `task standalone:play`. [Виртуальную машину D2](docs/PLATFORM.md) можно встроить в свою игру, а для самого компьютера написать [свою ОС](docs/KERNEL.md).
 
-В [прототипе для Minecraft Java 1.21.1](docs/MINECRAFT.md) можно поставить белый D2 на стол, увеличить память и работать в PekOS за монитором DM 140. Для запуска из исходников выполните `task minecraft:dev`.
+В [Minecraft Java 1.21.1](docs/MINECRAFT.md) можно собрать компьютер прямо на столе, установить PekOS с дискеты и соединить несколько ПК по Wi-Fi. Попробуйте вывести изображение на стену из панелей или открыть дверь программой на Lua через [RS-6](docs/MINECRAFT-DLINK.md). Для запуска из исходников выполните `task minecraft:dev`.
 
 ## Разработка
 
