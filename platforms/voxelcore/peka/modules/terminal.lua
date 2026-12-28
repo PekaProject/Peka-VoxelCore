@@ -14,8 +14,8 @@ local hardware = chassis.hardware
 local session = {}
 local profile = {}
 local faults = {}
-local starting, returning = {}, {}
-local watching, turn = {}, 0
+local starting, returning, lastStart = {}, {}, nil
+local watching = {}
 local pool, load_part, firmware, current, computer, upload, grant, used
 local output, focus, shown, texture, caseUpdate, lastDraw
 
@@ -398,8 +398,8 @@ function session.reset()
     ethernet.reset()
     pool, load_part, firmware = nil, nil, nil
     profile = {}
-    faults, starting, returning = {}, {}, {}
-    watching, turn = {}, 0
+    faults, starting, returning, lastStart = {}, {}, {}, nil
+    watching = {}
     chassis.clear()
     storage.reset()
     sleep.reset()
@@ -494,7 +494,7 @@ local function prepare(deadline)
         firmware = firmware or platform.firmware(not profile.direct)
         load_part = platform.vm.loader(firmware)
     end
-    repeat
+    while time.precise_time() < deadline do
         local ok, image = pcall(load_part)
         if not ok then
             load_part, firmware = nil, nil
@@ -505,7 +505,7 @@ local function prepare(deadline)
             pool, load_part, firmware = platform.pool.new(image, config.worldRamMiB * 1048576), nil, nil
             return true
         end
-    until time.precise_time() >= deadline
+    end
 end
 
 local function powerOn(current, background)
@@ -549,6 +549,7 @@ local function startBackground(id, box, deadline)
     if not loaded then return nil, problem end
     local pc = pool.entries[id]
     if not pc then
+        if time.precise_time() >= deadline then return end
         local err
         pc, err = powerOn(box, true)
         if not pc then return nil, err end
@@ -566,8 +567,12 @@ local function startBackground(id, box, deadline)
 end
 
 local function advanceStart(deadline)
-    local id, box = next(starting)
-    if id then
+    -- Долгое пробуждение одного ПК не задерживает запуск остальных
+    local id, box
+    if starting[lastStart] then id, box = next(starting, lastStart) end
+    if not id then id, box = next(starting) end
+    if id and time.precise_time() < deadline then
+        lastStart = id
         local ok, done, message = pcall(startBackground, id, box, deadline)
         if not ok or message then
             faults[id] = ok and message or "Ошибка запуска"
@@ -645,31 +650,7 @@ end
 function session.serverFrame(now, seconds)
     local deadline = now + seconds
     if next(starting) then advanceStart(now + seconds * .4) end
-    if not pool then return end
-    local active, serving = {}, {}
-    for _, id in ipairs(pool.background) do
-        local pc = pool.entries[id]
-        if (watching[id] or pc.priority) and not pc.stalled then
-            if not pc.wakeAt or pc:seconds() >= pc.wakeAt then active[#active + 1] = pc end
-            -- Сервер игры внутри LAN может работать с закрытым экраном.
-            -- Даже у нескольких игроков он получает один квант за обход.
-            local partner = pc.nic and pc.nic:partner()
-            if partner and not partner.viewed and not partner.priority and not serving[partner] then
-                active[#active + 1], serving[partner] = partner, true
-            end
-        end
-    end
-    local count = #active
-    if count > 0 then
-        turn = turn % count + 1
-        for i = 1, count do
-            local start = time.precise_time()
-            if start >= deadline then break end
-            local pc = active[(turn + i - 2) % count + 1]
-            local finish = start + (deadline - start) / (count - i + 1)
-            pool:backgroundFrame(pc, time.precise_time, finish, stopped, nil, serving[pc])
-        end
-    end
+    if pool then pool:serverFrame(time.precise_time, deadline, stopped) end
 end
 
 function session.update(buttons, seconds, frameDeadline)
@@ -682,6 +663,7 @@ function session.update(buttons, seconds, frameDeadline)
         if not ok then return end
     end
     if not computer then
+        if time.precise_time() >= deadline then return end
         local ok, result, message = pcall(powerOn, current)
         if not ok then
             finish("Ошибка запуска", "")

@@ -80,7 +80,7 @@ function M.wake(pc, pool, loader)
 end
 
 function M.step(pc, deadline)
-    repeat
+    while time.precise_time() < deadline do
         local ok, reason = coroutine.resume(pc.waking)
         if not ok then
             if reason == H.capacity or reason == unreadable then
@@ -96,7 +96,7 @@ function M.step(pc, deadline)
             pc.waking = nil
             return true
         end
-    until time.precise_time() >= deadline
+    end
 end
 
 return M
