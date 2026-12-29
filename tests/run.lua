@@ -19,6 +19,7 @@ local function main()
         assert(pack.is_installed("peka"),"Мод не загрузился")
         print("D2_ENV","VoxelCore",table.concat({app.get_version()},"."),jit.version,jit.arch)
         lab=require("peka:platform")
+        function lab.machine(name) return require("peka:machine/"..name) end
         lab.screen=require("peka:machine/console")
         lab.hardware=require("peka:machine/hardware")
         lab.bus=require("peka:machine/bus")
@@ -34,6 +35,11 @@ local function main()
             return assert(loadstring(file.read("script:"..name..".lua"),"@tests/"..name..".lua"))()
         end
         function lab.read(name)
+            if name=="kernel.img" and os.getenv("D2_OS")=="yes" then
+                local disks=require("peka:disk_api")
+                local path=assert(disks.image("peka:"..disks.boot))
+                return Bytearray_as_string(file.read_bytes(path))
+            end
             return Bytearray_as_string(file.read_bytes("user:"..name))
         end
         function lab.program(name)
@@ -46,6 +52,7 @@ local function main()
     else
         print("D2_ENV","Standalone",jit.version,jit.arch,profile)
         lab=require("computer.host.peka")
+        function lab.machine(name) return require("machine."..name) end
         lab.screen=require("machine.console")
         lab.hardware=require("machine.hardware")
         lab.bus=require("machine.bus")
@@ -85,6 +92,16 @@ local function main()
             f:write(data)
             f:close()
         end
+    end
+    function lab.httpBridge(clock,send)
+        local Internet=require(game and "peka:internet" or "voxelcore.peka.modules.internet")
+        return Internet.new({
+            is_available=function() return true end,
+            request=function(url,options)
+                assert(options.verify_ssl and not options.follow_location and options.method=="GET")
+                send(url,options.on_response)
+            end
+        },clock,true)
     end
     lab.game=game
     lab.round=tonumber(os.getenv("D2_ROUND")) or 1

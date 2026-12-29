@@ -21,7 +21,7 @@ from vectors import fixtures as vectors
 from screen import FRAME_HASHES, check_frames, write_png
 
 MOD = BUILD / "content" / "peka"
-SUITES = "test,isa,float,devices,hardware,drives,peripherals,processes,graphics,raster,fixed,panels,lan,hibernate,limits,fuzz,boot"
+SUITES = "test,isa,float,devices,hardware,drives,peripherals,processes,graphics,raster,fixed,panels,wires,lan,hibernate,limits,fuzz,boot"
 
 
 def build(boot=None, label=None):
@@ -240,6 +240,15 @@ def tests(args):
         and args.action == "display"
         else "no"
     )
+    if "kernel" in suites and not boot:
+        from firmware import kernel
+
+        kernel()
+    if suites & {"desk", "system"}:
+        import system
+
+        system.images(desk="desk" in suites, tests="system" in suites)
+        env["PEK_VERSION"] = system.version()
     scripts = getattr(args, "test_dir", None)
     if scripts is None:
         scripts = BUILD / "scenarios"
@@ -271,58 +280,12 @@ def tests(args):
         env.pop("D2_UPGRADE_HDD", None)
         archive = getattr(args, "upgrade_from", None)
         if archive:
-            from appinfo import DESCRIPTOR, OFFSET
-            from volume import CAPACITY, volume
-
+            from os_checks import previous
             import system
 
             env["PEK_VERSION"] = system.version()
             with tempfile.TemporaryDirectory(dir=BUILD) as folder:
-                disk = Path(folder) / "previous.img"
-                try:
-                    with zipfile.ZipFile(archive) as version:
-                        previous = version.getinfo("hdd.img")
-                        if (
-                            not 512 <= previous.file_size <= CAPACITY["hdd"] * 512
-                            or previous.file_size % 512
-                        ):
-                            raise SystemExit("Неверный размер HDD в ZIP")
-                        disk.write_bytes(version.read(previous))
-                except KeyError:
-                    raise SystemExit(
-                        "Для обновления нужен архив PekOS с установленной системой в hdd.img"
-                    ) from None
-                except zipfile.BadZipFile:
-                    raise SystemExit("Не удалось прочитать HDD из ZIP") from None
-                if volume(disk, action="capacity") != CAPACITY["hdd"]:
-                    raise SystemExit("Нужен образ HD128 из архива PekOS")
-                init = Path(folder) / "init.d2"
-                volume(disk, action="get", name="sys/init.d2", output=init)
-                data = init.read_bytes()
-                if len(data) < OFFSET + DESCRIPTOR.size:
-                    raise SystemExit("Повреждён файл sys/init.d2 в HDD из ZIP")
-                title = (
-                    DESCRIPTOR.unpack_from(data, OFFSET)[-1]
-                    .rstrip(b"\0")
-                    .decode(errors="replace")
-                )
-                old = re.fullmatch(r"PekOS ([0-9]+\.[0-9]+\.[0-9]+)", title)
-                if not old or tuple(map(int, old[1].split("."))) >= tuple(
-                    map(int, system.version().split("."))
-                ):
-                    raise SystemExit("Нужен HDD с предыдущей версией PekOS")
-                print(f"{title} -> PekOS {system.version()}", flush=True)
-                document = Path(folder) / "user.txt"
-                document.write_text("До обновления", encoding="utf-8")
-                config = Path(folder) / "panel.ini"
-                config.write_text("pin1=C:/apps/guide\n", encoding="utf-8")
-                volume(
-                    disk,
-                    files=[
-                        ("games/user.txt", document),
-                        ("home/config/panel.ini", config),
-                    ],
-                )
+                disk = previous(archive, folder)
                 env["D2_UPGRADE_HDD"] = str(disk)
                 return run([exe, str(runner)], ROOT, env, log, args.timeout)
         return run([exe, str(runner)], ROOT, env, log, args.timeout)
