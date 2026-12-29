@@ -1,8 +1,8 @@
 local key = require("voxelcore.peka.modules.panels").key
 local sides = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } }
 
--- При быстром входе в мир первые события о блоках могут не прийти.
--- В этом случае прослеживаем только соединения от устройства, к которому обратились
+-- Joining a world can skip the first block events. Recover by tracing connections from the device
+-- in use.
 return function(nodes, pending, read, x, y, z)
     local missing = x and not nodes[key(x, y, z)]
     local changed = false

@@ -1,4 +1,4 @@
--- Настоящие меню, привод, текстовое поле движка и сохранение мира
+-- Use the normal menus, drive, text field and world save.
 return function(box,pid,shoot,app,test,frames)
     local screen=require("peka:machine/console")
     local installer=assert(loadstring(file.read("script:installer.lua"),"@tests/installer.lua"))()
@@ -79,7 +79,7 @@ return function(box,pid,shoot,app,test,frames)
         pid=hud.get_player()
         case=require("peka:chassis")
         box=assert(case.get(x,y,z))
-        -- Первый клик после открытия мира должен работать и без on_block_present
+        -- A first click must work even without on_block_present.
         if not monitors and not game and os.getenv("D2_DESK")~="yes" then
             require("peka:monitors").reset()
         end
@@ -113,7 +113,7 @@ return function(box,pid,shoot,app,test,frames)
         frames(2)
     end
     local function desk()
-        -- После установки это уже другой запуск ПК и новое окно монитора
+        -- Installation starts a fresh boot with a new display window.
         wait("Загрузка с HDD",function(machine) return machine.bios or machine.frame end)
         panel=env("display").document
         assert(loadstring(file.read("script:desk_display.lua"),"@tests/desk_display.lua"))()(
@@ -181,8 +181,7 @@ return function(box,pid,shoot,app,test,frames)
         test.press("f2")
         text("Записано")
         shoot("os-editor")
-        -- Это сохранение идёт при открытом окне. Следующую строку должен подхватить
-        -- сам выход из мира, без ручного сохранения после ввода
+        -- Save with the window open. On the next line, rely on world exit to save the edit.
         local now=time.precise_time()
         app.save_world()
         local snapshot=pack.data_file("peka","hibernate/pc_"..x.."_"..y.."_"..z..".d2h")
@@ -246,12 +245,12 @@ return function(box,pid,shoot,app,test,frames)
     wait("Изображение на DM 140",function() return pc.width==640 and pc.height==480 and pc.inputMode==3 end)
     frames(3)
     shoot("dm140-video")
-    -- Автонаведение и луч на увеличенном виде должны попадать в центр стекла
+    -- Both automatic aim and the zoomed ray should hit the center of the glass.
     local updates=pc.displays[0].updates
     test.click(panel.world)
     wait("Клик по стеклу DM 140",function() return pc.displays[0].updates>updates end)
     local cursor=pc.card[0].cursor
-    -- video.c задаёт активную точку перекрестия в (8, 8)
+    -- video.c sets the crosshair hotspot to (8, 8).
     local cx,cy=cursor.x+8,cursor.y+8
     assert(math.abs(cx-320)<=2 and math.abs(cy-240)<=2,"Координаты мыши на DM 140   "..cx.." / "..cy)
     print("D2_OK","Центр стекла DM 140 при взгляде сбоку",cx,cy)

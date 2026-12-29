@@ -1,4 +1,4 @@
-"""Подключение исходников по peka.lock. В рабочем каталоге остаются только нужные модули."""
+"""Fetch only the source directories pinned in peka.lock."""
 
 import hashlib
 import json

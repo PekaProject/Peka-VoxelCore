@@ -1,14 +1,14 @@
 local mixer = require("peka:multiplayer/mixer")
 local mechanics = require("peka:mechanics")
 local M = { rate = mixer.rate }
--- Два кванта по 50 мс могут содержать лишнюю пару при округлении часов.
+-- Rounding can add one sample pair across two 50 ms slices.
 local maxBytes = math.ceil(M.rate / 20) * 2 * 4
 
 function M.device(fm)
     return mixer.device(fm, time.precise_time)
 end
 
--- Буфер на клиенте не накапливает устаревшие блоки после паузы.
+-- Discard stale client audio after a pause.
 function M.playback()
     local board = require("peka:speaker")(nil, false)
     local out = board and board.output
@@ -37,8 +37,8 @@ function M.playback()
     return sink
 end
 
--- Вне окна слушаем ближайшую пару включённых колонок. Дистанция
--- индивидуальна, состояние звуковой платы остаётся общим.
+-- Each listener hears their nearest enabled speakers outside the monitor view. All share one
+-- sound card.
 function M.listen(user, pc, volume)
     local old = user.speaker
     user.speaker, user.gain = pc, volume

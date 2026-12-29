@@ -1,4 +1,4 @@
--- Область выбора только выступающей части. Сама флешка остаётся в инвентаре ПК.
+-- Only the exposed tip has a hitbox. The item stays in the computer's inventory.
 function on_used(pid)
     local front = require("peka:front")
     if front.busy() then return end

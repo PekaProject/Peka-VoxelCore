@@ -1,4 +1,4 @@
-"""Постоянные миры разработки VoxelCore."""
+"""Manage persistent VoxelCore development worlds."""
 
 from pathlib import Path
 import tempfile
@@ -23,8 +23,8 @@ def backup_world(profile, mode):
 
 def prepare_world(profile, mode):
     world = profile / "user/worlds" / WORLDS[mode]
-    # После выхода без сохранения остаются данные мода. VoxelCore пытается
-    # открыть любую папку мира, даже если описание мира ещё не записано.
+    # Exiting without saving leaves mod files behind. VoxelCore tries to open any world directory
+    # even without a world description.
     if world.is_dir() and not (world / "world.json").exists():
         print(f"В {world.name} отсутствует world.json", flush=True)
         backup_world(profile, mode)

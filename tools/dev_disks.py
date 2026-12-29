@@ -1,4 +1,4 @@
-"""Дискеты разработки в отдельном мире VoxelCore."""
+"""Prepare development floppies in a dedicated VoxelCore world."""
 
 import argparse
 from pathlib import Path
@@ -13,7 +13,7 @@ import system
 
 def voxelcore(game, play, images):
     dev = images is not None
-    # Имя пака хранится в инвентарях уже созданных миров PekaDevelopment.
+    # Existing PekaDevelopment inventories store the pack name.
     BUILD.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=BUILD) as folder:
         pack = Path(folder) / "peka_media"

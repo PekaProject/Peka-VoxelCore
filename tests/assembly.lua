@@ -1,11 +1,11 @@
--- Используем штатные инвентари, события блока и панель мода при создании мира
+-- Create the world with the normal inventories, block events and case panel.
 local case,hardware,terminal,pid
 local x,y,z=0,27,0
 
 local function ticks(n)
     for i=1,n do
         app.tick()
-        -- При создании окна в фоне движок сам открывает меню паузы
+        -- The engine opens the pause menu for a background window.
         if not vc.is_headless() and os.getenv("D2_PLAY")~="yes" and hud.is_paused() then hud.resume() end
     end
 end
@@ -114,7 +114,7 @@ local function checkRecovery(box)
     local path=f.root.."/note.txt"
     local text="Запись до выхода"
     file.write(path,text)
-    -- Извлекаем флешку после записи первого блока через поток VoxelCore
+    -- Unplug after writing the first block through a VoxelCore stream.
     assert(f:scan(true)>0)
     local entry=next(f.files)
     assert(f:stage(entry,0,string.rep("x",65536),true)==0 and f:stage(entry,65536,"y",false)==0)
@@ -224,7 +224,7 @@ local function checkInventory(a,b)
         local pick=block.get_picking_item(id)
         assert(item.name(pick)=="peka:"..name..".item" and item.placing_block(pick)==id,name)
     end
-    -- Крышка меняет только свой бит, установка комплектующих не меняет ни одного.
+    -- The cover toggles only its own bit. Installing parts must leave all bits intact.
     block.set_user_bits(x,y,z,1,3,5)
     block.set_user_bits(x,y,z+2,1,3,4)
     assert(case.cover(b,false) and not case.get(x,y,z+2).open and case.cover(b,true))
@@ -236,8 +236,8 @@ local function checkInventory(a,b)
     assert(header==string.rep("\0",512) and not inventory.get_data(a.inv,6,"peka:medium"))
     assert(hdd:transfer(31,2,string.rep("A",1024)))
     local id=assert(inventory.get_data(a.inv,6,"peka:medium"))
-    -- Снова записываем оба индекса через открытые потоки. После переноса
-    -- в другой корпус должны прочитаться именно последние данные.
+    -- Rewrite both indices through open streams. The other case must see the latest data after
+    -- transfer.
     assert(hdd:transfer(31,2,string.rep("B",1024)))
     assert(hdd:transfer(31,2,message))
     inventory.set(b.inv,6,inventory.get(a.inv,6),1,inventory.get_all_data(a.inv,6))
@@ -255,7 +255,7 @@ local function checkInventory(a,b)
     assert(not case.exchange(b,pid,2,stale,false) and not b.parts[2])
     inventory.set(inv,stale.slot,first,1)
     assert(not case.exchange(b,pid,3,stale,false))
-    -- Сборка с нуля, затем замена процессора и передача накопителя
+    -- Build from scratch, swap the CPU and move the drive.
     choose(b,1,"d2_m1")
     assert(case.saveSettings(b,3) and case.settings(a)==0)
     assert(not case.exchange(a,pid,1,nil,false),"Нельзя снять плату вместе с процессором")
@@ -295,7 +295,7 @@ local function checkInventory(a,b)
     hdd=assert(storage.mount(b,7,262144))
     assert(hdd:transfer(31,2)==message and hdd:transfer(262143,1)==string.rep("\0",512))
     hdd:close()
-    -- У двух одинаковых предметов HDD разное содержимое
+    -- Two identical HDD items hold different data.
     choose(b,7,"d2_hdd")
     local empty=assert(storage.mount(b,7,262144))
     assert(empty:transfer(0,1)==string.rep("\0",512))
@@ -332,7 +332,7 @@ local function checkInventory(a,b)
     assert(not case.exchange(b,pid,8,nil,false) and bay.get(b,"peka:medium")==volume)
     for _,i in ipairs(saved) do inventory.set(inv,i,0,0) end
     print("D2_OK","Два корпуса, видео M1 и D2 Graphics, HDD 32 и 128 МиБ, обмен, полный инвентарь")
-    -- Переносим весь комплект, в том числе привод с носителем, в пустой A14.
+    -- Move every part, including the loaded drive, into an empty A14.
     block.place(x+2,y,z,block.index("peka:a14"),0,pid)
     block.place(x+3,y,z,block.index("peka:a14"),case.emptyState,pid)
     local donor=assert(case.get(x+2,y,z))
@@ -382,7 +382,7 @@ local function checkInventory(a,b)
     assert(drive:transfer(2878,2)==message:reverse())
     drive:close()
     print("D2_OK","Данные HDD, дискеты и Shared USB сохранились в мире. Одновременная запись заблокирована")
-    -- После повторного входа меняем только содержимое слота у уже сохранённого блока
+    -- After rejoining, change only a slot on an already saved block.
     terminal=require("peka:terminal")
     local state=block.get_states(x,y,z+2)
     choose(restored,2,"d2_cpu50")
@@ -460,7 +460,7 @@ local function shoot(name)
     file.write_bytes("export:"..name..".png",gui.screenshot():encode("png"))
 end
 
--- Образ для запуска из командной строки попадает только на чистый диск тестового мира
+-- Seed the command-line image only on a blank test disk.
 local function loadHdd(box)
     local data=Bytearray_as_string(file.read_bytes("user:system1.img"))
     local storage=require("peka:storage")
@@ -522,7 +522,7 @@ local function main()
         })
     elseif vc.is_headless() then
         if dev then
-            -- Проверяем выданные дискеты после загрузки мира без повторной выдачи.
+            -- Check that the issued floppies survive a reload without issuing them again.
             app.close_world(true)
             app.open_world("PekaTest")
             waitBlock()

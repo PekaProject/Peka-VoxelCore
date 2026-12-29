@@ -1,4 +1,4 @@
--- Фокусом управляет игрок. Гостю доступны только события своего экрана
+-- The player owns focus. Each guest sees events for its own screen only.
 local pointer = require("machine.pointer")
 local cursor = require("peka:cursor")
 local readKeys = require("peka:keyboard")
@@ -60,7 +60,7 @@ end
 
 local function focus()
     if not typing or not typing.exists then return end
-    -- Горячие клавиши F1 и F3 движка работают вне фокуса GUI
+    -- The engine handles F1 and F3 outside GUI focus.
     if editing() or (pc and not lock and pc.inputMode % 2 == 1) then
         if not typing.focused then typing.focused = true end
     elseif typing.focused then
@@ -95,7 +95,7 @@ local function acquire()
         gui.set_active_frame("")
         lock = "gui"
     end
-    -- После снятия фокуса GUI движение и кнопки не должны управлять персонажем
+    -- Keep movement and buttons away from the character after the GUI loses focus.
     blocked = {}
     for _, name in ipairs(input.get_bindings()) do
         if (name:match("^movement%.") or name:match("^player%.") or name:match("^camera%."))
@@ -208,13 +208,13 @@ local function escape()
         pending[#pending + 1] = 27
         return true
     end
-    -- Нажатие и отпускание могут оказаться между двумя опросами HUD
+    -- A full key press can fall between HUD polls.
     pc:keyboard(bit.bor(pc.keyboardState[0].mask, 1024))
     return true
 end
 
--- В 0.33.1 при открытом мониторе нет события смены окна. Реагируем на
--- системные клавиши, не отбирая у программ отдельное нажатие Alt
+-- VoxelCore 0.33.1 sends no window switch event with a monitor open. Check system shortcuts while
+-- preserving standalone Alt.
 local function altPressed()
     return input.is_pressed("key:left-alt") or input.is_pressed("key:right-alt")
 end
@@ -284,7 +284,7 @@ function controls.leave()
     leaving = true
 end
 
--- VoxelCore 0.33 читает цифры напрямую перед отрисовкой HUD, минуя привязки
+-- VoxelCore 0.33 reads number keys directly before rendering the HUD, bypassing key bindings.
 local function keepSlot()
     if pid and hud.get_player() == pid then
         local current, chosen = player.get_inventory(pid)
@@ -336,7 +336,7 @@ local function mouseButtons()
         + (input.is_pressed("mouse:middle") and 4 or 0)
 end
 
--- Модификаторы относятся к моменту щелчка, даже если его прочтут через несколько тиков
+-- Sample modifiers at click time. The guest may read the click several ticks later.
 local function desktopButtons(buttons)
     if input.is_pressed("key:left-ctrl") or (key ~= "key:right-ctrl" and input.is_pressed("key:right-ctrl")) then
         buttons = buttons + 65536
@@ -357,7 +357,7 @@ function controls.click(screen, button)
         if pc.inputMode < 8 then
             pointer.push(pc, x, y, button, 0)
         elseif bit.band(bit.bor(down, recent), button) == 0 then
-            -- Короткий клик мог целиком попасть между опросами
+            -- A short click can fall between polls.
             mx, my, down = x, y, bit.bor(down, button)
             pointer.push(pc, x, y, desktopButtons(down), 0)
         end
@@ -411,8 +411,8 @@ function controls.exitPending()
     return true
 end
 
--- Диалог хоста не пропускает ввод в программу. У следующего запроса свой
--- интервал защиты от двойного щелчка, даже если адрес прежний
+-- Block guest input during the host prompt. Each request gets a fresh double-click guard even for
+-- the same address.
 local function ask()
     local q = ethernet.request(pc)
     if not q and not request then return false end
@@ -454,7 +454,7 @@ function controls.poll()
         freed, confirming, repeatKey, pending, suppressTab = true, nil, nil, {}, nil
         return release()
     end
-    -- При возврате клавиши и кнопки старого нажатия не должны сработать ещё раз
+    -- Discard keys and buttons held across a focus change.
     if unfocused then
         if mouseButtons() ~= 0 or readKeys(input.is_pressed, key) ~= 0 then return end
         unfocused = nil
@@ -492,7 +492,7 @@ function controls.poll()
     end
     if pc and pc.pointerSpeed and not freed and not lock and (full or not surface) then capture() end
     focus()
-    -- Движок присылает Enter до текста того же тика. Публикуем клавиши после TextBox
+    -- The engine delivers Enter before text from the same tick. Publish keys after the TextBox.
     if #pending > 0 then
         if editing() then
             for _, ch in ipairs(pending) do pc:input(ch) end
@@ -522,7 +522,7 @@ function controls.poll()
     local delta = input.get_mouse_delta()
     local wheel = input.get_mouse_scroll()
 
-    -- Отбрасываем смещение при захвате и сам клик до отпускания кнопки
+    -- Ignore the initial mouse delta and the capture click until release.
     if first then
         ignored, first = buttons, false
         return

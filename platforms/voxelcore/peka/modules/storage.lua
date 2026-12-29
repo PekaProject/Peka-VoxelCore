@@ -1,4 +1,4 @@
--- Метка на предмете относится только к каталогу носителей открытого мира
+-- An item's marker refers to the current world's media directory only.
 local sectors = require("machine.sectors")
 local disks = require("peka:disk_api")
 local bay = require("peka:bay")
@@ -13,7 +13,7 @@ function storage.reset()
     locks = {}
 end
 
--- Большие образы принадлежат паку. У каждого привода своя позиция в файле
+-- The pack owns large images. Each drive keeps its own file position.
 local function openImage(path, capacity)
     if not file.isfile(path) then return nil, "Нет образа   " .. path end
     local size = file.length(path)
@@ -28,7 +28,7 @@ local function openImage(path, capacity)
         pos = offset + #data
         if #data == n then return data end
     end
-    -- Снимок хранит прежние два числа. Содержимое считаем один раз до извлечения
+    -- Keep both snapshot fields and compute the content checksum only once per insertion.
     local function fingerprint(yield)
         if not digest then
             local sum = 1
@@ -68,8 +68,8 @@ local function directory()
     root, files, nextId = path .. "/", #list, id + 1
 end
 
--- Один образ версии хранится в мире. У каждого предмета свой индекс изменённых страниц.
--- При обновлении пака старый диск продолжает ссылаться на свою исходную версию.
+-- Keep one base image per version in the world and a dirty page index per item. A pack update
+-- must leave old disks on their original base.
 local baseKey = "peka:base"
 local function imageKey(data)
     return #data .. "_" .. crc32(data)
@@ -114,8 +114,7 @@ function storage.install(box, path)
     return true
 end
 
--- Потоки VoxelCore односторонние. Открываем оба до записи, чтобы проверка
--- не требовала повторного открытия только что изменённого файла.
+-- VoxelCore streams are one-way. Open both before writing so verification can reuse the reader.
 local function closePair(pair)
     if pair.reader then pcall(pair.reader.close, pair.reader) end
     if pair.writer then pcall(pair.writer.close, pair.writer) end

@@ -1,4 +1,4 @@
--- Масштабируем только прямоугольники GUI
+-- Scale GUI rectangles only.
 
 local controls = require("peka:controls")
 local cursor = require("peka:cursor")
@@ -127,7 +127,7 @@ local function layout(view)
         if not full then scaled(doc[name], unpack(p)) end
     end
     if full then
-        -- Если счётчик включён, оставляем его и без корпуса
+        -- Keep the counter visible when the bezel is hidden.
         doc.vents.visible = doc.meter.visible
         rect(doc.vents, vw - 150, 6, 144, 35)
         for _, id in ipairs({ "meter", "lcd", "rate" }) do rect(doc[id], unpack(geometry[id])) end
@@ -150,7 +150,7 @@ local function layout(view)
     end
 end
 
--- Режим 2 использует камеру клавиатуры без рамки.
+-- Mode 2 uses the keyboard camera without a bezel.
 local frames = {
     [1] = { name = "DM 140", src = "gui/dm140" },
     [3] = { name = "PT 80", src = "gui/pt80" },
@@ -238,8 +238,8 @@ function M.tick()
     if wheel == 0 then return end
     local i
 
-    -- После изменения размера ручка уходит из-под мыши. Даём докрутить
-    -- начатый жест, пока указатель остаётся на месте
+    -- Resizing moves the dial away from the mouse. Finish the gesture while the pointer stays
+    -- still.
     if now < scrollUntil and math.abs(p[1] - scrollX) < 8 and math.abs(p[2] - scrollY) < 8 then
         i = 1
     else

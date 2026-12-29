@@ -1,30 +1,23 @@
 # USB
 
-В VoxelCore у D2, T40 и A14 разъём 1 слева, 2 справа. На [N12](ASSEMBLY.md#ноутбук-n12) оба разъёма слева, 1 ближе к экрану, 2 ближе к игроку. Команда `dev` в PekOS показывает протокол и версию подключённого устройства. У [Shared USB](https://github.com/PekaProject/Computer/blob/main/docs/HARDWARE.md#shared-usb) отдельный файловый интерфейс.
+English · [Русский](ru/USB.md)
 
-В [Minecraft](https://github.com/PekaProject/Minecraft/blob/main/docs/MINECRAFT.md#перенос-файлов) два внешних разъёма доступны для флешек. Внутренний [контроллер D-Link](https://github.com/PekaProject/Minecraft/blob/main/docs/MINECRAFT-DLINK.md) занимает третье место на шине и работает с периферией в мире.
+On the D2, T40 and A14, port 1 is on the left and port 2 is on the right. On the [N12](ASSEMBLY.md#n12-laptop) both ports are on the left, with port 1 near the screen and port 2 near the player. Type `dev` in PekOS to see the protocol and version. [Shared USB](https://github.com/PekaProject/Computer/blob/main/docs/HARDWARE.md#shared-usb) has a separate file interface.
 
-## Программа для PekOS
+## PekOS programs
 
-С [Creative USB](ASSEMBLY.md#creative-usb) можно узнать координаты ПК и прочитать блок под корпусом. Установите [Dev](https://github.com/PekaProject/PekOS/blob/main/docs/DEVELOPMENT.md#поставить-инструменты), сохраните код в `ground.lua` и выполните `lua ground.lua`.
+Insert a [Creative USB](ASSEMBLY.md#creative-usb), save this as `C:/ground.lua` and [run the file](https://github.com/PekaProject/PekOS/blob/main/docs/DEVELOPMENT.md#running-lua-without-dev) from the terminal. It prints the name and state of the block under the computer.
 
 ```lua
 local dev = assert(usb.open("peka:creative"))
 local x, y, z = dev:query("origin")
-if not x then return print("Ошибка USB", y) end
+if not x then return print("USB error", y) end
 print(dev:query("block.get", x, y - 1, z))
 ```
 
-`usb.open(protocol, port)` возвращает устройство с полями `protocol`, `version` и `port`. Если номер не задан, открывается первое совпадение. По номеру можно открыть устройство без проверки имени через `usb.open(nil, 2)`.
+`usb.open("peka:creative")` finds the first matching device. To pick a specific one, pass the port number as a second argument. Lua calls return `nil` and a negative code on failure. Reopen the device after replacement. [USB reference for Lua and C](https://github.com/PekaProject/PekOS/blob/main/docs/SDK.md#usb)
 
-- `dev:call(op, data)` отправляет строку байтов и возвращает ответ. Нулевые байты допустимы
-- `dev:query(name, ...)` вызывает операцию 1 с полями через табуляцию. Возвращает до 32 значений. Числа преобразуются в числа Lua. Для точной передачи текста используйте `call`
-- `dev:poll()` снимает одно событие устройства
-- `usb.change()` снимает одно событие шины и возвращает номер разъёма и `"add"`, `"shared"` или `"remove"`
-
-При ошибке функции возвращают `nil` и отрицательный код. После замены устройства нужно заново вызвать `usb.open`. В начале работы проверьте состав устройств, события показывают только изменения.
-
-Тот же запрос координат на C с [pek_usb.h](https://github.com/PekaProject/PekOS/blob/main/system/sdk/include/pek_usb.h).
+To get the same coordinates in C, use [pek_usb.h](https://github.com/PekaProject/PekOS/blob/main/system/sdk/include/pek_usb.h).
 
 ```c
 #include <stdio.h>
@@ -42,13 +35,13 @@ int main(void) {
 }
 ```
 
-В `pek_usb_find` номер 0 означает любой разъём. Для чтения события передайте `D2_USB_EVENT` и нулевую длину входа. За сменой устройств следит `pek_usb_next(&event)`. Очереди общие для всего ПК. Прочитанное событие не достанется второму процессу.
+Port 0 in `pek_usb_find` matches any socket. To read a device event, pass `D2_USB_EVENT` and zero input bytes. Use `pek_usb_next(&event)` for changes on the bus. Queues are shared across the PC. Only one process receives each event.
 
-## Пак VoxelCore
+## VoxelCore packs
 
-Скопируйте [usb_clock](../examples/usb_clock) в `content` и подключите его к миру вместе с Peka. Часы отвечают на `usb.open("usb_clock:time"):call(1, "")` и посылают `day` или `night` при смене дня и ночи.
+Copy [usb_clock](../examples/usb_clock) to `content` and enable it alongside Peka in your world. The clock answers `usb.open("usb_clock:time"):call(1, "")` and sends `day` at sunrise and `night` at sunset.
 
-Для своего устройства добавьте зависимость `!peka@>=1.0.0` в `package.json`, объявите предмет с `"stack-size": 1` и зарегистрируйте его в `scripts/world.lua`.
+To make a peripheral, add `!peka@>=1.0.0` to your dependencies in `package.json`, define an item with `"stack-size": 1` and register it in `scripts/world.lua`.
 
 ```lua
 local usb = require("peka:usb_api")
@@ -69,37 +62,19 @@ assert(usb.register{
 })
 ```
 
-`protocol` занимает до 31 байта. Используйте имя пака и имя протокола в нижнем регистре, цифры, дефис и подчёркивание. Версия от 1 до 65535. Необязательное поле `model` задаёт имя модели в `preload.json` для вставленного устройства. По умолчанию используется форма Shared USB.
+Use `pack:protocol` with lowercase letters, digits, hyphens and underscores, up to 31 bytes. Pick a version from 1 to 65535. The optional `model` field names a model from `preload.json` for the inserted device. By default, the device looks like a Shared USB drive.
 
-Peka вызывает `open(ctx)` при каждом подключении. `ctx.port` задаёт разъём, `ctx.x`, `ctx.y`, `ctx.z` задают блок ПК. `ctx.emit(bytes)` возвращает `false`, если очередь полна, сообщение длиннее 4096 байт или сеанс закончился. Для отложенной работы проверяйте `ctx.connected()`. Освобождайте ресурсы в `device:close()`. При передаче управления от BIOS ядру и при пробуждении устройство открывается заново.
+Peka calls `open(ctx)` on every connection. Read the port from `ctx.port` and the computer's position from `ctx.x`, `ctx.y` and `ctx.z`. `ctx.emit(bytes)` returns `false` when the queue is full, the message exceeds 4096 bytes or the session has ended. Check `ctx.connected()` before deferred work. Release resources in `device:close()`. Peka reopens the device at BIOS handoff and when the computer wakes up.
 
-`request` выполняется в игровом потоке. Верните строку байтов, в том числе пустую, либо `nil` и целый код от -4095 до -1. Долгую операцию поставьте в очередь и верните её номер. Через `on_world_tick` выполняйте её по частям. [Рабочий пример](../platforms/voxelcore/peka/modules/creative.lua).
+`request` runs on the game thread. Return a byte string, possibly empty, or `nil` and an integer from -4095 to -1. For a long operation, queue the work, return a job ID and process a few steps per `on_world_tick`. See the [Creative USB driver](../platforms/voxelcore/peka/modules/creative.lua).
 
-## Своё ядро
-
-[Пример ядра](https://github.com/PekaProject/Computer/blob/main/computer/examples/kernel/main.c) перечисляет устройства через порт 22 и читает имя протокола через порт 43. В `d2_device` тип `D2_DEV_USB` равен 14, `value` задаёт разъём, `caps` содержит версию или 0 для пустого разъёма. Имя протокола приходит в `d2_info.model`.
-
-Порт 44 получает адрес [d2_usb_request](https://github.com/PekaProject/Computer/blob/main/computer/sdk/include/d2_usb.h). Восемь слов u32 little-endian идут в порядке `size=32, version=1, handle, generation, op, buffer, input, output`. Буфер один. `input` задаёт число байтов запроса, `output` задаёт вместимость ответа. Оба размера до 4096 байт. Ответ заменяет запрос. Результат вызова равен длине ответа или отрицательному коду.
-
-`d2_usb_transfer` передаёт устройству операции 1-65535. Операция 0 с пустым запросом читает следующее событие. Устройство хранит до 16 непрочитанных событий. Если места в буфере не хватило, событие остаётся в очереди.
-
-`d2_usb_next` передаёт нулевые `handle, generation, op, input` и читает 16 байт `port, kind, handle, generation`. При извлечении `kind=0`, у Shared USB тип 13. Шина хранит последние 16 изменений. После перерыва перечитайте таблицу устройств. Дескриптор действует до отключения, передачи управления ядру или пробуждения ПК.
-
-| Код | Причина |
-| ---: | --- |
-| -4 | Подключение сменилось |
-| -5 | Сбой обработчика |
-| -11 | Нет события или до следующего тика занят лимит |
-| -19 | Нет устройства |
-| -22 | Ошибка в аргументах или границах буфера |
-| -38 | Неизвестная операция |
-| -90 | Не хватает места для ответа |
+Writing a kernel? See [M1 port 44](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md#usb).
 
 ## Creative USB
 
-Протокол `peka:creative` версии 1. Вставка флешки разрешает всем программам этого ПК обращаться к миру. Для работы нужны разрешённые читы и `creative=true` в конфигурации мода. Извлечение прекращает доступ и удаляет очередь. Поставленные блоки остаются в мире.
+Inserting a drive with protocol `peka:creative` version 1 allows every program on this PC to interact with the world. Enable cheats and set `creative=true` in the mod configuration. Removing the device revokes access and clears the queue. Blocks already placed stay in the world.
 
-Операция 1 принимает имя метода и аргументы через табуляцию, без перевода строки. До 1024 байт на запрос, до 128 на аргумент. Например, `block.get\t12\t65\t18`. В ответе поля также разделены табуляцией, логические значения записаны как 1 и 0. Список для вашей версии VoxelCore можно получить из программы.
+Operation 1 takes a method name and tab-separated arguments without a trailing newline, up to 1024 bytes per request and 128 per argument. One request might be `block.get\t12\t65\t18`. Replies also use tabs and encode booleans as 1 or 0. To list the methods available in your version of VoxelCore, run the following.
 
 ```lua
 local d = assert(usb.open("peka:creative"))
@@ -109,40 +84,40 @@ for i = 1, assert(d:query("api.count")) do
 end
 ```
 
-Координаты абсолютные, доступны только загруженные участки мира. `origin` возвращает x, y, z корпуса. В именах материалов указывайте пак, например `base:wood`. Имя воздуха возвращает `block.name(0)`.
+Coordinates are absolute. Only loaded areas are accessible. `origin` returns the computer's x, y and z. Include the pack name in block names, as in `base:wood`. Use `block.name(0)` for air.
 
-| Метод | Результат |
+| Method | Result |
 | --- | --- |
-| `block.get(x,y,z)` | Имя блока и состояние |
-| `block.set(x,y,z,name[,rotation])` | 1 при изменении, иначе 0 |
-| `block.fill(x,y,z,u,v,w,name[,rotation])` | Номер задания заполнения между двумя углами включительно |
-| `block.replace(x,y,z,u,v,w,from,to[,rotation])` | Номер задания замены только блоков `from` |
-| `job.status(id)` | `pending`, 0 или код ошибки, затем количество проверенных ячеек, всего ячеек и число изменений |
-| `job.cancel(id)` | 1 при отмене. Задание получает статус -125 |
-| `block.raycast(x,y,z,dx,dy,dz,distance)` | Координаты блока, нормаль и расстояние. Дальность до 128 |
-| `world.raycast(x,y,z,dx,dy,dz,distance)` | `block` или `entity`, номер, точка попадания и нормаль |
+| `block.get(x,y,z)` | Block name and state |
+| `block.set(x,y,z,name[,rotation])` | 1 if changed, otherwise 0 |
+| `block.fill(x,y,z,u,v,w,name[,rotation])` | Job ID for a fill between two corners, inclusive |
+| `block.replace(x,y,z,u,v,w,from,to[,rotation])` | Job ID for replacing blocks matching `from` |
+| `job.status(id)` | `pending`, 0 or an error code, then cells checked, total cells and changes |
+| `job.cancel(id)` | 1 on cancellation. The job status becomes -125 |
+| `block.raycast(x,y,z,dx,dy,dz,distance)` | Block coordinates, normal and distance, up to 128 blocks |
+| `world.raycast(x,y,z,dx,dy,dz,distance)` | `block` or `entity`, ID, hit point and normal |
 
-Поворот для `pipe` от 0 до 5, для `pane` от 0 до 3, для `stairs` от 0 до 7. Значение 4 ставит бревно вертикально. Нельзя менять блоки Peka, составные блоки и блоки с инвентарём. При ошибке задание останавливается на первой неподходящей ячейке. Уже сделанные изменения сохраняются.
+Rotation ranges from 0 to 5 for `pipe`, 0 to 3 for `pane` and 0 to 7 for `stairs`. Use 4 for a vertical log. You can't change Peka blocks, multi-block structures or blocks with inventories. A job stops at the first invalid cell. Earlier changes remain.
 
-В очереди одного подключения до 16 заданий и 65 536 ячеек, в одном задании до 32 768. Устройство помнит результат последних 16 заданий. Событие завершения содержит `job`, номер, код результата, число проверенных и число изменённых ячеек. Поля разделены табуляцией. Пока очередь занята, `block.set` возвращает -16. [Постройка дома на Lua](https://github.com/PekaProject/PekOS/blob/main/system/examples/dev/house.lua) показывает, как ждать результат.
+Each connection can queue 16 jobs and 65,536 cells, up to 32,768 per job. The device remembers the last 16 results. A completion event contains `job`, the ID, result code, cells checked and cells changed, separated by tabs. `block.set` returns -16 while the queue is busy. The [Lua house example](https://github.com/PekaProject/PekOS/blob/main/system/examples/dev/house.lua) waits for a job to finish.
 
-`entities.spawn(name,x,y,z[,arg])` возвращает номер сущности. Для `base:drop` можно передать имя предмета, для `base:falling_block` имя блока. Пример запроса в Lua - `d:query("entities.spawn","base:drop",x,y+2,z,"base:stone.item")`. Оставьте для ответа хотя бы 20 байт. Менять положение и скорость через `entities.set_pos(id,x,y,z)` и `entities.set_vel(id,x,y,z)` или удалять через `entities.despawn(id)` можно только для объектов текущего подключения. `entities.get_all_in_radius(x,y,z,r)` и `entities.get_all_in_box(x,y,z,w,h,d)` возвращают общее число и до 31 номера. Радиус до 32, стороны до 64.
+`entities.spawn(name,x,y,z[,arg])` returns an entity ID. For `base:drop` pass an item name and for `base:falling_block` a block name. Try `d:query("entities.spawn","base:drop",x,y+2,z,"base:stone.item")`. Allow at least 20 reply bytes. Only entities created during the current connection accept `entities.set_pos(id,x,y,z)`, `entities.set_vel(id,x,y,z)` and `entities.despawn(id)`. The calls `entities.get_all_in_radius(x,y,z,r)` and `entities.get_all_in_box(x,y,z,w,h,d)` return a count and up to 31 IDs. The maximum radius is 32 and each side can be up to 64 blocks.
 
-Время суток задаётся через `world.set_day_time(t)` в долях суток от 0 до 1. `world.set_day_time_speed(rate)` принимает значения от 0 до 1000. В игре доступны также чтение погоды, позиции игрока и предметов. `inventory.size()` возвращает размер и выбранный слот, `inventory.get(slot)` имя и количество. Слоты считаются с нуля.
+`world.set_day_time(t)` takes a fraction of a day from 0 to 1. `world.set_day_time_speed(rate)` accepts 0 to 1000. You can also read weather, player position and items. `inventory.size()` returns the size and selected slot. `inventory.get(slot)` returns an item name and count. Slots start at zero.
 
-В таблице ниже к имени метода добавляется префикс из первого столбца. Например, `d:query("block.get_size", "base:wood")` вернёт три числа.
+Add the prefix in the first column to the method name. For example, `d:query("block.get_size", "base:wood")` returns three numbers.
 
-| Префикс | Аргументы | Методы чтения |
+| Prefix | Arguments | Read operations |
 | --- | --- | --- |
-| `block.`, `item.` | Зависят от метода | `defs_count()`, `index(name)`, `name(id)`, `has_tag(name,tag)` |
-| `block.` | Имя блока | `material`, `caption`, `get_size`, `is_extended`, `get_model`, `model_name`, `get_rotation_profile`, `get_picking_item` |
+| `block.`, `item.` | Varies | `defs_count()`, `index(name)`, `name(id)`, `has_tag(name,tag)` |
+| `block.` | Block name | `material`, `caption`, `get_size`, `is_extended`, `get_model`, `model_name`, `get_rotation_profile`, `get_picking_item` |
 | `block.` | x, y, z | `get_states`, `get_variant`, `get_rotation`, `get_X`, `get_Y`, `get_Z`, `is_solid_at`, `is_replaceable_at`, `is_segment`, `seek_origin` |
-| `item.` | Имя предмета | `caption`, `stack_size`, `placing_block`, `uses`, `model_name`, `icon`, `emission` |
-| `entities.` | Без аргументов или имя типа | `defs_count()`, `def_index(name)` |
-| `entities.` | Номер типа | `def_name`, `def_solid`, `def_hitbox` |
-| `entities.` | Номер сущности | `exists`, `get_def`, `get_pos`, `get_vel` |
-| `world.` | Нет | `get_total_time`, `get_day_time`, `get_day_time_speed`, `is_day`, `is_night`, `get_generator`, `get_seed` |
-| `weather.` | Нет | `get_current`, `get_fall_intensity`, `is_transition` |
-| `player.` | Нет | `get_pos`, `get_dir`, `get_rot`, `get_vel`, `get_spawnpoint`, `get_entity`, `get_selected_block`, `get_selected_entity`, `get_interaction_distance`, `is_flight`, `is_noclip`, `is_infinite_items`, `is_instant_destruction` |
+| `item.` | Item name | `caption`, `stack_size`, `placing_block`, `uses`, `model_name`, `icon`, `emission` |
+| `entities.` | None or type name | `defs_count()`, `def_index(name)` |
+| `entities.` | Type ID | `def_name`, `def_solid`, `def_hitbox` |
+| `entities.` | Entity ID | `exists`, `get_def`, `get_pos`, `get_vel` |
+| `world.` | None | `get_total_time`, `get_day_time`, `get_day_time_speed`, `is_day`, `is_night`, `get_generator`, `get_seed` |
+| `weather.` | None | `get_current`, `get_fall_intensity`, `is_transition` |
+| `player.` | None | `get_pos`, `get_dir`, `get_rot`, `get_vel`, `get_spawnpoint`, `get_entity`, `get_selected_block`, `get_selected_entity`, `get_interaction_distance`, `is_flight`, `is_noclip`, `is_infinite_items`, `is_instant_destruction` |
 
-За тик на весь мир отведено 256 запросов, 64 ячейки записи и создание двух сущностей. Одновременно отслеживается до 64 созданных сущностей. При -11 дождитесь следующего тика. Код -2 означает отсутствие результата, -7 слишком большую область, -13 запрет, -19 незагруженный участок, -28 заполненную очередь или лимит сущностей.
+Each world allows 256 requests, 64 cell writes and two entity spawns per tick. The driver tracks up to 64 spawned entities at once. On -11, wait until the next tick. Other errors include -2 for no result, -7 for an oversized region, -13 for denied access, -19 for an unloaded area and -28 for a full queue or entity limit.

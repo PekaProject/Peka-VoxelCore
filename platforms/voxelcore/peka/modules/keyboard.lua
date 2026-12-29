@@ -1,4 +1,4 @@
--- Каждая клавиша занимает один бит. Имена в порядке D2_SCAN из d2.h
+-- One bit per key in D2_SCAN order from d2.h
 local banks={
     {
         "up","down","left","right","a","d","left-ctrl",
@@ -28,7 +28,7 @@ local banks={
     },
 }
 
--- Без окна VoxelCore не заполняет таблицу букв и функциональных клавиш
+-- Headless VoxelCore leaves the letter and function key table empty.
 local keycode=vc and not vc.is_headless() and input.keycode
 for _,keys in ipairs(banks) do
     for i,name in ipairs(keys) do

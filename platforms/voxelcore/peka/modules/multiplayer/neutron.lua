@@ -1,4 +1,4 @@
--- Только здесь известны Neutron API v2, PackEvent и структура Client.
+-- Keep Neutron API v2, PackEvent and the Client layout local to this adapter.
 local M = {}
 local channel = "multiplayer"
 local listeners = setmetatable({}, { __mode = "k" })
@@ -18,8 +18,8 @@ local function listen(api, server, endpoint)
             events.on("server:client_disconnected", function(peer)
                 if slot.target then slot.target:disconnect(peer) end
             end)
-            -- Отправляем кадр до сброса очереди TCP. Это событие бывает
-            -- несколько раз за тик, а без клиентов не приходит совсем.
+            -- Send before the TCP flush. This event may run several times per tick and never runs
+            -- without clients.
             events.on("server:client_packets_sending", function()
                 if slot.target and not slot.ran then
                     slot.ran = true

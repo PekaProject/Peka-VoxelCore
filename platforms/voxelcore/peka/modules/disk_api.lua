@@ -1,4 +1,4 @@
--- Пак регистрирует предмет. Образ читается только при обращении к приводу
+-- Register the item now and read the image on first drive access.
 local hardware=require("machine.hardware")
 local api={VERSION=1}
 local images={}

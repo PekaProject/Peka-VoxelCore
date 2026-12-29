@@ -182,8 +182,8 @@ local function switch(self, s)
     self.session = s
 end
 
--- В упорядоченном канале только первый снимок открывает окно.
--- Пока сообщение о закрытии идёт к серверу, он может прислать ещё один.
+-- Only the first snapshot opens a window. A later one may already be in flight when the client
+-- closes it.
 local function current(self, id, revision)
     return revision == 1 or self.session and self.session.id == id
 end

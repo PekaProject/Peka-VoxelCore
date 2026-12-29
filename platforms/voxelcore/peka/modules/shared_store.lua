@@ -1,4 +1,4 @@
--- Оригиналы живут за пределами общей папки, пока не проверена вся запись
+-- Keep originals outside the shared folder until the full write verifies.
 local Store = {}
 local block = 65536
 local limit = require("machine.shared").bytes
@@ -62,7 +62,7 @@ local function write(f, path, data, meta, charge, active)
     end
     local check = inspect(f, path, nil, charge)
     if same(check, meta) then return end
-    -- Движок может подтвердить короткую запись. Чужую правку за неё не принимаем
+    -- The engine may acknowledge a short write. Distinguish it from a concurrent edit.
     if active and check and check.size >= 0 and check.size < meta.size then
         local left, sum = check.size, 0
         for _, part in ipairs(data) do
@@ -123,7 +123,7 @@ local function finish(f)
     local marker = f.journal .. "pending"
     file.remove(marker)
     assert(not file.exists(marker))
-    -- После снятия метки даже при сбое очистки откатывать запись нельзя
+    -- Removing the marker commits the write even if cleanup later fails.
     f.active = nil
     pcall(clean, f)
 end
@@ -143,7 +143,7 @@ local function undo(f, ops, failed, charge)
                 if not cur then assert(file.mkdir(path)) end
             else
                 if cur and not ours then
-                    -- Во время отключения владелец мог отредактировать файл на хосте
+                    -- The owner may have edited the host file while disconnected.
                     local name = f.root .. "/restored-" .. i
                     local ext = op.path:match("(%.[%w]+)$") or ""
                     path = name .. ext
@@ -186,7 +186,7 @@ function Store.recover(f, valid)
     undo(f, ops, failed)
 end
 
--- При извлечении закрываем открытый файл. Повторное подключение продолжит откат
+-- Close the file on removal and resume rollback on the next connection.
 function Store.cancel(f)
     if f.stream then
         pcall(f.stream.close, f.stream)
@@ -290,7 +290,7 @@ function Store.publish(f, rows, parts, charge)
         end
     end
     if #ops == 0 and #remove == 0 then return 0 end
-    -- Сначала копируем под новые имена, затем убираем старые, начиная с потомков
+    -- Copy to the new names first, then remove the originals children first.
     table.sort(ops, function(a, b) return #a.path < #b.path end)
     table.sort(remove, function(a, b) return #a.path > #b.path end)
     for _, op in ipairs(remove) do ops[#ops + 1] = op end

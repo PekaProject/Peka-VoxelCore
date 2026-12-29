@@ -1,5 +1,5 @@
--- На выделенном сервере нет звукового устройства. Время платы задаёт
--- число воспроизведённых пар. Один микс получают все слушатели ПК.
+-- A dedicated server has no audio device. Derive the sample count from the board clock and share
+-- one mix among listeners.
 local Sound = require("machine.sound")
 local half = require("peka:multiplayer/wire").half
 local M = { rate = 22050 }
@@ -76,8 +76,8 @@ function M.device(fm, clock)
     function output.pause(id) if voices[id] then voices[id].paused = true end end
     function output.resume(id) if voices[id] then voices[id].paused = nil end end
 
-    -- Обычная гибернация выключает источники хоста. Для точного повтора
-    -- нужны также позиции ещё звучащих эффектов и остаток очереди PCM.
+    -- For exact replay, keep effect positions and pending PCM when hibernation stops the host
+    -- sources.
     function output.save(w, board)
         w:d(last)
         w:u(serial)
@@ -145,12 +145,12 @@ function M.device(fm, clock)
         if elapsed < .02 then return end
         local id, first = next(voices)
         if not id then last = now return end
-        -- Если гость уже смешал каналы, не удваиваем трафик повышением частоты.
+        -- Preserve the guest mix rate to avoid doubling traffic.
         local rate = first.raw and not next(voices, id) and math.min(M.rate, first.rate) or M.rate
         local count = math.floor(math.min(.1, elapsed) * rate)
         last = elapsed > .1 and now or last + count / rate
         local out
-        -- Порядок сложения не зависит от хеш-таблицы Lua.
+        -- Keep summation order independent of Lua table iteration.
         local ids = {}
         for key in pairs(voices) do ids[#ids + 1] = key end
         table.sort(ids)

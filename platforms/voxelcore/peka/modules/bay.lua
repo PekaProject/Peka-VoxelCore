@@ -1,4 +1,4 @@
--- В приводе хранится сам предмет носителя. Числовые ID действуют только в текущем мире.
+-- Keep the media item in the drive. Numeric IDs are valid only in the current world.
 local bay = { slot = require("machine.hardware").bay - 1 }
 local key = "peka:inserted"
 

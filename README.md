@@ -1,32 +1,22 @@
-# Peka для VoxelCore
+<h1 align="center">Peka for VoxelCore</h1>
 
-![Компьютер Peka в VoxelCore](docs/peka.jpg)
+<p align="center">English · <a href="README.ru.md">Русский</a></p>
 
-[Скачать мод](https://github.com/PekaProject/VoxelCore/releases/latest) · [Сборка ПК](docs/ASSEMBLY.md) · [Сеть](docs/NETWORK.md) · [USB](docs/USB.md)
+Assemble a computer, connect a few monitors and boot [PekOS](https://github.com/PekaProject/PekOS). Plug in a [Creative USB drive](docs/ASSEMBLY.md#creative-usb) and a Lua program can build a house in your world.
 
-Поставьте компьютер в мире, загрузитесь с дискеты и установите [PekOS](https://github.com/PekaProject/PekOS). На нём можно писать программы на Lua и C, обмениваться файлами и [строить с помощью Creative USB](docs/ASSEMBLY.md#creative-usb).
+[Download](https://github.com/PekaProject/VoxelCore/releases/latest) · [Assembly](docs/ASSEMBLY.md) · [Networking](docs/NETWORK.md) · [USB](docs/USB.md)
 
-## Первый запуск
+![A Peka computer running in VoxelCore](docs/peka.jpg)
 
-Нужна сборка VoxelCore с LuaJIT и Bytearray. Для установки с дискеты интернет не нужен.
+## First boot
 
-1. Распакуйте `Peka-1.0.2.zip` в `content`. Проверьте путь `content/peka/package.json` и подключите пак `peka` к миру.
-2. Поставьте рядом готовый D2 и монитор DM 140. Положите клавиатуру перед монитором.
-3. Пустой рукой нажмите ПКМ на кнопку питания под дисководом, затем на экран. Установочная дискета уже в приводе.
-4. Выберите диск и подтвердите установку. Когда она закончится, выньте дискету и перезагрузите компьютер.
+Use a build of VoxelCore with LuaJIT and Bytearray. The installer works offline.
 
-Shift + Esc возвращает управление игроку. Правый Ctrl (на Mac правый Option) освобождает мышь.
+1. Extract the mod into `content`. Check for `content/peka/package.json` and enable `peka` in your world.
+2. Place an assembled D2 next to a DM 140 monitor. Put the keyboard in front of the screen.
+3. With an empty hand, right-click the power button under the floppy drive, then the screen.
+4. Choose a drive and install PekOS. Eject the floppy and restart the computer.
 
-Если на диске уже установлена система со старым адресом обновлений, сохраните документы и сделайте копию мира. Замена мода сохраняет установленную на HDD версию. Для перехода на новый канал вставьте свежую дискету PekOS из этого выпуска, выполните `update A:` и перезагрузите ПК без дискеты.
+Press **Shift + Esc** to return to the game. **Right Ctrl** releases the mouse. On a Mac use **Right Option**.
 
-## Каталог
-
-Поставьте роутер, откройте его по ПКМ, включите интернет и примените настройки. В PekOS подключитесь к Wi-Fi через значок сети рядом с часами. В окне "Программы" откройте "Каталог", нажмите "Обновить" и разрешите доступ к `pekaproject.github.io`. Для программирования установите [Peka Dev](https://github.com/PekaProject/PekOS/blob/main/docs/DEVELOPMENT.md).
-
-## Сборка
-
-Нужны Git, Python 3.10+, [Task](https://taskfile.dev/) и инструменты [d2cc](https://github.com/PekaProject/D2). Выполните `task package`. Скрипт скачает зафиксированные в [peka.lock](peka.lock) версии зависимостей. Готовый ZIP появится в `dist`.
-
-Для запуска задайте путь к каталогу с VoxelCore и папкой `res` в переменной `VOXELCORE_ROOT`. Команда `task play` открывает отдельный профиль.
-
-[Проверки](docs/TESTS.md) · [Собственные дискеты](docs/DISK_API.md) · [Код](LICENSE) · [Ресурсы](ASSETS.md)
+[Updating an existing PC](docs/ASSEMBLY.md#updating-pekos) · [Building from source](docs/TESTS.md) · [License](LICENSE) · [Artwork and sound](docs/ASSETS.md)

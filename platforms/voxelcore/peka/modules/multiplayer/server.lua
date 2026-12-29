@@ -149,8 +149,7 @@ local function command(u, s, revision, op, index, slot, expected)
         if owner(s) and op == wire.command.stop then terminal.shutdown(box) end
         return
     end
-    -- Крышка и состав снимка могли измениться у другого игрока
-    -- до очередного опроса. Одного номера ревизии для проверки мало.
+    -- Another player can change the cover or parts between polls without a new revision.
     box = chassis.get(box.x, box.y, box.z)
     if not box or box.inv ~= s.box.inv then return leave(u, "Корпус недоступен") end
     if s.revision ~= revision or world.snapshot(box, u.pid) ~= s.data then
@@ -165,8 +164,8 @@ end
 
 local actions = { O = true, C = true, L = true, I = true }
 local function dispatch(u, now, code, id, ...)
-    -- У подтверждений нет повторной отправки. Лимит частоты ввода
-    -- не должен терять ACK, закрытие экрана или отметку о присутствии.
+    -- ACKs have no retries. Exempt them, close events and presence updates from the input rate
+    -- limit.
     if actions[code] then
         u.tokens = math.min(180, u.tokens + (now - u.received) * 180)
         u.received = now
@@ -176,8 +175,8 @@ local function dispatch(u, now, code, id, ...)
     if code == "H" then
         u.seen = now
         if now >= u.reply then
-            -- После паузы клиент мог сбросить декодер раньше, чем сервер
-            -- заметил пропажу. Устроим новое подключение в том же канале.
+            -- After a pause the client can lose its decoder before the server times out.
+            -- Reconnect on the same channel.
             if u.connection ~= id then
                 leave(u)
                 sound.listen(u, nil)
@@ -251,8 +250,8 @@ local function model(p)
     end
 end
 
--- Neutron синхронизирует блоки, но не поля Peka и не содержимое
--- закрытых инвентарей. Отправляем модели, без данных носителей.
+-- Neutron only synchronizes blocks. Send models for Peka fields and closed inventories without
+-- copying disk contents.
 local function appearances(u, x, y, z, cache)
     local known, left = {}, 64
     monitors.nearby(x, z, 18, function(p)
@@ -326,7 +325,7 @@ end
 
 local function state(u, now, s)
     local pc = terminal.machine(s.box)
-    -- Первые пакеты не должны потеряться при создании или пробуждении платы.
+    -- Preserve initial packets while the board starts or wakes.
     local control = pc ~= nil and owner(s)
     if s.inputAt and now - s.inputAt > 1 then
         if control then release(s.box) end
@@ -357,8 +356,8 @@ end
 local function update(u, now, cache)
     local added = (now - u.refill) * rate
     u.budget = math.min(burst, u.budget + added)
-    -- При малой полосе не даём PCM занять весь канал. При обычной
-    -- скорости звук не обязан каждый тик оставлять целый фрагмент видео.
+    -- Reserve video bandwidth on slow links. Faster links can carry audio without reserving a
+    -- full video fragment every tick.
     u.audioBudget = math.min(10000, (u.audioBudget or 10000) + added / 2)
     u.refill = now
     if now >= u.scan then interest(u, now, cache) end
@@ -381,8 +380,7 @@ function Server:step()
     local now = clock()
     if now < self.update then return end
     self.update = now + 1 / 120
-    -- Частота выделенного сервера задаётся при запуске. Выбросы времени
-    -- (например, автосохранение) не должны порождать длинные кванты.
+    -- Use the configured tick rate. A slow autosave must not create an oversized time slice.
     local period = math.min(.05, now - (self.last or now - 1 / 60))
     self.period = self.period and self.period * .9 + period * .1 or period
     self.last = now
@@ -396,8 +394,8 @@ function Server:step()
             users[#users + 1] = u
         end
     end
-    -- Сначала открытые экраны, затем фон. Начало обхода циклически
-    -- смещается, чтобы дорогой кадр не вытеснял остальных игроков.
+    -- Serve active screens first and rotate the starting point so an expensive frame cannot
+    -- starve the next player.
     if #users == 0 then return end
     self.turn = (self.turn or 0) % #users + 1
     cache.deadline = clock() + .003

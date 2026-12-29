@@ -1,7 +1,7 @@
 local sound = require("machine.sound")
 local slots = {}
 
--- Освобождённые компьютеры не должны оставлять новые имена в ресурсах движка
+-- Reuse resource names when computers are released.
 return function(tracks, fm)
     if not audio or not audio.PCMStream then return nil end
     local index = 1
@@ -23,7 +23,7 @@ return function(tracks, fm)
         audio.set_pitch(id, pitch)
     end
     local function pan(id, value)
-        -- Относительный источник движется по полуокружности без изменения дистанции
+        -- Pan along a semicircle to keep the source at a constant distance.
         local x = (value - 128) / (value < 128 and 128 or 127)
         audio.set_position(id, x, 0, -math.sqrt(1 - x * x))
     end

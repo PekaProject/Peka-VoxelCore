@@ -1,4 +1,4 @@
--- Одна схема соединений для дисплеев, внешнего ввода и звука
+-- Displays, external input and audio share one connection graph.
 local Panels=require("voxelcore.peka.modules.panels")
 local contacts=require("peka:contacts")
 local mechanics=require("peka:mechanics")
@@ -10,7 +10,7 @@ local sectors
 local chassis=require("peka:chassis")
 local hinge=require("peka:hinge")
 local multiplayer=require("peka:multiplayer")
--- Одни границы для рисунка, попадания луча, камеры и курсора
+-- Use the same bounds for rendering, ray hits, camera and cursor.
 local dm={w=51/64,h=32/64,y=5.5/64,z=27.15/64,led="peka_dm_",mode=1}
 local lm={w=61/64,h=38.125/64,y=5.75/64,z=15.1/64,led="peka_lm_",mode=4}
 local wall={w=.95,h=.93,y=0,z=.508,mode=1}
@@ -21,7 +21,7 @@ function M.mark(x,y,z)
     if not dirty[k] then dirty[k]={key=k,x=x,y=y,z=z} end
 end
 
--- on_placed может прийти до изменения блока. Читаем итоговое состояние на следующем тике
+-- on_placed can precede the block change. Read the final state on the next tick.
 local function read(p)
     local x,y,z=p.x,p.y,p.z
     local id=block.get(x,y,z)
@@ -64,15 +64,15 @@ local function spawn(g)
     panel.skeleton:set_interpolated(false)
     panel.transform:set_size({g.w,g.h,1})
     local u,v,n=g.u,g.v,g.normal
-    -- Отсечение всех экранов использует хитбокс в мировых осях.
-    -- Индикатор настенной панели выступает на 0,531 блока от центра
+    -- Cull displays against a world-space box. The panel indicator reaches 0.531 blocks from the
+    -- center.
     local size={}
     for i=1,3 do
         size[i]=math.abs(u[i])*g.w+math.abs(v[i])*g.h+math.abs(n[i])*1.07
     end
     panel.rigidbody:set_size(size)
     panel.transform:set_rot({u[1],u[2],u[3],0,v[1],v[2],v[3],0,n[1],n[2],n[3],0,0,0,0,1})
-    -- Рамка видеостены занимает всю ячейку. У моноблока она часть корпуса.
+    -- A video wall fills its cell. An all-in-one has the frame built into its case.
     if not g.desktop then panel.skeleton:set_model(0,"peka_trim") end
     panel.skeleton:set_visible(panel.skeleton:index("picture"),false)
     return panel
@@ -111,7 +111,7 @@ local function bind(g,s)
     g.texture=s and s.name
 end
 
--- Стекло может выгрузиться отдельно от блока. Кадр при этом остаётся в Canvas
+-- The glass can unload separately from the block while Canvas keeps its frame.
 function M.restore(pc)
     if not pc.hasMonitors then return end
     for index=0,1 do
@@ -148,7 +148,7 @@ local function allocate(pc,index,w,h)
     return s
 end
 
--- Одну текстуру разделяют весь выход и открытый монитор игрока
+-- The output and the player's open monitor share one texture.
 local function refresh(pc,index,rebind)
     local list=pc.monitors[index]
     local s=pc.displays[index]
@@ -174,8 +174,8 @@ local function refresh(pc,index,rebind)
     end
 end
 
--- Вдалеке ПК продолжает вычисления. При возвращении публикуем последний кадр,
--- даже если программа спит и больше не вызовет вывод
+-- A distant machine keeps running. Restore its last frame on return even if the program went to
+-- sleep and never draws again.
 local function near(pc,x,y,z)
     for i=0,1 do
         for _,g in ipairs(pc.monitors[i]) do
@@ -267,7 +267,7 @@ function M.sync(x,y,z)
     for _,g in ipairs(groups) do
         g.glass=g.cells[1].glass
         if g.glass.tilt then
-            -- Нормаль грани блока остаётся горизонтальной при наклоне матрицы.
+            -- Tilting the display leaves the block face normal horizontal.
             local c,s=math.cos(g.glass.tilt),math.sin(g.glass.tilt)
             local up=g.v
             g.face,g.normal,g.v=g.normal,{},{}
@@ -323,8 +323,8 @@ function M.at(x,y,z)
     return byCell[key(x,y,z)]
 end
 
--- Общий индекс для всех игроков. Перестраиваем только при смене схемы,
--- в выборку не включаем провода и клавиатуры без собственных полей.
+-- Share the index across players and rebuild it on layout changes. Skip wires and keyboards
+-- without their own fields.
 function M.nearby(x,z,radius,visit)
     if not sectors then
         sectors={}
@@ -347,14 +347,14 @@ function M.nearby(x,z,radius,visit)
     end
 end
 
--- Общая точка на стекле для прицела игрока и курсора гостевой ОС.
+-- Map the crosshair and the guest cursor to one point on the glass.
 function M.glassPoint(hit,ray)
     if not hit then return end
     local p=hit.iendpoint
     local g=M.at(p[1],p[2],p[3])
     if not g or not g.glass then return end
-    -- Граница выбора корпуса выступает перед стеклом. Продлеваем луч
-    -- до плоскости изображения, иначе у боковых краёв появится параллакс
+    -- The case hitbox extends beyond the glass. Project the ray to the image plane to prevent
+    -- parallax near the edges.
     local face=g.face or g.normal
     local depth,slope=0,0
     for i=1,3 do
@@ -373,7 +373,7 @@ function M.glassPoint(hit,ray)
     if math.abs(dx)<=g.w*g.glass.w/2 and math.abs(dy)<=g.h*g.glass.h/2 then return g,dx,dy end
 end
 
--- Луч нужен при нажатии и по запросу движений. Учитываем угол камеры, рамку и поля изображения
+-- Cast on clicks and motion requests, accounting for camera angle, bezel and letterboxing.
 function M.pixel(pc)
     local camera=cameras.get(player.get_camera(hud.get_player()))
     if not camera or not camera:is_perspective() then return end
@@ -403,7 +403,7 @@ end
 
 function M.switch(g)
     if g.builtin then return false end
-    -- Старая привязка к выходу 2 может остаться после замены карты
+    -- A card swap can leave a stale binding to output 2.
     if g.output==0 and g.source and not dual(g.source) then return false end
     for _,cell in ipairs(g.cells) do
         block.set_field(cell.x,cell.y,cell.z,"output",1-g.output)
@@ -413,8 +413,8 @@ function M.switch(g)
     return true
 end
 
--- Детерминированный выбор при нескольких зеркалах. Настольный экран ближе
--- к клавиатуре по назначению, на втором выходе тоже можно работать
+-- Pick a mirror consistently. Prefer a desktop monitor for keyboard input and allow either
+-- output.
 function M.primary(box)
     M.sync(box.x,box.y,box.z)
     local best
@@ -429,7 +429,7 @@ function M.primary(box)
     return best
 end
 
--- Клавиатура должна стоять вплотную к лицевой стороне конкретного экрана
+-- The keyboard must touch the front of this display.
 function M.target(x,y,z)
     M.sync(x,y,z)
     local g=byCell[key(x,y,z)]
@@ -442,7 +442,7 @@ function M.target(x,y,z)
     return g,point
 end
 
--- После ручной настройки вида курсор нужен на выбранном игроком зеркале
+-- After manual camera adjustment, draw the cursor on the mirror the player chose.
 function M.focus(pc,camera)
     local hit=block.raycast(camera:get_pos(),camera:get_front(),64)
     local p=hit and hit.iendpoint
@@ -454,7 +454,7 @@ function M.focus(pc,camera)
     end
 end
 
--- Обратное преобразование для указателя на стекле. Позиция задаётся в пикселях гостя
+-- Map guest pixels back onto the glass.
 function M.project(pc,index,x,y)
     local s=pc.displays and pc.displays[index]
     local list=pc.monitors and pc.monitors[index]

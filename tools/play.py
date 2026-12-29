@@ -55,10 +55,10 @@ def main():
     if not exe.is_file() or not (game / "res").is_dir():
         raise SystemExit(f"Не найден VoxelCore в {game}")
 
-    # Собираем актуальную версию мода.
+    # Build the current mod.
     mod = build()
 
-    # Обновляем контент-пак постоянного профиля.
+    # Refresh the persistent profile's content pack.
     content = USER / "content"
     content.mkdir(parents=True, exist_ok=True)
 
@@ -69,7 +69,7 @@ def main():
 
     shutil.copytree(mod, target)
 
-    # Сценарий автоматического открытия мира.
+    # Generate the world launch script.
     prepare_world(PROFILE, "play")
     startup = PROFILE / "startup.lua"
     startup.write_text(STARTUP.replace("@world", WORLD), encoding="utf-8")

@@ -1,5 +1,5 @@
--- Граница между сетевыми намерениями и правилами мира. Координаты
--- относятся к устройству под прицелом, всю трассу D-Link строит сервер.
+-- Clients identify the targeted device. The server traces the full D-Link route and applies world
+-- rules.
 local chassis = require("peka:chassis")
 local terminal = require("peka:terminal")
 local monitors = require("peka:monitors")
@@ -150,7 +150,7 @@ function M.command(pid, box, op, index, slot, expected)
     if op == command.cover then return chassis.cover(box, not box.open) end
     if op == command.background then return terminal.setBackground(box, (chassis.background(box) + 1) % 3) end
     if op ~= command.exchange or not chassis.hardware.slots[index] then return end
-    -- Удалённый клиент не выбирает инвентарь и не создаёт предметы.
+    -- Only the server selects inventories and creates items.
     local choice
     if slot ~= 65535 then
         choice = chassis.choice(player.get_inventory(pid), slot)

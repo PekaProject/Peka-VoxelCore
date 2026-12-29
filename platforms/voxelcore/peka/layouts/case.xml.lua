@@ -27,8 +27,8 @@ local function highlight()
     end
 end
 
--- В сетевой игре предмет остаётся в рюкзаке до подтверждения сервера.
--- Рисуем те же ряды в overlay без локального обменного инвентаря.
+-- In multiplayer, items stay in the backpack until the server confirms the move. Draw the same
+-- rows without a local transfer inventory.
 local function backpack()
     if not grid then
         grid={}
@@ -59,8 +59,8 @@ local function backpack()
     end
 end
 
--- Нижняя сетка и предмет в руке принадлежат VoxelCore. В верхние ячейки
--- переносим только после проверки, включая Shift и обмен двух накопителей
+-- VoxelCore owns the bottom grid and the held item. Validate every move into the upper slots,
+-- including Shift-clicks and drive swaps.
 local function build()
     if built then return end
     for i,name in ipairs(labels) do
@@ -250,7 +250,7 @@ function power_on()
         hud.show_overlay("peka:display",false,pos)
         return
     end
-    -- Клик по кнопке не должен попасть в блок под прицелом
+    -- Keep button clicks from reaching the targeted block.
     local _,message=terminal.start(box)
     refresh(message)
 end

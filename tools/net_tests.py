@@ -1,4 +1,4 @@
-"""Проверка настоящего сетевого API VoxelCore на локальных службах."""
+"""Exercise the VoxelCore network API against local services."""
 import argparse
 from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

@@ -27,7 +27,8 @@ local function refresh()
         document.peer.text=n and (n.name.."    "..n.ip.."    "..(n.wifi and "Wi-Fi" or "Ethernet").."     "..index.." / "..#v.peers)
             or "Нет подключённых компьютеров"
         document.peer.enabled=#v.peers>1
-        -- VoxelCore возвращает placeholder через .text пустого поля. Подсказка только в notice
+        -- VoxelCore returns the placeholder as .text for an empty field. Show hints in the notice
+        -- only.
         document.internet.text=internet and "Включён" or "Выключен"
         document.internet.enabled=v.online or internet
         document.notice.text=v.error or result or (v.multiple and "В одной линии должен быть один роутер"

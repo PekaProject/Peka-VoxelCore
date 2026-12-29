@@ -1,4 +1,4 @@
--- Единственная точка выхода из игровой сети. Активные соединения живут до закрытия сокета
+-- All external traffic passes here. Connections live until their socket closes.
 local Gateway=require("machine.gateway")
 local Internet={}
 Internet.__index=Internet
@@ -22,7 +22,7 @@ function Internet:track(s,permission)
     s.remote,s.gateway,s.permission=self,s.nic.gateway,permission
 end
 
--- Ограничения на ПК, не на дескриптор. Открытие нового сокета не даёт новый бюджет
+-- Track quotas per computer. Opening a socket must not reset the budget.
 local function credit(nic,now,bytes,check)
     local elapsed=math.max(0,now-(nic.sentAt or now))
     nic.sentAt=now
@@ -60,7 +60,7 @@ function Internet:drop(s)
     self.active[s]=nil
     self.count=self.count-1
     s.nic.external=s.nic.external-1
-    -- Событие движка может прийти уже в другом мире. Не удерживаем через него память ПК
+    -- An engine callback may arrive in another world. Keep guest memory out of its closure.
     if s.ticket then s.ticket.s=nil end
     close(s.socket)
     s.ticket,s.socket,s.request,s.body,s.headers,s.destinations=nil,nil,nil,nil,nil,nil
@@ -80,7 +80,7 @@ local function response(ticket,r)
     local headers=table.concat(r.headers or {},"\n")
     if #headers>32768 then s:fail(-90) return end
     local body=bytes(r.body or "")
-    -- При обрыве после заголовков движок ещё может вернуть 200 и неполное тело
+    -- A disconnect after headers can still return status 200 with a partial body.
     if not ticket.head and code~=204 and code~=304 then
         local expected
         for _,line in ipairs(r.headers or {}) do
@@ -254,7 +254,7 @@ function Internet:sendto(s,host,port,data)
         if s.host~=host or s.port~=port then return -13 end
         return self:write(s,data)
     end
-    -- Входящее разрешение даёт право ответить только недавнему отправителю
+    -- Inbound permission only allows a reply to a recent sender.
     local now=self.clock()
     if (s.destinations[host..":"..port] or -1)<now then return -13 end
     if #data>UDP_MAX or #data==0 then return -90 end

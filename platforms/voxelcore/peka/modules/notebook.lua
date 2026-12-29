@@ -1,4 +1,4 @@
--- Содержимое переносится вместе с предметом, а диски и снимок остаются в мире.
+-- Installed parts travel with the item. Disk data and the snapshot stay in the world.
 local chassis = require("peka:chassis")
 local terminal = require("peka:terminal")
 local monitors = require("peka:monitors")
@@ -13,8 +13,8 @@ function notebook.packed(box)
     return { [key] = handheld.contents(box) }
 end
 
--- ПКМ по столу. Движок списывает обычный предмет до on_placed, когда его
--- метаданные уже недоступны. Ноутбук списываем после установки, даже в Creative.
+-- VoxelCore consumes ordinary items before on_placed, losing their metadata. Consume the laptop
+-- after placement even in Creative.
 function notebook.place(x, y, z, pid, normal)
     if normal[2] ~= 1 or handheld.held() then return end
     y = y + 1
@@ -83,8 +83,8 @@ function notebook.toggle(box)
         local ok, reason = terminal.fold(box)
         if not ok then return nil, reason end
     end
-    -- В VoxelCore у блока неизменяемые границы выбора. Меняем только форму,
-    -- сохраняя тот же инвентарь, поворот и номер ноутбука.
+    -- VoxelCore block hitboxes are immutable. Swap the shape while preserving inventory, rotation
+    -- and laptop ID.
     local x, y, z = box.x, box.y, box.z
     local id = block.index(box.folded and "peka:n12_open" or "peka:n12")
     block.set(x, y, z, id, block.get_states(x, y, z), true)

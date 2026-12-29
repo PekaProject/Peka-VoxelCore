@@ -1,4 +1,4 @@
--- Ось Z направлена из гнезда наружу. Размеры в долях 1/64 блока.
+-- Positive Z points out of the socket. Units are 1/64 of a block.
 local usb = { count = 2 }
 local api = require("peka:usb_api")
 local travelMax = 9
@@ -15,7 +15,7 @@ local function connected(box, port)
     return inventory.get(box.inv, usb.slot(port))
 end
 
--- Прямой и косой взгляд на выступающую часть флешки
+-- Account for both straight and angled hits on the exposed drive.
 local function clip(lo, hi, x, dx, r)
     if math.abs(dx) < 1e-6 then
         if math.abs(x) > r then return 1, 0 end
@@ -43,7 +43,7 @@ function usb.target(box, x, y, ray, u, n, insert, plane)
         local py = y + z * dy
         local nearest = px < (ports[1] + ports[2]) / 2 and 1 or 2
         if math.abs(py - height) <= 4 and math.abs(px - ports[nearest]) <= 4.5 then return nearest end
-        -- По лицевой панели без прицеливания занимаем первый свободный порт
+        -- A click on the front panel without a specific target takes the first free port.
         return usb.free(box)
     end
     local best, depth
@@ -63,7 +63,7 @@ local function release(key)
     tips[key] = nil
 end
 
--- При взгляде сверху луч через боковую флешку проходит мимо блока ноутбука.
+-- From above, a ray through a side port can miss the laptop block.
 local function tip(box, port, visible)
     local key = box.key .. "/" .. port
     if not visible or box.folded then return release(key) end
@@ -91,7 +91,7 @@ local function draw(box, rig, port, visible, lit, travel)
     if not visible then return end
     local ports = box.layout.usb
     local y, z = ports.y, ports.z
-    -- Штекер выравнивается до входа в гнездо
+    -- Align the plug before it enters the port.
     local lift = math.max(0, travel - 4)
     local x = (ports[port] - 32) / 64
     local h, d = (y - 32 - lift * lift * .08) / 64, (z - 32 + travel) / 64
@@ -111,7 +111,7 @@ function usb.show(box, rig, on)
     for port = 1, usb.count do
         local id = connected(box, port)
         local m = list and list[port]
-        -- Крышка, питание и дисковод могут измениться посреди движения флешки.
+        -- The cover, power and drive can all change mid-animation.
         if m and m.rig == rig and m.target == id then
             m.box, m.on = box, on
         else

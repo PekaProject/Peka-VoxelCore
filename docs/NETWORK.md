@@ -1,28 +1,28 @@
-# Сеть
+# Networking
 
-Для двух компьютеров хватит одного блока Ethernet между корпусами. Если они в разных концах мира, поставьте роутер. На каждом ПК нажмите на значок сети рядом с часами и подключитесь к одной и той же сети Wi-Fi.
+English · [Русский](ru/NETWORK.md)
 
-В Minecraft параметр [officialCatalog](https://github.com/PekaProject/Minecraft/blob/main/docs/MINECRAFT.md#игра-с-друзьями) открывает доступ к каталогу приложений и обновлениям PekOS на одном сайте. Остальные внешние адреса закрыты. Для проверки доступа к сторонним сайтам используйте маску `D2_NET_RESTRICTED` в [флагах сетевой платы](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md), для обновлений PekOS проверяйте `D2_NET_NO_UPDATES`.
+For two computers, put one Ethernet block between the cases. For computers far apart, place a router. Click the network icon beside the clock on both PCs and join the same Wi-Fi network.
 
-## Передача файла
+## Sending a file
 
-Введите `net` на первом компьютере. В примере его зовут `pc-1`. Подставьте имя своего ПК.
+Run `net` on the first computer. We'll call it `pc-1`. Substitute your own computer's name.
 
-На первом компьютере наберите `net recv letter.txt`. Он будет ждать файл. Нажмите Shift + Esc и откройте второй компьютер.
+Type `net recv letter.txt` on the first computer to wait for a file. Press Shift + Esc and open the second computer.
 
 ```bat
 net peers
-echo Привет > note.txt
+echo Hello > note.txt
 net send pc-1 note.txt
 ```
 
-Вернитесь к первому ПК и выполните `type letter.txt`. Имя для копии выбирает получатель. Если такой файл уже есть, команда откажется его перезаписывать.
+Return to the first PC and run `type letter.txt`. The receiver chooses the name. The command refuses to overwrite an existing file.
 
-Для этого примера подойдёт и `task net`. Команда открывает временный мир с двумя подключёнными ПК.
+To try this from source, `task net` opens a temporary world with two connected computers.
 
-## Wi-Fi и Ethernet
+## Wi-Fi and Ethernet
 
-ПКМ по роутеру открывает настройки. Чтобы убрать пароль, нажмите "Без пароля", затем "Применить". Если просто оставить поле пустым, прежний пароль сохранится. Не используйте свой настоящий пароль. Пароль сети хранится в мире, а введённая команда останется в истории терминала.
+Right-click the router to open its settings. To clear a password, choose **No password**, then **Apply**. Leaving the field blank keeps the previous password. Use a password just for this world. The world stores the network password, and the terminal keeps commands in its history.
 
 ```bat
 net wifi
@@ -32,92 +32,69 @@ net leave
 net forget "Peka Lab"
 ```
 
-Для закрытой сети укажите пароль после имени. При следующем `net join` достаточно имени. PekOS хранит до восьми сетей в `C:/sys/wifi.dat` на загрузочном HDD. В файле лежат имена и выданные адаптером идентификаторы подключения. При запуске PekOS пробует сети в порядке последнего выбора. Другой диск в этом ПК не получит список.
+For a protected network, put the password after the name. The next `net join` needs only the name. PekOS stores up to eight networks in `C:/sys/wifi.dat` on the boot drive. The file holds names and connection IDs issued by the adapter. At boot PekOS tries networks in order of last selection. Another disk in the same machine won't get the list.
 
-`net saved` показывает профили. `net leave` отключает автоподключение до следующего `net join`. `net forget` удаляет профиль. После замены роутера, смены имени или пароля сеть нужно выбрать заново. Wi-Fi действует на весь мир, даже если чанк роутера выгружен. Сами ПК должны работать в загруженных чанках.
+`net saved` lists profiles. `net leave` disables automatic connection until the next `net join`. `net forget` removes a profile. Rejoin after replacing a router or changing its name or password. Wi-Fi covers the whole world even when the router's chunk is unloaded. The computers themselves must run in loaded chunks.
 
-Свой драйвер может работать с [портом 37](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md#сетевой-адаптер) напрямую. Разрешение на выход в интернет даёт игрок в VoxelCore. Выбор ОС и смена диска на это разрешение не влияют.
+A custom driver can access [port 37](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md#network-adapter) directly. The player grants internet access in VoxelCore. Changing disks or operating systems has no effect on that permission.
 
-У Ethernet приоритет перед Wi-Fi. Синий кабель передаёт данные, а графитовый D-Link подключает монитор и периферию. Для трёх и более ПК на одной линии поставьте роутер. Он соединяет и проводных, и беспроводных клиентов.
+Ethernet takes priority over Wi-Fi. Blue cable carries network traffic. Graphite D-Link connects a monitor and peripherals. For three or more computers on one line, add a router. It joins wired and wireless clients.
 
-Если связи нет, проверьте `net peers` и `ping pc-2`. Имя компьютера зависит от корпуса и при его замене может измениться. Проверьте, что загружена вся линия и к корпусу не подходят две независимые сети. Два роутера на одном проводе оставят локальную связь, но отключат выход в интернет.
+If the connection fails, try `net peers` and `ping pc-2`. Computer names can change with the case. Check that the entire line is loaded and that the case doesn't touch two independent networks. Two routers on one cable keep local connectivity but disable internet access.
 
-### Другие команды
+### Other commands
 
-| Задача | Сначала на первом ПК | Затем на втором ПК |
+| Task | First computer | Second computer |
 | --- | --- | --- |
-| Принять копию файла | `net recv copy.txt` | `net send pc-1 notes.txt` |
-| Предложить файл для скачивания | `net serve bin/hello.d2` | `net fetch pc-1 demo.d2` |
-| Разрешить второму ПК посмотреть состояние первого | `net term /s pc-2` | `net term pc-1` |
-| Запустить Quake по LAN из `C:/apps/quake` | `quake -listen 2 +map e1m1` | `quake +connect pc-1` |
+| Receive a copy | `net recv copy.txt` | `net send pc-1 notes.txt` |
+| Offer a file | `net serve bin/hello.d2` | `net fetch pc-1 demo.d2` |
+| Let the second computer inspect the first | `net term /s pc-2` | `net term pc-1` |
+| Play Quake on the LAN from `C:/apps/quake` | `quake -listen 2 +map e1m1` | `quake +connect pc-1` |
 
-В диагностической консоли `net term` доступны `ver`, `net`, `mem`, `df` и `ps`. Запустить программу на другом ПК через него нельзя. Для выхода наберите `exit`. Владелец может закрыть сеанс по Ctrl + C.
+The `net term` diagnostic console supports `ver`, `net`, `mem`, `df` and `ps`. It can't start programs remotely. Type `exit` to leave. The owner can close the session with Ctrl + C.
 
-## Выход через VoxelCore
+## Internet access through VoxelCore
 
-По умолчанию интернет выключен. Нажмите ПКМ по роутеру, включите "Интернет" и примените настройки. Например, прогноз погоды можно запросить из терминала.
+Internet access starts off. Right-click a router, enable Internet and apply the settings. For example, try a weather forecast in the terminal.
 
 ```text
-net get https://wttr.in/London?lang=ru
+net get https://wttr.in/London?lang=en
 ```
 
-На экране появится запрос разрешения. Проверьте имя ПК, протокол, адрес и порт. Esc отклоняет запрос. Если вы отошли от компьютера, откройте роутер с жёлтым индикатором.
+The game asks for permission. Check the computer name, protocol, address and port. Press Esc to decline. If you've stepped away, open the router with a yellow indicator.
 
-Без имени файла `net get` запрашивает текст для терминала. Чтобы сохранить этот же текст, добавьте `> weather.txt`. Для двоичного файла укажите имя сразу после адреса, без `>`.
+Without a file name, `net get` requests text for the terminal. Add `> weather.txt` to save the text. For a binary file, put the name directly after the URL without `>`.
 
-## Разрешения
+## Permissions
 
-Разрешение действует для всех программ этого ПК на данном роутере до выхода из мира. Для HTTP оно распространяется на все пути и методы одного узла с тем же протоколом и портом. Разрешение на имя не закрепляет IP-адрес. Перенаправления автоматически не выполняются.
+Permission covers all programs on this computer using this router until you leave the world. For HTTP it covers all paths and methods on that host with the same scheme and port. Allowing a host name doesn't pin an IP address. Redirects aren't followed automatically.
 
-**Входящие TCP и UDP открывают настоящий порт на всех интерфейсах компьютера игрока.** На это нужно отдельное разрешение. Адрес `127.0.0.1` за роутером указывает на компьютер игрока. Для обмена между виртуальными ПК используйте LAN.
+**Incoming TCP and UDP open a real port on every interface of the player's computer.** This requires separate permission. Behind the router, `127.0.0.1` means the player's computer. Use the LAN to communicate between virtual computers.
 
-В настройках роутера откройте "Разрешения", выберите запись и нажмите "Отозвать". Мод закроет сокеты. Уже отправленный HTTP-запрос отменить нельзя, его ответ будет отброшен. После выхода из мира соединения придётся открыть заново.
+Open Permissions in the router settings, select an entry and choose **Revoke**. The mod closes the sockets. It discards replies from HTTP requests already sent. Reopen connections after leaving and rejoining the world.
 
-Чтобы запретить выход наружу во всём мире, до запуска задайте `internet=false` в [config.lua](../platforms/voxelcore/peka/modules/config.lua). Локальная сеть продолжит работать.
+To disable external access for the entire world, set `internet=false` in [config.lua](../platforms/voxelcore/peka/modules/config.lua) before startup. The LAN keeps working.
 
-## Программы на C и Lua
+## C and Lua programs
 
-В C подключите [d2_net.h](https://github.com/PekaProject/PekOS/blob/main/system/sdk/include/d2_net.h), в Lua используйте `local net = require("net")`. В [Peka Dev](https://github.com/PekaProject/PekOS/blob/main/docs/DEVELOPMENT.md#передать-данные-между-c-и-lua) есть пример обмена между программами на двух языках, а также [выбор Wi-Fi](https://github.com/PekaProject/PekOS/blob/main/system/examples/dev/wifi.lua), [HTTP](https://github.com/PekaProject/PekOS/blob/main/system/examples/dev/web.lua) и [эхо-сервер](https://github.com/PekaProject/PekOS/blob/main/system/examples/dev/echo.lua).
+The [PekOS SDK](https://github.com/PekaProject/PekOS/blob/main/docs/SDK.md#networking) lists network functions, requests and events. Try [exchanging a packet between C and Lua](https://github.com/PekaProject/PekOS/blob/main/docs/DEVELOPMENT.md#exchanging-data-between-c-and-lua). Check the [adapter flags](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md#network-adapter) with `D2_NET_RESTRICTED` for third-party access and `D2_NET_NO_UPDATES` for PekOS updates.
 
-| Назначение | C | Lua |
-| --- | --- | --- |
-| Адаптер и соседи | `d2_net_config`, `d2_net_peer`, `d2_net_lookup` | `config()`, `peers()`, `lookup(name)` |
-| Wi-Fi | `d2_wifi_scan`, `d2_wifi_join`, `d2_wifi_leave`, `d2_wifi_saved`, `d2_wifi_forget` | `wifi()`, `join(ssid [, password])`, `leave()`, `saved()`, `forget(ssid)` |
-| Поток LAN | `d2_net_listen`, `d2_net_connect`, `d2_net_accept` | `listen(port)`, `connect(host, port)`, `accept(fd)` |
-| Дейтаграммы LAN | `d2_net_udp`, `d2_net_sendto`, `d2_net_recvfrom` | `udp([port])`, `sendto(fd, host, port, bytes)`, `recvfrom(fd)` |
-| Чтение и запись | `d2_net_read`, `d2_net_write` | `read(fd [, limit])`, `write(fd, bytes)` |
-| События и закрытие | `d2_net_wait`, `d2_net_address`, `d2_net_close` | `wait(fd, events [, ms])`, `address(fd)`, `close(fd)` |
-| Внешний клиент | `d2_tcp_connect`, `d2_udp_connect` | `tcp_connect(host, port)`, `udp_connect(host, port)` |
-| Внешний сервер | `d2_tcp_open`, `d2_udp_open` | `tcp_open(port)`, `udp_open(port)` |
-| HTTP(S) | `d2_http_open`, `d2_http_status`, `d2_http_headers` | `http(method, url [, body, headers, ms])`, `status(fd)`, `headers(fd)` |
+If the world's Wi-Fi catalog is unreadable, Peka keeps it for recovery and leaves Ethernet available. Rejoin after replacing the router or creating another network with the same name.
 
-При выборе сети из окна сохраните номер списка через `d2_wifi_revision()`, затем вызовите `d2_wifi_scan`. Передайте этот номер в `d2_wifi_join_at(ssid, password, revision)` или `d2_wifi_leave_at(revision)`. Код -116 означает, что во время выбора список изменился. Обновите список и предложите выбрать заново. Для подключения по известному имени без открытого списка остаётся обычный `d2_wifi_join` с нулевой ревизией.
+While you're using a computer, up to two recent UDP peers can share up to a third of the available frame time. This can include a server and a second client. Switching the active computer reselects peers based on recent traffic.
 
-Если каталог сетей мира не читается, Peka сохраняет его для восстановления и оставляет доступным Ethernet. После замены роутера или создания новой сети с прежним именем нужно заново выбрать её на ПК.
+Bit 32 (`D2_NET_SERVING`) in a computer's own `config().flags` means this background machine is serving an active LAN peer. A game can skip drawing its own view on that step. This bit stays clear during ordinary background work, manual priority without an active peer and in `peers()`.
 
-`wifi()` возвращает список сетей с полями `ssid`, `locked`, `saved` и `active`. `saved()` возвращает имена сохранённых сетей в порядке выбора. Пароли в списках отсутствуют. Бит 64 (`D2_NET_WIFI`) у адаптера означает, что он сейчас использует Wi-Fi.
+### Limits
 
-Пока вы за ПК, до трети доступного времени кадра могут получить ещё два участника недавнего обмена по UDP. В том числе сервер и второй клиент. При смене активного компьютера очередь выбирается заново по фактическому обмену.
-
-Бит 32 (`D2_NET_SERVING`) в собственном `config().flags` означает, что фоновый ПК сейчас обслуживает активного соседа по LAN. Игра может пропустить отрисовку собственного вида на этом шаге. Для обычного фона, ручного приоритета без активного соседа и данных из `peers()` этот бит сброшен.
-
-Результат C при ошибке отрицательный. Lua возвращает `nil, код`. Адрес сокета - два значения `host, port`. `recvfrom` возвращает `bytes, host, port`. C получает адрес и данные через `d2_datagram`. Порт 0 у `udp` выбирается автоматически. Адрес `255.255.255.255` доставляет сообщение другим ПК текущей линии. TCP-сервер вызывает `accept` после готовности чтения. Для внешнего клиента UDP достаточно `write` и `read`, для сервера нужны `recvfrom` и `sendto`.
-
-1. Внешний вызов возвращает дескриптор ещё до выдачи разрешения. Проверьте `ASK`, затем ждите `READY`. Для HTTP после этого доступны статус, заголовки и тело через `read`. Входные заголовки передаются одной строкой с разделителем `\n`. В C порядок параметров у `d2_http_open` - метод, URL, заголовки, тело, размер тела, таймаут
-2. `wait` возвращает пересечение маски и готовых событий. `IN=1` - есть данные, конец потока или новый клиент. `OUT=2` - есть место для отправки. `READY=4` - соединение установлено или запрос завершён. `ASK=8` - нужно решение игрока. В C добавьте к имени `D2_NET_`. Ноль мс означает немедленную проверку. Положительное ожидание до 60 000 мс усыпляет процесс. Нулевой результат означает, что срок истёк
-3. Поток может принять или выдать часть данных. Повторите операцию для остатка. Пустая строка при чтении потока означает конец данных. При `-11` ждите готовности нужного направления. У UDP сохраняются границы пакетов. Слишком длинная для буфера дейтаграмма удаляется с ошибкой `-90`
-4. Закройте дескриптор, когда закончили. При выходе из процесса ОС освобождает его сокеты. При восстановлении старый номер возвращает `-9`. Если нужна связь, откройте сеанс заново
-
-### Ресурсы и ограничения
-
-| Ресурс | Предел |
+| Resource | Limit |
 | --- | --- |
-| Сокеты | 32 на ПК, включая слушателей и ещё не принятых клиентов. Очередь подключения до 8 |
-| Локальная очередь чтения | 64 КиБ и до 128 фрагментов на сокет. При заполнении поток ждёт, лишние дейтаграммы отбрасываются |
-| Дейтаграмма | До 32 700 байт в LAN. На отправку во внешнюю сеть до 16 КиБ |
-| Внешние дескрипторы | 8 на ПК, 32 на мир. Не более четырёх одновременных запросов HTTP |
-| Внешняя отправка | Общий запас 128 КиБ на ПК, пополнение 512 КиБ/с. Подключение и отправка учитывают служебную стоимость |
-| HTTP | Запрос целиком до 32 КиБ, URL до 4096 байт, до 64 заголовков общим размером до 8192 байт. Ответ до 1 МиБ тела и 32 КиБ заголовков. Движок буферизует ответ целиком до передачи моду |
-| Разрешения | До 4 разных заявок на ПК, 32 на мир, 128 подтверждённых записей. Одинаковые ожидающие адреса одного ПК объединяются |
+| Sockets | 32 per PC including listeners and unaccepted clients. Up to 8 queued connections |
+| Local receive queue | 64 KiB and up to 128 fragments per socket. Streams wait when full. Excess datagrams are dropped |
+| Datagram | Up to 32,700 bytes on the LAN, 16 KiB for external sends |
+| External descriptors | 8 per PC, 32 per world. Up to four concurrent HTTP requests |
+| External sends | 128 KiB shared per PC, replenished at 512 KiB/s. Connecting and sending incur overhead |
+| HTTP | 32 KiB per request, URL up to 4096 bytes, 64 headers totaling up to 8192 bytes. Response up to 1 MiB of body and 32 KiB of headers. The engine buffers the entire response before passing it to the mod |
+| Permissions | 4 distinct requests per PC, 32 per world, 128 approved entries. Duplicate pending addresses on one PC are combined |
 
-Смотрите [описание устройства](https://github.com/PekaProject/Computer/blob/main/docs/ARCHITECTURE.md#сеть-m1), [ABI](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md), [заголовок C](https://github.com/PekaProject/PekOS/blob/main/system/sdk/include/d2_net.h) и [сценарии проверок](TESTS.md#сеть).
+[M1 networking](https://github.com/PekaProject/Computer/blob/main/docs/ARCHITECTURE.md#networking-and-storage) · [C header](https://github.com/PekaProject/PekOS/blob/main/system/sdk/include/d2_net.h) · [Tests](TESTS.md#networking)

@@ -1,4 +1,4 @@
-"""Сверка кадров D2 с программой на C."""
+"""Compare D2 frames with a C reference."""
 
 import argparse
 import os

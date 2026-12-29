@@ -1,4 +1,4 @@
--- Регистрация действует в пределах открытого мира
+-- Registration lasts for the current world.
 local api = { VERSION = 1 }
 local drivers = {}
 local shared = "peka:d2_usb"

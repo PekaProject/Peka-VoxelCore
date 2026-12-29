@@ -1,4 +1,4 @@
-"""Проверка синтеза и стереовыхода без игровых исходников и ресурсов."""
+"""Check synthesis and stereo output without game sources or assets."""
 
 import argparse
 from array import array
@@ -16,7 +16,7 @@ RATE = 44100
 
 
 def channels(path):
-    # OpenAL Soft пишет PCM с расширенным заголовком WAVE_FORMAT_EXTENSIBLE
+    # OpenAL Soft writes PCM with a WAVE_FORMAT_EXTENSIBLE header.
     data = path.read_bytes()
     assert data[:4] == b"RIFF" and data[8:12] == b"WAVE"
     pos = 12
@@ -36,7 +36,7 @@ def channels(path):
 
 
 def check_mix(path):
-    # Измеряем амплитуду нужной частоты в окнах по 50 мс, без привязки к скорости загрузки мира
+    # Measure the target frequency in 50 ms windows independently of world load time.
     left, right = channels(path)
     n = RATE // 20
 
@@ -59,7 +59,7 @@ def check_mix(path):
             a, b = rows.index(strongest_left), rows.index(strongest_right)
             assert any(min(l, r) > 100 and 0.9 < l/r < 1.1 for l, r in rows[a:b])
         else:
-            # При повторе начало партитуры снова звучит слева
+            # A loop starts on the left again.
             hits = [i for i, (l, r) in enumerate(rows) if l > 300 and r < 100]
             assert hits and hits[-1] - hits[0] >= 19, "Нет повторной ноты в записи"
         print(f"{frequency} Гц   слева {strongest_left[0]:.0f}/{strongest_left[1]:.0f}"

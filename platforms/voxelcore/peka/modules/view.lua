@@ -1,4 +1,4 @@
--- Камера принадлежит игроку за клавиатурой. Поворот и зум персонажа не меняем
+-- Keep the keyboard camera independent of the character's rotation and zoom.
 local view = {}
 local playerId, previous, camera
 local eye, yaw, pitch, fov, zoom
@@ -7,7 +7,7 @@ local preferences = {}
 local key, baseYaw, basePitch, fit
 
 function view.recover()
-    -- Мир могли сохранить, пока игрок настраивал вид
+    -- The world may have been saved during camera adjustment.
     local pid = hud.get_player()
     if player.get_camera(pid) == cameras.index("peka:keyboard") then
         player.set_camera(pid, cameras.index("core:first-person"))
@@ -26,7 +26,7 @@ end
 
 function view.adjust(dx, dy, wheel)
     if wheel ~= 0 then zoom = math.max(1, math.min(6, zoom * 1.12 ^ wheel)) end
-    -- Масштаб в пикселях остаётся линейным даже при широком угле обзора
+    -- Keep pixel scaling linear even at a wide field of view.
     local half = math.atan(math.tan(math.rad(fov) * .5) / zoom)
     local step = 2 * half / math.max(1, gui.get_viewport()[2])
     yaw = yaw + dx * step
@@ -37,8 +37,7 @@ function view.adjust(dx, dy, wheel)
     return zoom
 end
 
--- Масштаб подбирается по четырём углам стекла. Даже сбоку ближний край
--- не должен уходить за рамку. Считаем один раз при посадке за клавиатуру
+-- Fit all four corners when taking the keyboard so the near edge stays visible at an angle.
 local function scale(g)
     local size = gui.get_viewport()
     local aspect = size[1] / math.max(size[2], 1)
@@ -94,8 +93,8 @@ function view.open(pid, target, screen, keyboard)
     camera:set_fov(fov)
     camera:set_pos(eye)
     view.adjust(0, 0, 0)
-    -- У своей камеры движок рисует даже голову игрока. Сохраняем видимость
-    -- конкретной модели, чтобы не показать скрытого персонажа при выходе
+    -- A custom camera also draws the player's head. Restore this model's previous visibility on
+    -- exit.
     local id = player.get_entity(pid)
     if id and entities.exists(id) then
         local rig = entities.get(id).skeleton

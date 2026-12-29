@@ -1,4 +1,4 @@
--- Считаем только вызовы очереди с настоящей заставкой. Отрисовки Canvas в фоне нет
+-- Count queue calls with the real splash screen. The background path skips Canvas rendering.
 return function(lab)
     local image=lab.vm.prepare(lab.game and lab.firmware() or lab.read("boot.d2"),"auto")
     local h,clock,samples=lab.hardware,lab.time,600

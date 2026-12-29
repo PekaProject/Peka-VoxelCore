@@ -1,4 +1,4 @@
--- Внешний пак задаёт модель, органы управления и начальный образ переносного ПК.
+-- An external pack supplies the handheld model, controls and initial disk image.
 local api = { VERSION = 1 }
 local chassis = require("peka:chassis")
 local handheld = require("peka:handheld")

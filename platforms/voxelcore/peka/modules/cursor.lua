@@ -1,4 +1,4 @@
--- Координаты и чувствительность в пространстве гостя. Перемещаем только слой HUD
+-- Keep coordinates and sensitivity in guest space. Move only the HUD layer.
 local M={}
 local fx,fy,width,height
 local lastX,lastY,lastSize,lastSprite
@@ -10,7 +10,7 @@ function M.close()
     canvas,lastSprite=nil,nil
 end
 
--- Границы видимого кадра. Только здесь округляем размер перед передачей в GUI
+-- Round the visible frame once at the GUI boundary.
 function M.fit(w,h,gw,gh,integer)
     local k=math.min(w/gw,h/gh)
     if integer and k>=1 then k=math.floor(k) end

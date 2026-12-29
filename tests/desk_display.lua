@@ -1,4 +1,4 @@
--- Используем события штатного стекла и поля ввода. Прямых вызовов мыши гостя здесь нет
+-- Drive input through the glass and text field events.
 return function(pc,panel,enterText,wait,shoot,frames,test,screen,click,reopen,box,swap)
     local function desktop()
         return pc.inputMode==11 and pc.width==640 and pc.height==400 and pc.textMode
@@ -21,7 +21,7 @@ return function(pc,panel,enterText,wait,shoot,frames,test,screen,click,reopen,bo
     assert(sprite.w==18 and sprite.h==18 and pc.guestPaste,"Не загружены указатели и буфер PekOS")
     assert(desktop() and panel.glass.size[1]%640==0 and panel.glass.size[2]%400==0)
     local cursor=require("peka:cursor")
-    -- Проверяем рамки, поля и углы для двух больших экранов без отдельного запуска движка
+    -- Check bezels, margins and corners on two large displays in one engine run.
     for _,v in ipairs({{2560,1440,640,400,false,128,0,2304,1440},
                        {2560,1440,1024,640,true,256,80,2048,1280},
                        {3024,1964,800,500,false,0,37,3024,1890},
@@ -41,7 +41,7 @@ return function(pc,panel,enterText,wait,shoot,frames,test,screen,click,reopen,bo
     assert(x==0 and y==0)
     x,y=cursor.move(640,400,100000,100000,100)
     assert(x==639 and y==399)
-    -- В момент переключения на окно хоста гость должен отпустить зажатую цифру
+    -- Switching to the host window must release the held number key.
     local pressed=input.is_pressed
     input.is_pressed=function(name) return name=="key:1" or pressed(name) end
     frames(2)
@@ -62,7 +62,7 @@ return function(pc,panel,enterText,wait,shoot,frames,test,screen,click,reopen,bo
     test.click(panel.expand,{button="right"})
     frames(2)
     assert(panel.frame.visible and not controls.desktop())
-    -- Гость меняет разрешение, а кнопки остаются на своих пикселях при любом размере стекла
+    -- Keep controls at their pixel positions across guest mode and display size changes.
     click(561,383)
     frames(3)
     click(100,84)
@@ -90,13 +90,13 @@ return function(pc,panel,enterText,wait,shoot,frames,test,screen,click,reopen,bo
     click(78,145)
     wait("Открытие Блокнота",function() return pixel(315,80,accent) and pc.system.slots[active+1] end)
     enterText("Запись с монитора")
-    -- У вставки и Enter могут быть разные пакеты событий. Ждём каретку на второй строке
+    -- Paste and Enter can arrive in separate batches. Wait for the caret on line two.
     local function typed() return pixel(139,150,string.char(41,51,55)) end
     wait("Блокнот принял всю строку и Enter",typed)
     pc,panel=reopen()
     assert(pc.restored and pixel(315,80,accent) and typed(),"Не сохранился черновик Блокнота")
     shoot("desk-resume")
-    -- После пробуждения кнопка монитора должна дождаться решения по открытому файлу
+    -- After wake, the monitor button must wait for the open file prompt.
     local function confirmClose() return pixel(400,163,accent) end
     test.click(panel.power)
     wait("Подтверждение закрытия Блокнота",function() return not pc.powerButton and confirmClose() end)
@@ -170,13 +170,13 @@ return function(pc,panel,enterText,wait,shoot,frames,test,screen,click,reopen,bo
     rig:set_visible(false)
     assert(events.emit("peka:keyboard.interact",box.x+1,box.y,box.z+1,pid))
     frames(3)
-    -- Камера слегка качается при полёте, поправка в один шаг колеса составляет 12 процентов
+    -- Allow for camera bobbing in flight. One wheel step changes zoom by 12 percent.
     assert(math.abs(view.zoom()/saved-1)<.03,"Потерян выбранный масштаб")
     test.press("escape")
     frames(3)
     assert(not hud.is_inventory_open() and not view.zoom() and not rig:is_visible(),"Esc показал скрытую модель")
     rig:set_visible(true)
-    -- Смена техники в том же рабочем сеансе. У нового стекла другие размеры и глубина
+    -- Replace hardware in the same session with glass of a different size and depth.
     local x,y,z=box.x+1,box.y,box.z
     block.set(x,y,z,0,0)
     block.set(x,y,z+1,0,0)

@@ -1,4 +1,4 @@
--- Настройки игрока не попадают в образ гостевого диска или снимок ПК
+-- Keep player preferences out of guest disks and machine snapshots.
 local M = { 
     size = 100, 
     brightness = 100, 

@@ -1,7 +1,7 @@
 local blocks={}
 local floor=math.floor
 
--- Блок в незагруженном чанке возвращает -1. Воздух имеет номер 0
+-- An unloaded chunk returns -1. Air is block 0.
 local function get(x,y,z)
     local id=block.get(x,y,z)
     if id<0 then return nil,-19 end
@@ -36,7 +36,7 @@ function blocks.write(x,y,z,id,filter,rotation)
     return 1
 end
 
--- Прямоугольник хранится двумя углами и номером следующего блока
+-- Resume a box fill from its two corners and the next block index.
 function blocks.plan(x,y,z,u,v,w,name,rotation,replace)
     local id,err=blocks.material(name,rotation)
     if not id then return nil,err end

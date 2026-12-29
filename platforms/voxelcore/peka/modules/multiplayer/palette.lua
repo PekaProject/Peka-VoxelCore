@@ -1,10 +1,9 @@
--- Индексы и таблицу цветов пишем в буферы хоста. VoxelCore нумерует
--- элементы с 1, LuaJIT FFI - с 0. Цвета считаются вместе с альфой.
+-- Write indices and RGBA colors into host buffers. VoxelCore starts at 1 and LuaJIT FFI starts at
+-- 0.
 local binary = require("peka:multiplayer/wire")
 local M = { span = 16 }
 
--- Уплотняем изменившиеся полосы на месте. На каждый блок приходится
--- один байт карты. Её хорошо сжимает тот же кодек, что и сами пиксели.
+-- Compact dirty strips in place. The one-byte block map compresses well with the pixels.
 function M.differences(pixels, old, base, mask, blocks, checkpoint, job)
     local span, n = M.span, 0
     for i = base, base + blocks - 1 do

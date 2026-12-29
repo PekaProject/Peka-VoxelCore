@@ -19,7 +19,7 @@ local watching = {}
 local pool, load_part, firmware, current, computer, upload, grant, used
 local output, focus, shown, texture, caseUpdate, lastDraw
 
--- Профиль выбирается хостом до открытия первого ПК в мире
+-- The host selects a profile before opening the first computer in the world.
 function session.configure(options)
     assert(not pool and not load_part and not current, "ПК уже загружен")
     profile = options
@@ -46,7 +46,7 @@ function session.plan(box)
         bytes = pool.image.ram
     else
         firmware = firmware or platform.firmware(not profile.direct)
-        -- Для предварительного сообщения в панели. Загрузчик заново проверяет весь образ
+        -- This is a preview for the panel. The loader verifies the entire image again.
         if #firmware < 17 then return nil, "Ошибка образа D2IR" end
         local a, b, c, d = firmware:byte(10, 13)
         bytes = a + 256 * b + 65536 * c + 16777216 * d
@@ -103,8 +103,7 @@ function session.fault(box)
     return faults[id]
 end
 
--- Отдельным устройствам нужен настоящий видеовыход. Переносной монитор
--- подключается к первому выходу, пока игрок держит его в руке
+-- Standalone peripherals require a video output. A held portable monitor uses the first one.
 function session.screen(box)
     if box.remote then return box.screen end
     local bag, slot = player.get_inventory(hud.get_player())
@@ -141,7 +140,7 @@ function session.setBackground(box, mode)
     local id = tostring(box.inv)
     local pc = pool and pool.entries[id]
     if pc then
-        -- Снять с очереди до смены приоритета, чтобы вернуть предыдущую квоту
+        -- Dequeue before switching priority to release the previous quota.
         if pc.queued then pool:setBackground(id, false) end
         policy(pc, mode)
         if pc ~= computer and not pc.waking then
@@ -176,8 +175,8 @@ function session.start(box)
     return true
 end
 
--- В этом мире вернулся тот же чанк. После перезапуска мира ПК ждут первого
--- обращения игрока, чтобы вход не заставлял читать все снимки сразу
+-- Restore a returning chunk in the same world. After a world restart, defer snapshots until first
+-- use to avoid reading every machine at login.
 function session.present(x, y, z)
     local k = chassis.key(x, y, z)
     if not returning[k] then return end
@@ -210,7 +209,7 @@ function session.exchange(box, pid, index, choice, hand)
     end
     pc.box, pc.saved, pc.saveError = box, nil, nil
     sleep.discard(box)
-    -- HDD и модуль отсека корпус подключает вместе с переносом предмета.
+    -- The case attaches the HDD and bay module during the item transfer.
     if index ~= 7 and index ~= hardware.bay then
         local part = box.parts[index]
         local sound
@@ -260,7 +259,7 @@ function session.close(keepStarting)
     if current and current.hand then
         if computer and not computer.waking then computer:suspend() end
     elseif keepStarting and current and not computer and chassis.valid(current) then
-        -- Игрок успел закрыть рамку ещё до первого кванта BIOS
+        -- The player may close the display before the BIOS gets its first slice.
         starting[tostring(current.inv)] = current
     elseif computer and computer.waking then
         starting[tostring(current.inv)] = current
@@ -274,7 +273,7 @@ function session.close(keepStarting)
 end
 
 function session.save()
-    -- Сбой сохранения настроек сети не должен мешать записи снимков ПК
+    -- A network settings failure must not block machine snapshots.
     local ok, _, err = pcall(ethernet.save)
     if not ok then
         err = "Сбой записи настроек сети"
@@ -297,8 +296,8 @@ local function release(id, pc, quiet)
     pool:remove(id)
 end
 
--- Уход в сон освобождает память и устройства только после записи снимка.
--- Прерванное пробуждение оставляет на месте предыдущий проверенный снимок.
+-- Release memory and devices only after saving. An interrupted wake leaves the last verified
+-- snapshot intact.
 function session.fold(box)
     local id = tostring(box.inv)
     local pc = pool and pool.entries[id]
@@ -349,8 +348,8 @@ function session.remove(x, y, z, unloaded, quiet)
     end
 end
 
--- Кнопка вызывает штатное завершение, даже когда окно уже закрыто.
--- Для прошивки, программ без обработки питания и длинного нажатия есть размыкатель
+-- A short press requests shutdown even with the window closed. Cut power directly in firmware, in
+-- programs without a handler or on a long press.
 function session.shutdown(box, forced)
     if not chassis.valid(box) then return nil, "Корпус недоступен" end
     local id = tostring(box.inv)
@@ -567,7 +566,7 @@ local function startBackground(id, box, deadline)
 end
 
 local function advanceStart(deadline)
-    -- Долгое пробуждение одного ПК не задерживает запуск остальных
+    -- One slow wake must not block other machines.
     local id, box
     if starting[lastStart] then id, box = next(starting, lastStart) end
     if not id then id, box = next(starting) end
@@ -600,7 +599,7 @@ function session.tick()
     monitors.proximity(pool.background, pool.entries, start)
     local left = hardware.backgroundSeconds - (time.precise_time() - start)
     if left > 0 then pool:tick(time.precise_time, left, hardware.backgroundLimit, stopped, monitors.render, true) end
-    -- Без отрисовки HUD быстрые ПК продолжают работать по тикам мира.
+    -- World ticks keep fast machines running when the HUD is hidden.
     if not multiplayer.server and pool.priorityCount > 0 and (not lastDraw or start - lastDraw >= .1) then
         pool:priorityFrame(time.precise_time, start + hardware.activeSeconds, stopped, monitors.render)
     end
@@ -610,8 +609,8 @@ function session.tick()
     end
 end
 
--- На сервере нет HUD. Открытые экраны используют тот же пул, часы,
--- сохранения и квоты CPU. Число зрителей не умножает время исполнения.
+-- Servers have no HUD. Open displays share the pool, clock, saves and CPU budget regardless of
+-- viewer count.
 function session.machine(box)
     local pc = pool and pool.entries[tostring(box.inv)]
     if pc and pc.box and pc.box.key == box.key and not pc.waking then return pc end
@@ -716,7 +715,7 @@ function session.update(buttons, seconds, frameDeadline)
         if profile.presented then profile.presented(computer) end
         return true, true
     elseif state == "halt" and computer.powerRequest == "restart" then
-        -- Убираем машину целиком, не теряя открытый монитор и ракурс клавиатуры
+        -- Release the machine while keeping the open monitor and keyboard camera.
         controls.bind(nil)
         monitors.detach(computer)
         mechanics.stop(computer)
@@ -734,8 +733,8 @@ function session.draw()
     if caseUpdate then caseUpdate() end
     if controls.exitPending() then return end
     if multiplayer.client then return multiplayer.client:draw() end
-    -- Загрузка одного ПК за квант. Основной тик остаётся и при скрытом HUD.
-    -- Время восстановления вычитается из бюджета кадра активного ПК.
+    -- Load one machine per slice. World ticks continue with the HUD hidden. Charge restore time
+    -- to the active machine's frame budget.
     local start
     if next(starting) then
         start = time.precise_time()
@@ -764,7 +763,7 @@ function session.draw()
     local mask = (input.is_pressed("key:left") and 1 or 0)
         + (input.is_pressed("key:right") and 2 or 0)
         + (input.is_pressed("key:space") and 4 or 0)
-    -- runFrame возвращает управление сразу при сне, остановке или готовом кадре
+    -- runFrame yields on sleep, halt or a complete frame.
     local seconds = profile.seconds or hardware.activeSeconds
     if start then seconds = math.max(0, seconds - (time.precise_time() - start)) end
     local presented, ran

@@ -1,4 +1,4 @@
--- Внешние детали разделяют скелет с кнопками. Внутренние нужны только под снятой крышкой.
+-- Exterior parts share the button skeleton. The interior only appears with the cover off.
 local M={}
 local usb=require("peka:usb")
 local floppy=require("peka:floppy")
@@ -52,7 +52,7 @@ function M.spin(box,time)
     rotor(e.skeleton,"intake",13.6,14,49,14,time*3.6,mount(box,"intake"))
 end
 
--- Три светодиода на одной сущности. Пустая рамка и таймеры дальним ПК не нужны
+-- Keep three LEDs on one entity. Distant computers need neither the empty frame nor its timers.
 function M.dark(pc)
     local e=pc.lamps
     if e and entities.exists(e:get_uid()) then e:despawn() end
@@ -67,8 +67,8 @@ local function orient(rig,x,y,z)
     return a,c,h,j
 end
 
--- В VoxelCore 0.33.1 BlocksRenderer и model.glslv по-разному освещают
--- одну и ту же грань. Согласуем поверхность крышки и панели с шасси.
+-- VoxelCore 0.33.1 lights the same face differently in BlocksRenderer and model.glslv. Match the
+-- cover and panel to the chassis.
 local function shade(x,z)
     local blockLight=.7+.3*(.528265*x-.163704*z)
     local modelLight=.8+.2*(.411934*x-.279161*z)

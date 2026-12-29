@@ -1,4 +1,4 @@
--- Ход дискеты в долях блока 1/64. Обмен предметами уже завершён в chassis.
+-- Floppy travel in 1/64 blocks. The item transfer in chassis has already finished.
 local floppy = {}
 local hardware = require("machine.hardware")
 local motion = {}
@@ -19,9 +19,9 @@ local function button(rig, box, depth)
 end
 
 local function position(rig, drive, travel)
-    -- Дискета выравнивается до касания щели. За пределами привода её подхватывает рука.
+    -- Align the disk before it reaches the slot. The hand takes over outside the drive.
     local free = math.max(0, travel - 29) / 9
-    -- У низкого отсека оставляем место над клавиатурой.
+    -- Leave room above the keyboard for low bays.
     local drop = math.min(1, (drive.y - 8) / 22)
     local angle = free * .24 * drop
     local c, s = math.cos(angle), math.sin(angle)
@@ -41,8 +41,8 @@ local function ease(t)
     return t*t*(3 - 2*t)
 end
 
--- Инвентарь уже обновлён. До конца выброса второй экземпляр в руке не нужен.
--- Штатный контроллер VoxelCore заново задаёт модель перед каждым кадром HUD.
+-- Hide the duplicate in the hand until ejection finishes. VoxelCore resets the held model before
+-- every HUD frame.
 local function returning(m)
     if hud.hand_controller then return end
     local bag, slot = player.get_inventory(hud.get_player())
@@ -55,7 +55,7 @@ end
 local function advance(m, t)
     local rig = m.rig
     if m.removing then
-        -- Кнопка уходит вглубь, пружина выбрасывает дискету. Короткая пауза перед захватом.
+        -- Press the button, let the spring eject the disk, then pause before the hand takes it.
         local resting = m.before and 0 or -1
         button(rig, m.box, resting - (1.53 + resting) * ease(t/.08) + .53 * ease((t-.09)/.09))
         if m.before then
@@ -75,7 +75,7 @@ local function advance(m, t)
                 m.play(m.box, "insert")
             end
         end
-        -- Дожим и отскок защёлки совпадают со щелчком записи.
+        -- Time the latch rebound to the recorded click.
         local latch = ease((t-.33)/.055)
         local settle = ease((t-.385)/.06)
         position(rig, m.box.layout.drive, 38 - 36*ease(t/.36) - 2.5*latch + .5*settle)

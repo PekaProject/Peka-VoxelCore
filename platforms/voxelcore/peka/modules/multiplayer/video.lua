@@ -1,5 +1,5 @@
--- Транспорт видит только опубликованный RGBA. Буфер и палитра гостя
--- могут измениться сразу после вывода, пока предыдущий кадр ещё в пути.
+-- Read only published RGBA. The guest can reuse its framebuffer and palette while the previous
+-- frame is in flight.
 local wire = require("peka:multiplayer/wire")
 local modes = require("machine.video")
 local colors8 = require("peka:multiplayer/palette")
@@ -17,8 +17,7 @@ local function bytes(t, n)
     return Bytearray_as_string(t:slice(1, n))
 end
 
--- Пропускаем одинаковые полосы по 16 пикселей. В карте один байт на
--- полосу, серии нулей и единиц хорошо сжимаются вместе с пикселями.
+-- Skip unchanged 16-pixel strips. The one-byte strip flags compress alongside the pixels.
 local function differences(frame, previous, job)
     if not previous then return "", I32view(Bytearray(frame)), #frame / 4 end
     local pixels, old = I32view(Bytearray(frame)), I32view(Bytearray(previous))
@@ -27,8 +26,8 @@ local function differences(frame, previous, job)
     return Bytearray_as_string(mask), pixels, n
 end
 
--- Палитра локальна для посылки. При 257-м цвете сохраняем исходные
--- пиксели без округления. Это работает и для 3D, и для рабочего стола.
+-- Use a palette per packet. At color 257 fall back to the original pixels to preserve exact
+-- colors in both 3D and desktop frames.
 local function palette(pixels, n, job)
     if n < 8 then return end
     local colors = I32view(Bytearray(1024))
@@ -38,8 +37,7 @@ local function palette(pixels, n, job)
     return count, bytes(colors.bytes, count * 4) .. Bytearray_as_string(indices)
 end
 
--- Один вызов gzip нельзя прервать. Делим большие кадры до сжатия,
--- чтобы отдать управление серверу между блоками.
+-- A gzip call cannot yield. Split large frames first so the server can run between blocks.
 local function compress(raw, job)
     if #raw < 128 then return raw, 0 end
     local parts = {}
@@ -69,7 +67,7 @@ function M.encode(frame, w, h, previous, job)
 end
 
 local function inflate(s, limit)
-    -- VoxelCore выделяет память сразу по последним четырём байтам gzip.
+    -- VoxelCore allocates memory from the last four gzip bytes up front.
     if #s < 18 or s:sub(1, 3) ~= "\31\139\8" then return end
     local size = wire.long(s, #s - 3)
     if size == 0 or size > limit then return end

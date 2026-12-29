@@ -1,4 +1,4 @@
--- Синтетический сигнал идёт через звуковую карту ПК и настоящий микшер VoxelCore
+-- Route a test signal through the sound card and VoxelCore mixer.
 local function report(label,values)
     table.sort(values)
     local n=#values

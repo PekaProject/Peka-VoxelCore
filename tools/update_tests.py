@@ -1,4 +1,4 @@
-"""Обновление PekOS на двух отдельных HDD в мире VoxelCore."""
+"""Test PekOS updates on two separate hard drives in a VoxelCore world."""
 
 import argparse
 from functools import partial
@@ -43,7 +43,7 @@ def screenshots(*names):
 
 
 def earlier_dev(disk, site, folder):
-    # Локальная копия с меньшим номером выпуска для проверки замены уже установленного Dev
+    # Install a local copy with a lower version to exercise Dev replacement.
     app = folder / "first.pek"
     meta = folder / "package.app"
     shutil.copyfile(site / "dev/dev.pek", app)
@@ -106,7 +106,7 @@ def local(game, folder, apps):
 
         def do_GET(self):
             if apps and self.path.startswith(("/direct/", "/tag/")):
-                # Постоянный адрес последней версии, тег, временный адрес файла
+                # Latest release URL, tag, temporary file URL
                 dest = "tag" if self.path.startswith("/direct/") else "asset"
                 self.send_response(302)
                 self.send_header("Location", "https://apps.test/" + dest + "/" + self.path.rsplit("/", 1)[-1])

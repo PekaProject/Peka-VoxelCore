@@ -1,4 +1,4 @@
-"""Общие команды для рабочего дерева Peka."""
+"""Run commands shared by the Peka checkout."""
 
 import argparse
 import os
@@ -9,7 +9,7 @@ from paths import BUILD
 
 
 def doctor():
-    if sys.version_info < (3, 10):  # noqa: UP036 - doctor проверяет и старые версии Python
+    if sys.version_info < (3, 10):  # noqa: UP036 - doctor also checks older Python versions
         raise SystemExit("Нужен Python 3.10 или новее")
     print("Python", sys.version.split()[0])
     missing = []
@@ -23,7 +23,7 @@ def doctor():
 
 
 def clean():
-    # В build могут находиться образы пользователя и результаты экспериментов.
+    # The build directory can contain user images and experiments.
     for name in (
         "compiler",
         "content/peka",

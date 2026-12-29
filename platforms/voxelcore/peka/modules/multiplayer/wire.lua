@@ -1,32 +1,32 @@
--- Пакет состоит из версии, кода и полей фиксированной схемы.
--- b/h/u - беззнаковые 8/16/32, i - знаковая координата, s - остаток пакета.
+-- Each packet starts with a version and opcode. b/h/u are unsigned 8/16/32-bit fields, i is a
+-- signed coordinate and s consumes the remaining bytes.
 local M = { version = 2, chunk = 24576, up = 2048, down = 24640 }
 
 local requests = {
-    H = "u",                -- номер подключения, 0 при потере состояния
-    O = "iiibu",            -- блок, действие, предмет в руке
-    X = "u",                -- закрыть сеанс
-    C = "uubbhu",           -- сеанс, ревизия, команда, разъём, слот игрока, предмет
-    L = "uubbs",            -- параметры LAN, длина имени, сохранить старый пароль
-    I = "ubuuuubs",         -- сеанс, кнопки, четыре банка, указатель и текст
-    A = "uuu",              -- поток, кадр, принято байт (0 - нужен полный кадр)
-    J = "u"                 -- принят блок звука
+    H = "u",                -- Connection ID, zero after state loss
+    O = "iiibu",            -- Block, action, held item
+    X = "u",                -- Close session
+    C = "uubbhu",           -- Session, revision, command, port, player slot, item
+    L = "uubbs",            -- LAN settings, name length, keep password
+    I = "ubuuuubs",         -- Session, buttons, four key banks, pointer, text
+    A = "uuu",              -- Stream, frame, bytes received (zero requests a full frame)
+    J = "u"                 -- Audio block received
 }
 
 local replies = {
     h = "u",
-    x = "us",               -- конец сеанса или отказ
-    c = "uuiiibbs",         -- сеанс, ревизия, корпус, состояние, фон, состав, носитель и сообщение
-    l = "uuiiibs",          -- роутер без пароля и адресов внешней сети
-    d = "uiiibiiib",        -- сеанс, корпус, выход, точка взаимодействия, режим
-    m = "ubbb",             -- сеанс, права и режим клавиатуры, мышь, скорость
-    r = "ubbbbus",          -- сеанс, ширина, высота, точка курсора, смещение и RGBA
-    v = "uiiib",            -- новый видеопоток для выхода
-    f = "uuuuus",           -- поток, кадр, база, смещение, длина, фрагмент
-    e = "u",                -- конец потока
-    j = "uuhbs",            -- сеанс (0 - мир), блок, частота, громкость и стерео PCM
-    p = "iiibs",            -- внешний вид корпуса и установленные детали
-    g = "iiibb"             -- выход монитора или состояние колонок
+    x = "us",               -- Session ended or denied
+    c = "uuiiibbs",         -- Session, revision, case, state, background mode, parts, medium, message
+    l = "uuiiibs",          -- Router without password or external addresses
+    d = "uiiibiiib",        -- Session, case, output, interaction point, mode
+    m = "ubbb",             -- Session, permissions, keyboard mode, mouse, speed
+    r = "ubbbbus",          -- Session, width, height, cursor hotspot, offset, RGBA
+    v = "uiiib",            -- Start video stream for output
+    f = "uuuuus",           -- Stream, frame, base, offset, length, fragment
+    e = "u",                -- End stream
+    j = "uuhbs",            -- Session (zero for world), block, rate, volume, stereo PCM
+    p = "iiibs",            -- Case appearance and installed parts
+    g = "iiibb"             -- Display output or speaker state
 }
 
 M.open = {
@@ -53,8 +53,8 @@ function M.long(s, i)
     return M.short(s, i) + 65536 * M.short(s, i + 2)
 end
 
--- Строки клиента попадают и в JSON мира, и в интерфейс других игроков.
--- Исключаем обрывы UTF-8, суррогаты, избыточные кодировки и коды за U+10FFFF.
+-- Client strings reach world JSON and other players' screens. Reject truncated or overlong UTF-8,
+-- surrogates and values above U+10FFFF.
 function M.label(value)
     local left, lo, hi = 0, 128, 191
     for i = 1, #value do
@@ -100,7 +100,7 @@ function M.pack(code, ...)
     return bytes
 end
 
--- Никогда не загружаем код или произвольную таблицу из сети.
+-- Never load code or arbitrary tables from a packet.
 function M.unpack(bytes, server)
     if type(bytes) ~= "string" or #bytes > (server and M.up or M.down) or bytes:byte(1) ~= M.version then return end
     local code = bytes:sub(2, 2)

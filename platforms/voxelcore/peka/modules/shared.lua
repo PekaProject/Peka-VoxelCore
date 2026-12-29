@@ -1,4 +1,4 @@
--- Общие папки находятся внутри сохранения мира
+-- Shared folders live inside the world save.
 local limits = require("machine.shared")
 local usb = require("peka:usb")
 local Store = require("peka:shared_store")
@@ -37,7 +37,7 @@ function Shared.prepare(inv, slot)
     if ok then return id, path end
 end
 
--- Допускаем только один компонент пути, переносимый между macOS и Windows
+-- Accept one path component valid on both macOS and Windows.
 local function valid(name)
     if #name < 1 or #name > 47 or name:sub(1, 1) == "." or name:find('[%z\1-\31/:\\*?"<>|]')
         or name:find("[ .]$") then
@@ -119,7 +119,7 @@ local function collect(root, old)
     return out
 end
 
--- Опрашиваем каталог только по обращению гостя, содержимое файлов не загружаем
+-- List the directory on guest request without loading file contents.
 function Folder:scan(force)
     if self.failed then return -5 end
     local now = time.precise_time()
@@ -168,8 +168,7 @@ function Folder:read(id, pos, n)
     local ok, data = pcall(readPart, stream, pos, n)
     stream:close()
     if not ok or #data ~= n then return nil, -5 end
-    -- У VoxelCore нет времени изменения. Для прочитанного документа запоминаем
-    -- содержимое контрольной суммой, в том числе при замене на файл той же длины
+    -- VoxelCore exposes no modification times. Remember a checksum to detect same-length edits.
     if pos == 0 then e.offset, e.partial = 0, 0 end
     if pos == e.offset then
         e.partial = crc32(data, e.partial)
@@ -238,7 +237,7 @@ local function layout(folder, changes)
         total = total + e.size
         if total > limits.bytes then return nil, -28 end
         if e.path and e.path ~= path then
-            -- Перенос родительской папки меняет и путь каждого потомка
+            -- Moving a parent changes every descendant path.
             local copy = {}
             for k, v in pairs(e) do copy[k] = v end
             rows[id], e = copy, copy

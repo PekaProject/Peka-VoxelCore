@@ -1,4 +1,4 @@
--- Система координат крышки начинается на оси петель. Стекло и луч используют тот же угол.
+-- The lid pivots at the hinge. Use the same angle for the glass and the ray.
 local hinge = {}
 local y, z = (9.75 - 32) / 64, (17.5 - 32) / 64
 local open, closed = -.15, math.pi / 2

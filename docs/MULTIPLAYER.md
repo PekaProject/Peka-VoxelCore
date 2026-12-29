@@ -1,45 +1,49 @@
-# Игра по сети в VoxelCore
+# Multiplayer in VoxelCore
 
-У каждого ПК в мире одно состояние. Игроки видят на мониторе одну и ту же программу. Можно работать за ПК, смотреть на экран через плечо другого игрока или передать ему клавиатуру. Обычные ПК следуют [правилам фона и гибернации](ASSEMBLY.md#что-происходит-с-питанием).
+English · [Русский](ru/MULTIPLAYER.md)
 
-## Подключение
+Everyone sees the same running computer. You can use the keyboard, watch over another player's shoulder or hand control to them. Computers follow the usual [background and sleep rules](ASSEMBLY.md#power-and-background-programs).
 
-Сетевой режим есть в сборке из исходников. Для одиночной игры дополнительные паки не нужны. Проверенная связка на macOS - VoxelCore 0.33.1 с LuaJIT, [Neutron Server 0.4.0](https://github.com/Xertis/Neutron-Server/tree/9901c6a1360b2a77f2bc4a38053e93fed36a09b5) и [Neutron Client 0.4.0](https://github.com/Xertis/Neutron-Client/tree/e5a721ac343ce8f54bf957edcb075724f72cf2e4). Ссылки ведут на конкретные ревизии.
+## Connecting
 
-1. Соберите мод командой `task build` с [инструментами сборки](https://github.com/PekaProject/PekOS/blob/main/docs/RELEASES.md#мод). Скопируйте `build/content/peka` в `content/peka` выделенного сервера и каждого клиента. На всех сторонах нужна одна сборка и одинаковый набор паков мира.
-2. Установите Neutron Server в `content/server` профиля сервера. Для первого запуска возьмите копию `resources/server_config.json` из пака сервера и сохраните её в `config/server_config.json` профиля.
-3. В `game.content_packs` укажите `["base", "peka"]`, оставьте основной мир `overworld`. В проверенной конфигурации `server.chunks_loading_distance` равен 6, `server.version` равен `"0.33.0"`. В [приветствии клиента](https://github.com/Xertis/Neutron-Client/blob/e5a721ac343ce8f54bf957edcb075724f72cf2e4/modules/api/v2/shell/internal/connections.lua) последняя часть версии равна нулю. При ручной установке паков можно выключить `content_loader.enabled`.
-4. В каталоге профиля сервера запустите VoxelCore с флагами `--dir . --res <путь-к-res> --headless --stdin-cmd --script content/server/scripts/main.lua`. Для остановки введите `stop`.
-5. Поставьте Neutron Client в `content/client` в каждом клиентском профиле. Для подключения нужна [оболочка Neutron](https://github.com/Xertis/Neutron-Server#readme). После входа в основной мир Peka сама подключается к каналу пака.
+Multiplayer is available in a source build. Single player needs no extra packs. The combination tested on macOS is VoxelCore 0.33.1 with LuaJIT, [Neutron Server 0.4.0](https://github.com/Xertis/Neutron-Server/tree/9901c6a1360b2a77f2bc4a38053e93fed36a09b5) and [Neutron Client 0.4.0](https://github.com/Xertis/Neutron-Client/tree/e5a721ac343ce8f54bf957edcb075724f72cf2e4). The links point to the exact revisions.
 
-Для проверки с двумя игроками поставьте рядом готовый D2 и настольный монитор. Откройте экран у первого игрока, затем у второго. При наведении на значок информации виден режим "Управление" или "Просмотр". Первый игрок может печатать, второй видит результат. Нажмите Shift + Esc у первого. Управление перейдёт второму без перезагрузки ПК.
+1. [Build the mod](TESTS.md) with `task build`. Copy `build/content/peka` into `content/peka` on the dedicated server and each client. Use the same build and world packs everywhere.
+2. Install Neutron Server in `content/server` in the server profile. For the first start, copy `resources/server_config.json` from the server pack to `config/server_config.json` in the profile.
+3. Set `game.content_packs` to `["base", "peka"]` and leave the main world at `overworld`. The tested configuration uses `server.chunks_loading_distance` of 6 and `server.version` of `"0.33.0"`. The [client handshake](https://github.com/Xertis/Neutron-Client/blob/e5a721ac343ce8f54bf957edcb075724f72cf2e4/modules/api/v2/shell/internal/connections.lua) sets the last version component to zero. With manually installed packs you can disable `content_loader.enabled`.
+4. From the server profile directory, start VoxelCore with `--dir . --res <path-to-res> --headless --stdin-cmd --script content/server/scripts/main.lua`. Type `stop` to shut down.
+5. Install Neutron Client in `content/client` in each client profile. Connect through the [Neutron shell](https://github.com/Xertis/Neutron-Server#readme). Peka joins the pack channel automatically when you enter the main world.
 
-## Взаимодействие
+To try control handoff, place an assembled D2 next to a desktop monitor. Open the screen as the first player, then as the second. Hover over the information icon to check whether you're controlling or watching. The first player can type and the second sees the result. Press Shift + Esc as the first player. Control passes to the second without rebooting.
 
-Для общего стола подходят D2 и T40. Моноблок A14 использует тот же протокол. Ноутбук N12 и устройства в руке пока работают только в одиночной игре. На клиенте и сервере нужна одна сборка мода.
+## Using a shared computer
 
-- ПКМ по устройству работает как в [одиночной игре](ASSEMBLY.md). Ctrl + ПКМ по корпусу открывает сборку. Выберите деталь в рюкзаке, затем разъём. Shift + щелчок ищет подходящий разъём. ПКМ по разъёму снимает деталь. Предметы переносит сервер.
-- Управление общее для всех выходов одного корпуса. Пока открыт экран, другие игроки не могут менять комплектующие или питание через интерфейс ПК. Зрители получают управление в порядке подключения. Закрытие окна, выход из игры и потеря доступа освобождают клавиши.
-- Действия возможны в пределах восьми блоков от устройства, с которого открыт сеанс. Сервер проверяет подключение монитора или клавиатуры к корпусу. Переносной монитор нужно держать в руке.
-- На ближайших мониторах видна картинка и без открытого окна. Вне окна слышна ближайшая включённая пара колонок в радиусе 12 блоков. В окне слышен выбранный ПК. Микрофон игрока не передаётся.
+D2 and T40 desktops and the A14 all-in-one use the same protocol. The N12 laptop and handheld devices currently work only in single player. Clients and server need the same mod build.
 
-## Границы доступа
+- Right-click a device as in [single player](ASSEMBLY.md). Ctrl + right-click a case to open assembly. Select a part in your inventory, then a socket. Shift + click finds a suitable socket. Right-click a socket to remove the part. The server moves items.
+- One operator controls all outputs of a case. While a screen is open, other players can't change parts or power through the PC interface. Viewers gain control in connection order. Closing the window, leaving or losing access releases held keys.
+- Stay within eight blocks of the device used to open the session. The server checks that the display or keyboard is connected to the case. Keep a portable monitor in hand.
+- Nearby monitors show the picture even without an open window. Outside the window, you hear the nearest active speaker pair within 12 blocks. Inside the window, you hear the selected computer. Player microphone input isn't transmitted.
 
-Режим рассчитан на доверенный сервер и общий мир. Рядом с ПК любой игрок может открыть его экран. Личных владельцев и защиты построек от разрушения в Peka нет. Правила входа, видимости мира и разрушения блоков задаёт сервер игры. Для локальной проверки ограничьте `server.whitelist_ip` адресом `127.0.0.1` и выключите `server.http_enabled`.
+## Access
 
-[Ethernet и Wi-Fi M1](NETWORK.md) связывают гостевые ПК внутри мира. В мультиплеере отключены выход гостя в интернет, установка из внешнего каталога и управление миром через Creative USB. Shared USB работает с папкой в мире сервера. Не кладите туда личные данные. Роутер сообщает клиентам, установлен ли пароль, и принимает новый пароль через транспорт игры. Не используйте для Wi-Fi игровые или личные пароли.
+This mode assumes a trusted server and a shared world. Anyone close to a computer can open its screen. The game server manages access to the world, visibility and block protection. Peka doesn't assign individual owners. For a local check, restrict `server.whitelist_ip` to `127.0.0.1` and turn off `server.http_enabled`.
 
-## Нагрузка и транспорт
+[M1 Ethernet and Wi-Fi](NETWORK.md) connect virtual computers within the world. Multiplayer disables guest internet access, external catalog installation and Creative USB world control. Shared USB uses a folder in the server world. Keep personal data out of it. The router tells clients whether a password is set and receives new passwords through the game transport. Use a separate Wi-Fi password.
 
-В [config.lua](../platforms/voxelcore/peka/modules/config.lua) на сервере задаются два бюджета.
+## Load and transport
 
-| Параметр | По умолчанию | Назначение |
+The [world script](../platforms/voxelcore/peka/scripts/world.lua) chooses a transport at startup. The [server](../platforms/voxelcore/peka/modules/multiplayer/server.lua) manages sessions and subscriptions, [world rules](../platforms/voxelcore/peka/modules/multiplayer/world.lua) check block actions and the [client](../platforms/voxelcore/peka/modules/multiplayer/client.lua) handles the HUD. The server owns the computers, disks and LAN. A computer with a viewer skips the ordinary background queue. Extra viewers or LAN peers don't increase its quota.
+
+Set the two budgets in [config.lua](../platforms/voxelcore/peka/modules/config.lua) on the server.
+
+| Setting | Default | Purpose |
 | --- | --- | --- |
-| `serverCpuPercent` | 50 | Доля интервала тика для открытых ПК, их сетевых партнёров и фоновых ПК в режиме "Быстро". Интервал ограничен 50 мс. |
-| `playerKiB` | 512 | Средний бюджет видео, звука и курсора одного игрока в КиБ/с. Служебные пакеты, мир и заголовки транспорта считаются отдельно. |
+| `serverCpuPercent` | 50 | Share of the tick interval for open PCs, their network peers and Fast background PCs. The interval is capped at 50 ms |
+| `playerKiB` | 512 | Average budget in KiB/s for video, audio and cursor per player. Control packets, world data and transport headers are separate |
 
-Доступно до четырёх видеовыходов на игрока. Открытый выход идёт первым, остальные выбираются по расстоянию до мониторов в пределах примерно 16 блоков. Верхние пределы обновления - 25 и 5 кадров/с соответственно. Реальная частота зависит от тиков, программы и пропускной способности. Неизменные кадры пропускаются. Несколько мониторов одного выхода используют один поток на игрока.
+A player can receive up to four video outputs. The open output comes first. The rest are selected by distance to monitors within about 16 blocks. The limits are 25 and 5 frames per second respectively. Actual rates depend on ticks, the program and bandwidth. Unchanged frames are skipped. Multiple monitors on one output share a stream per player.
 
-[Протокол Peka](../platforms/voxelcore/peka/modules/multiplayer/wire.lua) требует надёжной доставки с сохранением порядка. Полный кадр или изменения от предыдущего кадра собираются из фрагментов до 24 КиБ. До подтверждения сервер держит в очереди до 48 КиБ на выход и не более трёх кадров. Клиент показывает только целый кадр. При потере базы запрашивает полный. Звук передаётся блоками стерео PCM.
+The [Peka protocol](../platforms/voxelcore/peka/modules/multiplayer/wire.lua) needs reliable ordered delivery. A full frame or the changes since the previous frame arrive in chunks up to 24 KiB. Until acknowledgment, the server queues up to 48 KiB per output and at most three frames. The client presents complete frames only and requests a full frame if it loses the base. Audio arrives as stereo PCM blocks.
 
-Чтобы подключить другой транспорт, реализуйте [интерфейс адаптера](../platforms/voxelcore/peka/modules/multiplayer/neutron.lua) и выберите его при открытии мира. Нужны роль `side`, `listen(endpoint)`, `close()` и отправка бинарных строк через `send(data)` на клиенте или `send(peer, data)` на сервере. Сервер сопоставляет соединение с игроком текущего мира через `player(peer)`. Для ограничения взаимодействий можно добавить `allowed(pid, x, y, z)`. Адаптер передаёт входящие сообщения в `receive`, вызывает `disconnect(peer)` при выходе и `step()` раз за серверный тик. [Проверка протокола](TESTS.md#сеть) работает без Neutron.
+To use another transport, implement the [adapter interface](../platforms/voxelcore/peka/modules/multiplayer/neutron.lua) and select it at world startup. Provide `side`, `listen(endpoint)`, `close()` and binary strings through `send(data)` on clients or `send(peer, data)` on the server. The server maps a connection to a player in the current world via `player(peer)`. Add `allowed(pid, x, y, z)` to restrict interactions. Pass incoming messages to `receive`, call `disconnect(peer)` on exit and `step()` once per server tick. The [protocol test](TESTS.md#networking) works without Neutron.

@@ -1,4 +1,4 @@
--- Два пака используют одну шину. Выполнение команд проверяем по состоянию мира
+-- Two packs share the bus. Observe the world to check command results.
 return function(box,pid,case,ticks)
     local api=require("peka:usb_api")
     local inv,hand=player.get_inventory(pid)
@@ -97,7 +97,7 @@ return function(box,pid,case,ticks)
     assert(case.flash(box,pid,2,false,pc))
     inventory.set(inv,hand,0,0)
 
-    -- Два разъёма делят бюджет мира, но не права на объекты
+    -- Two ports share the world budget but retain separate object ownership.
     local other=insert(2,"peka:d2_creative")
     local object=ask("entities.spawn","base:drop",bx,by+5,bz)
     local ret,err=other:request(1,"entities.despawn\t"..object,64)

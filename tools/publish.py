@@ -1,4 +1,4 @@
-"""Сборка из архива Git и проверка состава выпуска."""
+"""Build from a Git archive and check release contents."""
 
 import argparse
 import json

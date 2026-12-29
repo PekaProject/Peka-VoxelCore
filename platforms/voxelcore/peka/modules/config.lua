@@ -1,18 +1,18 @@
 return {
-    -- При разрушении ПК выбрасывать пустой корпус и всё содержимое его слотов
+    -- Drop an empty case and all installed parts when the block breaks.
     dropOnBreak = false,
-    -- Вставленная Creative USB даёт гостю доступ к миру
+    -- An inserted Creative USB grants the guest access to the world.
     creative = true,
-    -- Громкость внутренностей всех корпусов, от 0 до 100
+    -- Volume of internal components across all cases, from 0 to 100
     mechanicsVolume = 80,
-    -- Общий объём ОЗУ запущенных ПК в МиБ и число файлов виртуальных носителей в мире
+    -- Total RAM of running computers in MiB and the number of disk image files per world
     worldRamMiB = 96,
     volumeFiles = 65536,
-    -- При false доступна только локальная сеть внутри мира
-    -- При true нужен включённый выход на роутере и разрешение игрока для каждого адреса
+    -- With internet disabled, only the in-world network is available. External access also
+    -- requires a connected router and player approval for each address.
     internet = true,
-    -- Доля интервала серверного тика для всех открытых ПК вместе (проценты)
+    -- Percentage of the server tick shared by all open computers
     serverCpuPercent = 50,
-    -- Бюджет изображения и звука на одного игрока, КиБ/с
+    -- Per-player audio and video budget in KiB/s
     playerKiB = 512
 }

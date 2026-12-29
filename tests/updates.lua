@@ -1,4 +1,4 @@
--- Отдельные диски для командной строки и рабочего стола
+-- Use separate disks for the command line and desktop.
 return function(n,m,k,view,prompt,wait)
     local screen=require("peka:machine/console")
     local ethernet=require("peka:ethernet")
@@ -149,7 +149,7 @@ return function(n,m,k,view,prompt,wait)
             click(526,322)
             ready()
             shot("game")
-            -- При первом запуске распаковка данных идёт без перерисовки каталога
+            -- First launch extracts files without redrawing the catalog.
             local started=time.precise_time()
             press(526,322)
             local first,elapsed

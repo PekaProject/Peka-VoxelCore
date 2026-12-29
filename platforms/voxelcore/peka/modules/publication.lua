@@ -1,5 +1,4 @@
--- Пишем в свободное место,
--- перечитываем и только затем меняем выбор наличием маленькой метки.
+-- Write to the inactive slot and read it back before switching slots with a marker file.
 local M = {}
 
 function M.active(path)
@@ -27,8 +26,8 @@ function M.write(path, bytes)
         pcall(file.remove, dest)
         error(err, 0)
     end
-    -- Содержимое метки не используется. При отказе проверяем сам результат
-    -- переключения, чтобы случайно не удалить уже опубликованные данные.
+    -- Only marker presence matters. Check the actual selection after a failed switch before
+    -- deleting data.
     if dest == path then
         pcall(file.remove, flag)
     else

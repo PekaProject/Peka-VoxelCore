@@ -1,4 +1,4 @@
-"""Команды разработки Peka. Внешние процессы работают с отдельным профилем."""
+"""Run Peka development commands with a separate profile for external processes."""
 
 import argparse
 import json
@@ -59,7 +59,7 @@ def build(boot=None, label=None):
     firmware.build()
     if target.exists():
         shutil.rmtree(target)
-    # Личные диски не входят в поставку
+    # Exclude personal disks from distribution.
     shutil.copytree(
         ROOT / "platforms/voxelcore/peka",
         target,
@@ -96,7 +96,7 @@ def build(boot=None, label=None):
         '"{boot}"', json.dumps(label, ensure_ascii=False)
     )
     disk_api.write_bytes(text.encode("utf-8"))
-    # VoxelCore загружает модули из виртуальной файловой системы пакета.
+    # VoxelCore loads modules from the pack's virtual filesystem.
     pattern = re.compile(
         r'require\("((?:machine|vm|voxelcore\.peka\.modules)\.[a-z_]+)"\)'
     )
@@ -146,7 +146,7 @@ def run(cmd, cwd, env, log, timeout):
         raise SystemExit(f"Превышено время запуска, журнал в {log}") from exc
     log.write_bytes(proc.stdout)
     lines = proc.stdout.decode("utf-8", errors="replace").splitlines()
-    # GLFW сообщает об отсутствии оконных значков на macOS даже при штатном выходе
+    # On macOS, GLFW reports missing window icons even on normal exit.
     errors = []
     closing = False
     for s in lines:
@@ -161,8 +161,8 @@ def run(cmd, cwd, env, log, timeout):
                 and s.endswith("Cocoa: Regular windows do not have icons on macOS")
             ):
                 continue
-        # VoxelCore 0.33.1 прерывает блокирующий recv при явном закрытии
-        # тестового сокета. За пределами этих меток ошибка остаётся фатальной.
+        # VoxelCore 0.33.1 interrupts a blocking recv when the test closes its socket. Treat
+        # errors outside these markers as fatal.
         if closing and env.get("D2_NET") and s.startswith("[E]"):
             cancelled = {
                 "darwin": r"\[errno=9\]: Bad file descriptor$",
@@ -173,7 +173,7 @@ def run(cmd, cwd, env, log, timeout):
             ):
                 continue
         errors.append(s)
-    # При закрытии окна движок завершает Lua до возврата из sleep_until.
+    # Closing the window shuts down Lua before sleep_until returns.
     closed = (
         env.get("D2_PLAY") == "yes"
         and "D2_INTERACTIVE" in lines
@@ -369,7 +369,7 @@ def tests(args):
         if getattr(args, "system_image", None):
             shutil.copyfile(args.system_image, disks / "boot.img")
         if getattr(args, "monitors", False):
-            # Стенд загружается с A. Таблица нужна только в его временном профиле
+            # The fixture boots from A. Only its temporary profile needs this table.
             from volume import volume
 
             from system import examples, guest_compiler
@@ -425,7 +425,7 @@ def tests(args):
         if graphical:
             cmd.remove("--headless")
         if sys.platform == "darwin" and shutil.which("sandbox-exec"):
-            # Внешний движок может писать только в одноразовый профиль
+            # Restrict engine writes to the disposable profile.
             policy = (
                 "(version 1)(allow default)(deny file-write*)"
                 f"(allow file-write* (subpath {json.dumps(str(base), ensure_ascii=False)})"

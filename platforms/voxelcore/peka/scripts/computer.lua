@@ -89,7 +89,7 @@ function on_replaced(x, y, z)
 end
 
 function on_block_removed(x, y, z)
-    -- При смене формы N12 прежняя граница исчезает, а петли продолжают движение.
+    -- Swapping N12 shapes removes the old hitbox while the hinge keeps moving.
     local style = chassis.style(block.get(x, y, z))
     if style and style.layout.portable and require("peka:hinge").busy(chassis.key(x, y, z)) then return end
     monitors.mark(x, y, z)

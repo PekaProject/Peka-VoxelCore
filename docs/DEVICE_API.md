@@ -1,16 +1,18 @@
 # Device API
 
-Пак VoxelCore может добавить собственный компьютер, который игрок держит в руках. Пак поставляет предмет, модель, кнопки и загрузочный образ HDD. За запуск, экран, звук и сон отвечает Peka. При отключённом паке предмет не нужен остальным компьютерам.
+English · [Русский](ru/DEVICE_API.md)
 
-## Минимальный пример
+A VoxelCore pack can add a handheld computer. Supply the item, model, buttons and bootable hard drive image. Peka handles startup, display, sound and sleep. Other computers keep working with the pack disabled.
 
-Модуль `peka:device_api` версии 1 есть в [Peka 1.0.2](https://github.com/PekaProject/VoxelCore/releases/tag/peka-v1.0.2). Добавьте зависимость `!peka@>=1.0.2` в `package.json` своего пака. Здесь его идентификатор `player`.
+## Minimal example
 
-1. Объявите предмет `player:unit` со `stack-size` 1 и `script-name` `unit`. Задайте обычную модель для предмета в руке.
-2. Сохраните загрузочный образ в `disks/system.img`. Подойдёт [HDD с PekOS](https://github.com/PekaProject/PekOS/blob/main/docs/OS.md) со своим [стартовым меню](https://github.com/PekaProject/PekOS/blob/main/docs/DEVELOPMENT.md#своё-меню-и-своё-ядро).
-3. Положите модель включённого устройства в `models/player_live.vcm`. Добавьте `"models": ["player_live"]` в `preload.json`.
+[peka:device_api](../platforms/voxelcore/peka/modules/device_api.lua) version 1 ships with [Peka 1.0.2](https://github.com/PekaProject/VoxelCore/releases/tag/peka-v1.0.2). Add `!peka@>=1.0.2` as a dependency in `package.json`. This example uses the pack ID `player`.
 
-В `scripts/world.lua` зарегистрируйте устройство при загрузке мира.
+1. Declare `player:unit` with `stack-size` 1 and `script-name` set to `unit`. Assign a regular in-hand item model.
+2. Save your boot image as `disks/system.img`. Try a [PekOS hard drive](https://github.com/PekaProject/PekOS/blob/main/docs/OS.md) with a [custom startup menu](https://github.com/PekaProject/PekOS/blob/main/docs/DEVELOPMENT.md#your-own-menu-and-kernel).
+3. Put the powered model in `models/player_live.vcm`. Add `"models": ["player_live"]` to `preload.json`.
+
+Register the device as the world loads in `scripts/world.lua`.
 
 ```lua
 local devices = require("peka:device_api")
@@ -27,7 +29,7 @@ assert(devices.register {
 })
 ```
 
-В `scripts/unit.lua` передайте оба варианта ПКМ одному обработчику. Предмет остаётся в выбранном слоте.
+In `scripts/unit.lua`, send both right-click actions to the same handler. The item stays in its selected slot.
 
 ```lua
 local devices = require("peka:device_api")
@@ -41,45 +43,45 @@ function on_use_on_block(x, y, z, pid)
 end
 ```
 
-## Своя прошивка
+## Custom firmware
 
-Без поля `firmware` компьютер стартует с BIOS платы M1. Чтобы управлять экраном с первого кадра, положите программу [D2IR](https://github.com/PekaProject/D2/blob/main/docs/D2IR.md) в `programs/boot.d2` своего пака и добавьте `firmware = "boot.d2"` рядом с `image`. Укажите только имя файла. При регистрации Peka проверит программу, точку входа без аргументов и объём памяти.
+Without `firmware`, the computer boots the M1 BIOS. To control the display from the first frame, put a [D2IR](https://github.com/PekaProject/D2/blob/main/docs/D2IR.md) program in `programs/boot.d2` in your pack. Add `firmware = "boot.d2"` next to `image`. Supply only the file name. At registration Peka checks the program, its zero-argument entry point and memory requirements.
 
-Прошивка может сразу запустить систему с HDD. Найдите `D2_DEV_HDD` через `d2_device_at`, прочитайте [запись D2B1](https://github.com/PekaProject/Computer/blob/main/docs/BIOS.md#формат-d2b1) через [d2_read_boot_record](https://github.com/PekaProject/Computer/blob/main/computer/sdk/include/d2_boot.h) и передайте её поля контроллеру через `D2_BOOT`. Пример запроса есть в функции `boot` [штатной прошивки](https://github.com/PekaProject/Computer/blob/main/computer/firmware/bios.c). В случае успеха процессор продолжит работу с точки входа ядра. При ошибке прошивка получит код и сможет повторить попытку.
+Firmware can boot directly from the hard drive. Find `D2_DEV_HDD` with `d2_device_at`, read the [D2B1 record](https://github.com/PekaProject/Computer/blob/main/docs/BIOS.md#d2b1-format) with [d2_read_boot_record](https://github.com/PekaProject/Computer/blob/main/computer/sdk/include/d2_boot.h) and pass its fields to the controller using `D2_BOOT`. See `boot` in the [stock firmware](https://github.com/PekaProject/Computer/blob/main/computer/firmware/bios.c). On success, the CPU continues at the kernel entry point. On failure, firmware gets an error code and can retry.
 
-При выходе из сна продолжается сохранённая программа. Если после обновления пака изменились байты прошивки, Peka запустит устройство заново с его прежним диском.
+Waking resumes the saved program. If a pack update changes the firmware bytes, Peka restarts the device with its original disk.
 
-## Геометрия и управление
+## Geometry and controls
 
-Начало координат VCM находится в центре лицевой стороны, плоскость экрана на Z = 0. Ось X направлена вправо, Y вверх. Области в таблице Lua отсчитываются от левого верхнего угла корпуса вправо и вниз в тех же единицах. Для примера выше поверхность дисплея задаётся так.
+The VCM origin is the center of the front face. The display is at Z = 0. X points right and Y up. Regions in the Lua table start at the top left of the case and extend right and down in the same units. This surface matches the example above.
 
 ```text
 @rect from (16,-16,0) right (-32,0,0) up (0,32,0) texture "$signal" region (0,1,1,0) shading off
 ```
 
-Peka подставляет в `$signal` живой кадр. Если в `screen.pixels` указать штатную ширину кадра в пикселях, масштаб по возможности будет целым. При смене видеорежима сохраняются пропорции кадра и область ввода мыши.
+Peka replaces `$signal` with the live frame. Set `screen.pixels` to the native frame width in pixels for integer scaling when possible. Mode changes preserve the aspect ratio and mouse input area.
 
-- `key` - имя клавиши VoxelCore без `key:`. Нажатие мышью на кнопку передаётся клавиатуре гостевой системы. Имена в одной модели не должны повторяться.
-- `sleep` убирает устройство с сохранением сеанса. То же делает Shift + Esc.
-- Для анимации задайте текстуру `$enter` на подвижной части кнопки и имена двух текстур в её полях `texture` и `down`. Например, верхнюю часть можно сделать прозрачной при нажатии и показать утопленную клавишу под ней.
-- `pulse` в секундах задаёт длительность короткого щелчка для программ, читающих текущее состояние через `d2_key_down`. Если программа читает очередь `d2_keyboard`, оставьте это поле пустым.
+- `key` is a VoxelCore key name without `key:`. Clicking the button sends a guest keyboard event. Give each key a unique name within the model.
+- `sleep` puts the device away and saves the session, as does Shift + Esc.
+- To animate a button, use `$enter` on its moving part and put the two texture names in `texture` and `down`. For example, hide the top surface while pressed to reveal a recessed key beneath it.
+- `pulse` is a short press duration in seconds for programs reading the current state via `d2_key_down`. Leave it out for programs reading the `d2_keyboard` queue.
 
-## Положение в руке
+## In-hand position
 
-Обычно предмет в руке рисует VoxelCore. Чтобы при открытии устройство плавно поднималось из правого нижнего угла и при закрытии опускалось обратно, добавьте в таблицу регистрации поле `grip`.
+VoxelCore normally draws the held item. To raise the device from the lower right on opening and lower it again on closing, add `grip` to the registration table.
 
 ```lua
 grip = { scale = .005, pitch = -50, yaw = -15, roll = -10 },
 ```
 
-Для выключенного устройства возьмите геометрию рабочей модели с тем же центром и статическими текстурами. Во внешнем блоке VCM модели предмета задайте `@bone rotate (0,-90,0) scale (0.005,0.005,0.005)`. Лицевая сторона предмета направлена вдоль -X. Поле `scale` повторяет масштаб VCM, по нему Peka совмещает обе модели при смене состояния.
+For the powered-off item, use the same geometry and center as the active model with static textures. On the outer VCM block set `@bone rotate (0,-90,0) scale (0.005,0.005,0.005)`. The front faces -X. The `scale` field matches the VCM scale so Peka can align both models during the transition.
 
-Углы в градусах задают наклон по X, поворот по Y и крен по Z. Положение привязано к окну. При ходьбе устройство следует за движением камеры, а после подъёма экран остаётся неподвижным.
+Angles in degrees control pitch around X, yaw around Y and roll around Z. Position is relative to the window. The device follows the camera while walking. Once raised, the screen stays still.
 
-## Диски и состояние
+## Disks and state
 
-По умолчанию установлены M1, D2-100, 16 МиБ ОЗУ, видеокарта, звуковая карта и HDD. Чтобы изменить состав, передайте семь позиций `parts` в порядке платы, процессора, памяти A и B, видео, звука, HDD. Пустую позицию обозначайте `false`. Файл образа должен помещаться на HDD и состоять из целых секторов по 512 байт.
+The default configuration includes M1, D2-100, 16 MiB of RAM, graphics, sound and a hard drive. To change it, pass seven `parts` entries in order of board, processor, memory A and B, graphics, audio and hard drive. Use `false` for an empty slot. The image must fit on the drive and consist of whole 512-byte sectors.
 
-При первом включении Peka сохраняет исходный образ в `data/peka/images` внутри мира. Одинаковые образы хранятся один раз. У каждого предмета свои изменённые страницы HDD и снимок памяти. После замены образа в паке его получат новые устройства. Существующие продолжат работать со своим исходным образом.
+On first boot, Peka stores the base image under `data/peka/images` in the world. Identical images share one copy. Each item keeps its own changed disk pages and memory snapshot. Replacing the image in the pack affects new devices. Existing devices keep their base image.
 
-С `shared = true` доступна отдельная [папка обмена](https://github.com/PekaProject/Computer/blob/main/docs/HARDWARE.md#shared-usb). Её путь появится в подсказке предмета после первого включения. По умолчанию папка отключена.
+Set `shared = true` to enable a dedicated [shared folder](https://github.com/PekaProject/Computer/blob/main/docs/HARDWARE.md#shared-usb). Its path appears in the item tooltip after first boot. The folder is disabled by default.

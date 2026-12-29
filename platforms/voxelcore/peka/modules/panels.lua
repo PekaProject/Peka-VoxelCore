@@ -1,4 +1,4 @@
--- Проводка пересчитывается только при изменении блоков
+-- Rebuild wiring only when blocks change.
 local Panels={}
 local sides={{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}}
 local peripherals={keyboard=true,speakers=true}
@@ -20,7 +20,7 @@ local function contact(a,b)
     return a or b
 end
 
--- Две ветви к одному ПК дают один сигнал. При конфликте источников линия гаснет
+-- Two paths to the same computer carry one signal. Conflicting sources blank the line.
 local function wires(nodes)
     local buses={}
     for _,start in pairs(nodes) do
@@ -92,8 +92,8 @@ local function plane(nodes,buses,first,seen)
             source=source,output=anchor.output or 0}
 end
 
--- Соседние DM 140 остаются независимыми. Через D-Link один DM 140
--- может передать сигнал дальше на кабель или прямо на клавиатуру
+-- Adjacent DM 140 monitors stay independent. D-Link can relay the signal from one monitor to a
+-- cable or keyboard.
 local function desktop(p,source)
     return {id=p.kind..":"..p.key..":"..p.orientation,desktop=true,builtin=source==p,w=1,h=1,cells={p},
         center={p.x+0.5,p.y+0.5,p.z+0.5},u=p.u,v=p.v,normal=p.normal,source=source,output=p.output or 0}
@@ -104,7 +104,8 @@ function Panels.layout(nodes)
     local groups,map,speakers={},{},{}
     for _,p in pairs(nodes) do
         if p.kind=="desktop" or (p.kind=="computer" and p.glass) then
-            -- Встроенное стекло подключено к своей плате даже при конфликте на внешней линии.
+            -- The built-in display stays connected to its board even when the external line
+            -- conflicts.
             local g=desktop(p,p.kind=="computer" and p or buses[p].source)
             groups[#groups+1]=g
             map[p.key]=g
@@ -135,8 +136,8 @@ function Panels.layout(nodes)
     return groups,map,speakers
 end
 
--- Смотрим только на четыре блока вплотную к клавиатуре. Оба экрана
--- поворачиваются по горизонтали, у стены подходит любая её ячейка
+-- Check only the four blocks touching the keyboard. Both screens rotate horizontally and any wall
+-- tile can match.
 function Panels.facing(map,x,y,z)
     local k=map[Panels.key(x,y,z)]
     if not k or k.kind~="keyboard" or not k.source then return end
@@ -151,7 +152,7 @@ function Panels.facing(map,x,y,z)
     end
 end
 
--- Оба провода лежат на столе. Поворот pane сохраняет высоту над поверхностью
+-- Both wires lie flat. Rotating a pane preserves its height above the surface.
 local turns={{1,2,3,4,5,6},{6,5,3,4,1,2},{2,1,3,4,6,5},{5,6,3,4,2,1}}
 local sockets={}
 for y=0,4,4 do
@@ -170,7 +171,7 @@ function Panels.cable(nodes,p)
     local mask=0
     for i,d in ipairs(sides) do
         local n=neighbor(nodes,p,d,1)
-        -- Нижний контакт рисует блок под проводом
+        -- The block below the wire draws the bottom contact.
         if i~=4 and n then mask=mask+2^(i-1) end
     end
     if mask==0 and neighbor(nodes,p,sides[4],1) then return 12,0 end

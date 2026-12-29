@@ -30,7 +30,7 @@ local function spawn(device, name, x, y, z, arg)
     elseif arg then
         return nil, -22
     end
-    -- Считаем и объекты, оставшиеся после извлечения других флешек
+    -- Include objects left behind by other USB drives.
     local count = 0
     for uid in pairs(spawned) do
         if entities.exists(uid) then count = count + 1 else spawned[uid] = nil end
@@ -51,7 +51,7 @@ function M.reset()
     spawned = {}
 end
 
--- VoxelCore создаёт hud и gfx.weather после загрузки модулей мира
+-- VoxelCore creates hud and gfx.weather after loading world modules.
 function M.hud(add)
     for _, key in ipairs({ "get_current", "get_fall_intensity", "is_transition" }) do
         if gfx and gfx.weather then add("weather." .. key, "", gfx.weather[key]) end

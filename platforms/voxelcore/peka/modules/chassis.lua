@@ -1,4 +1,4 @@
--- Источником состава служит инвентарь блока, в том числе у готового ПК
+-- Read components from the block inventory even for prebuilt machines.
 local config = require("peka:config")
 local hardware = require("machine.hardware")
 local interior = require("peka:interior")
@@ -38,14 +38,14 @@ function M.valid(box)
     return block.get(box.x, box.y, box.z) == box.id and inventory.get_block(box.x, box.y, box.z) == box.inv
 end
 
--- inventory.set меняет предмет, но не отмечает чанк для записи. Запись поля
--- нужна и при замене деталей, которые не меняют внешний вид закрытого корпуса
+-- inventory.set does not mark the chunk dirty. Write a field even when a swap leaves the case
+-- looking the same.
 function M.changed(box)
     if box.hand then return box.hand.sync() end
     block.set_field(box.x, box.y, box.z, "installed", 1)
 end
 
--- Настройки хранятся на плате и переезжают вместе с ней
+-- Settings travel with the motherboard.
 local setupKey = "peka:bios"
 
 function M.settings(box)
@@ -67,7 +67,7 @@ function M.saveSettings(box, n)
     return writeBoard(box, setupKey, n)
 end
 
--- 0 - обычный фон, 1 - свободное время кадра, 2 - пауза после закрытия
+-- 0: normal, 1: use spare frame time, 2: pause when closed
 function M.background(box, mode)
     if box.remote then return box.mode end
     local key = "peka:background"
@@ -85,8 +85,8 @@ local function refresh(box)
     return box
 end
 
--- Геометрия корпуса в 1/64 блока. Разъёмы и отсеки одинаковы
--- у пустого и собранного ПК. Набор допустимых деталей определяет плата.
+-- Case geometry in 1/64 blocks. Both configurations share the same sockets and bays. The board
+-- decides which parts fit.
 local styles = {}
 local function cabinet(name, layout)
     styles["peka:" .. name] = { layout = layout }
@@ -108,12 +108,12 @@ cabinet("a14", {
     drive = {x=40, y=16.5, width=36},
     power = {51.5, 58.5, 4, 11}, reset = {45, 50, 5, 10},
     glass = {w=50/64, h=31.25/64, y=10/64, z=28.2/64, mode=5},
-    -- Смещения узлов относительно D2. Плата выше HDD, привод под экраном.
+    -- Offsets from the D2 layout. The board sits above the HDD and the drive below the display.
     mounts = {board={0,3,0}, hdd={0,-17,-33}, fdd={8,-23,3.5}, intake={0,22,-4}}
 })
 local notebook = {
     prefix = "peka_n12_", title = "Ноутбук N12", portable = true, quiet = true,
-    -- Смотрим прямо на соответствующий торец. Кнопки на верхней панели заданы в X,Z.
+    -- View each face head-on. Top buttons use X and Z.
     usb = {34, 43, y=5, z=57, left=true},
     drive = {x=27, y=5.75, width=30, right=56.5},
     power = {48, 55, 17.8, 23.6}, reset = {42, 47.5, 18, 23.2},
@@ -126,7 +126,7 @@ function M.style(id)
     return id >= 0 and styles[block.name(id)]
 end
 
--- В руке и на столе используются одни и те же слоты и заводская комплектация.
+-- Use the same slots and factory parts in hand and on the desk.
 function M.assemble(box, factory)
     if factory then
         for i, part in ipairs(M.factory) do
@@ -157,7 +157,7 @@ function M.get(x, y, z)
         open = open
     }
     if box.layout.portable then
-        -- Первый инвентарь даёт постоянный номер в пределах мира.
+        -- The first inventory supplies a stable ID within this world.
         box.serial = block.get_field(x, y, z, "serial")
         if not box.serial or box.serial <= 0 then
             box.serial = inv
@@ -191,7 +191,7 @@ end
 function M.power(box, on)
     if box.hand then return end
     lights[box.key] = on and box.inv or nil
-    -- Крышку могли снять уже после включения
+    -- The cover may have been removed after power-on.
     if M.valid(box) then M.present(box.x, box.y, box.z) end
 end
 
@@ -204,12 +204,11 @@ function M.present(x, y, z)
     if box then return appearance(box) end
 end
 
--- При block.place младший пользовательский бит задаёт снятую крышку.
--- Только при первой установке это также означает пустой корпус.
+-- The low user bit means the cover is off. Only the first placement also interprets it as an
+-- empty case.
 M.emptyState = 0x100
 
--- Движок списывает предмет до on_placed. При отказе в установке метка
--- не должна перейти к следующему предмету.
+-- The engine consumes the item before on_placed. Discard its marker if placement fails.
 local shells = {}
 function M.emptyItem(pid, id)
     shells[pid] = id
@@ -261,7 +260,7 @@ local function put(inv, slot, id, data)
     end
 end
 
--- Один клик достаёт только один предмет. У заполненного привода сначала выходит носитель.
+-- Take one item per click. Eject the medium before removing a loaded drive.
 function M.action(box, index, part)
     local parts = box.parts
     if index == hardware.bay and (hardware.media[part] or not part and parts.medium) then
@@ -275,7 +274,7 @@ function M.action(box, index, part)
     return "part"
 end
 
--- Выбранная деталь и содержимое слота могли измениться, пока игрок смотрел на панель
+-- The held part and the slot may have changed while the panel was open.
 function M.exchange(box, pid, index, choice, pc, hand)
     if not M.valid(box) or not hardware.slots[index] then return nil, "Корпус недоступен" end
     if pc and pc.stalled then pc = nil end
@@ -302,7 +301,7 @@ function M.exchange(box, pid, index, choice, pc, hand)
         if id ~= 0 and count ~= 1 then return nil, "Проверьте количество деталей" end
         old, saved = id, inventory.get_all_data(box.inv, index - 1)
     end
-    -- VoxelCore при закрытии возвращает предмет с курсора в свободную ячейку
+    -- VoxelCore moves the cursor item to a free slot when the panel closes.
     if hand and old ~= 0 then
         local free = inventory.find_by_item(bag, 0)
         if not free or free < 0 then return nil, "Освободите место в инвентаре" end
@@ -356,7 +355,7 @@ function M.exchange(box, pid, index, choice, pc, hand)
     return true
 end
 
--- Разъёмы корпуса не входят в состав платы и не зависят от дисковода
+-- Case ports are independent of the motherboard and floppy drive.
 function M.flash(box, pid, port, insert, pc)
     local slot = usb.slot(port)
     if not slot or not M.valid(box) then return false end
@@ -401,7 +400,7 @@ function M.broken(x, y, z)
             inventory.set(box.inv, i - 1, 0, 0)
         end
     end
-    -- Корпус не должен выдавать заводской комплект при повторной установке
+    -- Placing a case again must not grant a second set of parts.
     drop({ x + 0.5, y + 0.5, z + 0.5 }, block.get_picking_item(box.id), 1, { ["peka:empty"] = true })
     interior.remove(box.key)
 end

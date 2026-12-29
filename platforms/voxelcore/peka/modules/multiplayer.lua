@@ -1,5 +1,4 @@
--- Роль действует ровно один мир. Остальные модули не знают адаптер
--- и не загружают сервер или клиент при импорте.
+-- The role lasts one world. Defer loading the client or server until the adapter selects it.
 local M = {}
 
 function M.close()

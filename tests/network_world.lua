@@ -1,4 +1,4 @@
--- Роутер мода и сеть движка. Доступ к GitHub Pages только для test:update --live
+-- Use the mod router and engine network. Only test:update --live contacts GitHub Pages.
 return function(a,blank,pid,ticks,shoot,loadHdd,app,test,choose)
     local mode=os.getenv("D2_NET")
     local ethernet=require("peka:ethernet")
@@ -58,7 +58,7 @@ return function(a,blank,pid,ticks,shoot,loadHdd,app,test,choose)
         end
         loadHdd(box)
         if mode~="play" then assert(chassis.saveSettings(box,3)) end
-        -- Во время проверки окна обе ОС запускаются без открытого монитора
+        -- Boot both systems with their monitors closed for the window test.
         if mode=="display" or mode=="update" then assert(chassis.background(box,1)) end
         assert(terminal.start(box))
     end
@@ -167,8 +167,8 @@ return function(a,blank,pid,ticks,shoot,loadHdd,app,test,choose)
         untilReady("Подключение через PekOS",function() return n.wifi and n:find(m.name)==m end,n.pc)
         ticks(5)
         shoot("net-wifi")
-        -- Подключённый провод оставляет те же флаги M1 и адрес при смене
-        -- сохранённой сети другой программой. Проверяем обновление без F5.
+        -- Changing the saved network from another program leaves the wired address and M1 flags
+        -- intact. Check that the view refreshes without F5.
         place(1,0,"net_cable")
         untilReady("Сеть поверх кабеля",function() return n.line and not n.wifi end)
         local scans=0
@@ -231,7 +231,7 @@ return function(a,blank,pid,ticks,shoot,loadHdd,app,test,choose)
     end
     prompt(n.pc)
     prompt(m.pc)
-    -- При закрытии VoxelCore 0.33.1 может вывести EBADF или WSAEINTR из потока recv
+    -- On shutdown VoxelCore 0.33.1 may report EBADF or WSAEINTR from the recv thread.
     local bridge=n.world.bridge
     local drop=bridge.drop
     function bridge:drop(socket)
@@ -338,7 +338,7 @@ return function(a,blank,pid,ticks,shoot,loadHdd,app,test,choose)
     n.pc:input("net get "..url.."/terminal\r")
     prompt(n.pc,"│風↖│")
     local cells=n.pc.card[0].text.cells
-    -- Два столбца для иероглифа и один для стрелки
+    -- Two columns for the ideograph and one for the arrow
     local ink=string.char(185,84,13,0)
     local start=assert(cells:find(ink,1,true))
     for i=1,2 do assert(cells:sub(start+i*16,start+i*16+3)==ink) end
@@ -467,7 +467,7 @@ return function(a,blank,pid,ticks,shoot,loadHdd,app,test,choose)
     terminal=require("peka:terminal")
     chassis=require("peka:chassis")
     a=assert(chassis.get(x,y,z))
-    -- Проверяем первый доступ к роутеру без предварительных событий о блоках
+    -- Access the router before any block events arrive.
     ethernet.reset()
     ethernet.sync(x+2,y,z)
     assert(view().name=="Lab" and view().password=="test" and not view().internet and view().total==0)

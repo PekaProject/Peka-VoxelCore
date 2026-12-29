@@ -1,5 +1,5 @@
--- У переносного ПК временный инвентарь. Его номер при первом включении
--- становится номером устройства в мире и сохраняется при смене слота.
+-- On first boot the temporary inventory ID becomes the device ID and follows the handheld between
+-- slots.
 local chassis = require("peka:chassis")
 local terminal = require("peka:terminal")
 local mechanics = require("peka:mechanics")
@@ -18,7 +18,7 @@ function handheld.contents(box)
     return data
 end
 
--- Порядок предметов при загрузке паков может измениться. Проверяем имена до переноса.
+-- Pack load order can change item IDs. Check names before transfer.
 function handheld.selected(pid, name, key)
     local bag, slot = player.get_inventory(pid)
     local id, count = inventory.get(bag, slot)
@@ -87,7 +87,7 @@ function handheld.use(pid, name, key, blockId, device)
         function box.hand.valid()
             if active ~= box or player.get_inventory(pid) ~= bag then return false end
             if matches(slot) then return true end
-            -- После отказа записи игрок мог переложить предмет в другой слот.
+            -- The player may have moved the item after a failed write.
             for i = 0, inventory.size(bag) - 1 do
                 if matches(i) then slot = i return true end
             end

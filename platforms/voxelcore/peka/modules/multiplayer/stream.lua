@@ -1,5 +1,4 @@
--- Надёжный транспорт сохраняет порядок. До трёх коротких кадров могут
--- идти подряд, но суммарно не больше двух фрагментов без подтверждения.
+-- Ordered delivery allows up to three short frames in flight within a two-fragment ACK window.
 local wire = require("peka:multiplayer/wire")
 local video = require("peka:multiplayer/video")
 local Tx, Rx = {}, {}
@@ -27,8 +26,8 @@ function Tx:ack(seq, offset)
     end
 end
 
--- Зрители с одной базой делят кодирование кадра. Кэш живёт один проход
--- планировщика и не удерживает ни экраны, ни выключенные ПК.
+-- Viewers with the same base share an encoding for one scheduler pass. Drop the cache before it
+-- can retain idle displays or stopped machines.
 function Tx:prepare(cache)
     local view = self.encoding
     if not view then
@@ -80,8 +79,8 @@ function Tx:step(now, fps, budget, cache, send)
         if self.pending ~= f then return used end
     end
     if f.sent == f.size then
-        -- У клиента уже в очереди вся база для следующей дельты. Ждём
-        -- только счётчики ACK, без копий промежуточных RGBA в окне.
+        -- The client has queued the complete base for the next delta. Keep ACK counters instead
+        -- of intermediate RGBA copies.
         self.frame, self.w, self.h, self.base = f.frame, f.w, f.h, f.seq
         self.pending, f.data, f.frame = nil, nil, nil
     end
@@ -97,7 +96,7 @@ local function reject(self)
     return 0
 end
 
--- Сборка атомарна. Ошибка оставляет на стекле последний целый кадр.
+-- Publish only complete frames. On failure keep the previous one visible.
 function Rx:read(seq, base, offset, total, chunk)
     if seq == 0 or total > video.limit or #chunk == 0 or #chunk > wire.chunk
         or offset + #chunk > total or (base ~= 0 and base ~= self.seq) then return reject(self) end

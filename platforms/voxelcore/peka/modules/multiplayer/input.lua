@@ -5,7 +5,7 @@ local text = require("machine.text")
 local M = {}
 local half, word = wire.half, wire.word
 
--- Объект для штатного HUD. Никакого процессора, дисков или сетевых карт.
+-- The HUD needs a view of the machine without a local CPU, disk or network card.
 local Display = { input = text.input }
 Display.__index = Display
 
@@ -22,7 +22,7 @@ function Display:output(head)
 end
 
 function Display:keyboard(mask, bank)
-    -- Событие Escape из GUI может целиком уместиться между опросами.
+    -- GUI Escape can fall between polls.
     if not bank then self.escape = true end
     local k = self.keyboardState[bank or 0]
     if k.mask ~= mask then self.changed = true end
@@ -67,7 +67,7 @@ local function signed(s, i)
     return n >= 32768 and n - 65536 or n
 end
 
--- Сначала проверяем весь пакет, затем меняем состояние платы.
+-- Validate the entire packet before touching board state.
 local function valid(flags, a, b, c, d, points, data)
     local chars = #data - points * 10
     if flags >= 32 or math.max(a, b, c) > 2147483647 or d > 2097151
@@ -95,8 +95,7 @@ function M.apply(pc, flags, a, b, c, d, points, data)
     return true
 end
 
--- Курсор передаётся при смене формы. Движение остаётся локальным
--- даже при большом времени ответа сервера.
+-- Send the cursor only when its shape changes. Keep motion local to avoid a round trip.
 function M.cursor(view, w, h, x, y, offset, part)
     if w == 0 and h == 0 then view.card, view.shape = nil, nil return end
     if w > 128 or h > 128 or x >= w or y >= h or #part == 0 or offset + #part > w * h * 4 then return end

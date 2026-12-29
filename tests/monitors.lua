@@ -1,4 +1,4 @@
--- Этот же стенд можно открыть вручную через task os -- --monitors
+-- Open this setup manually with task os -- --monitors.
 local M={}
 local monitors=require("peka:monitors")
 
@@ -6,7 +6,7 @@ function M.setup(box,pid,frames)
     local x,y,z=box.x,box.y,box.z
     local cable=block.index("peka:d_link")
     local monitor=block.index("peka:monitor")
-    -- Убираем пустой корпус из прохода
+    -- Move the empty case out of the aisle.
     block.set(x,y,z+2,0,0)
     for i=-5,5 do
         for j=-1,1 do block.set(x+i,y-1,z+j,block.index("base:planks"),0) end
@@ -165,7 +165,7 @@ function M.check(box,pid,pc,input,wait,shoot,frames,test,reopen,floppy)
     frames(3)
     screen=gui.get_env("peka:display").document
     assert(screen.screen.src==left().texture and screen.frame.src=="gui/pt80")
-    -- У PT 80 своя рамка, но тот же кадр, что и у внешних копий
+    -- The PT 80 has its own bezel but mirrors the same frame.
     block.destruct(x-1,y,z,pid)
     block.destruct(x,y+1,z,pid)
     wait("Переход на PT 80",function()

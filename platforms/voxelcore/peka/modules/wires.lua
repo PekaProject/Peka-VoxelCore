@@ -1,4 +1,4 @@
--- Пересчёт по изменению блоков. Адреса и сокеты не зависят от порядка обхода
+-- Rebuild on block changes. Addresses and sockets must survive changes in traversal order.
 local key = require("voxelcore.peka.modules.panels").key
 local sides = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } }
 local Wires = {}

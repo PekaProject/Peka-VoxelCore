@@ -1,4 +1,4 @@
--- Ставим с реальных предметов. HDD и обе смены диска проходят через инвентарь VoxelCore
+-- Use VoxelCore inventory items for the HDD and both disk swaps.
 return function(box,pid,case,pack)
     local lab=require("peka:platform")
     local bus=require("peka:machine/bus")

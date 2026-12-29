@@ -58,7 +58,7 @@ end
 
 function screen_click(button)
     if handheld and handheld.device then return handView.click(button) end
-    -- Клики мыши, запрошенные программой, всегда принадлежат ей
+    -- An application that requests mouse input owns the clicks.
     if button==1 and not keyboard and controls.freePointer() then
         local now=time.precise_time()
         if lastClick and now-lastClick<.32 then
@@ -194,7 +194,7 @@ function toggle_power()
 end
 
 function on_open(x,y,z,head,mx,my,mz,external)
-    -- Движок дополняет пропущенные аргументы нулями
+    -- The engine fills omitted arguments with zeros.
     lastClick=nil
     handheld=external==7 and portable.held() or nil
     if handheld and handheld.device then return handView.open(document,handheld,consent) end
@@ -206,7 +206,7 @@ function on_open(x,y,z,head,mx,my,mz,external)
         selected,target=require("peka:monitors").target(mx,my,mz)
         if selected then head=selected.output end
     end
-    -- Переносной PT 80 и прямой запуск не привязаны к блоку экрана.
+    -- The portable PT 80 and direct launch have no display block.
     position=(not handheld and external and external~=0 and external~=3) and {x,y,z,head,mx,my,mz} or {x,y,z}
     model=bezel.open(document,handheld and 6 or external)
     document.cabinet.tooltip=notebook and "Закрыть крышку" or "Открыть корпус"

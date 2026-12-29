@@ -1,4 +1,4 @@
--- Два небольших образа из tools/development.py. Настоящие диски для этой проверки не нужны
+-- Use two small images from tools/development.py in place of full disks.
 return function(box,pid,case,choose,pack)
     local api=require("peka:disk_api")
     local storage=require("peka:storage")
@@ -11,7 +11,7 @@ return function(box,pid,case,choose,pack)
     assert(item.icon(item.index(tools))=="items:d2dev_tools" and item.icon(item.index(source))=="items:d2dev_source")
     local spec={item=tools,image="tools.img",sectors=32768,label="Peka Dev"}
     assert(api.register(spec))
-    -- У штатных дисков одинаковая ёмкость. Для проверки замены задаём SRC 32 МиБ.
+    -- The standard disks share a capacity. Give SRC 32 MiB to distinguish the replacement.
     local large={item=source,label="Исходники PekOS",image="source.img",sectors=65536}
     assert(api.image(source)==pack..":disks/source.img")
     api.clear()
@@ -44,7 +44,7 @@ return function(box,pid,case,choose,pack)
     assert(drive.caps==5 and drive.value==65536 and box.parts.medium==source)
     local active=drive.disk
     assert(active:transfer(0,1)==string.rep("Q",512))
-    -- Если в паке пропал файл, обмен возвращает обе вещи на прежние места
+    -- A missing pack file must return both items to their original slots.
     api.clear()
     assert(not api.image(tools) and not hardware.accepts(box.parts,source))
     for _,bad in ipairs({"../tools.img","other:tools.img","a/b.img",""}) do
@@ -58,7 +58,7 @@ return function(box,pid,case,choose,pack)
     assert(item.name(inventory.get(bag,8))==tools and require("peka:bay").read(box).name==source)
     assert(drive.disk==active and active:transfer(0,1)==string.rep("Q",512))
     assert(case.exchange(box,pid,8,nil,pc) and not active.store and not drive.disk)
-    -- С тем же паком оба обычных носителя должны остаться чистыми и доступными для записи
+    -- Both regular disks should stay blank and writable with this pack loaded.
     for _,name in ipairs({"d2_data","d2_data32"}) do
         local id=item.index("peka:"..name)
         inventory.set(bag,7,id,1)

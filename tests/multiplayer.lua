@@ -1,4 +1,4 @@
--- Публичная проверка не требует транспортного пака или второго профиля.
+-- Run without a transport pack or a second profile.
 return function(lab)
     local wire = require("peka:multiplayer/wire")
     local video = require("peka:multiplayer/video")
@@ -19,8 +19,8 @@ return function(lab)
         assert(not wire.label(s))
     end
 
-    -- После одностороннего сброса повторное приветствие обновляет
-    -- подписки на том же транспорте. Контрольный запрос их не теряет.
+    -- After a unilateral reset, a new handshake refreshes subscriptions on the same connection. A
+    -- probe must preserve them.
     local link = { player = function() return 1 end }
     local host = require("peka:multiplayer/server").new(link)
     local client = require("peka:multiplayer/client").new(link)
@@ -37,7 +37,7 @@ return function(lab)
     u.reply = 0
     host:receive("peer", wire.pack("H", client.connection))
     assert(not u.known.test and client.connection ~= connection)
-    -- Ответ на последнюю команду пришёл после закрытия окна.
+    -- The last reply arrived after the window closed.
     local function settings(id, revision)
         client:receive(wire.pack("l", id, revision, 0, 0, 0, 0, "LAN\0"))
     end
@@ -50,7 +50,7 @@ return function(lab)
     assert(client.session.id == 19)
     client:close(true)
 
-    -- Всплеск ввода не должен остановить поток изображения и звука.
+    -- An input burst must leave audio and video flowing.
     local acked
     u.streams[7] = { ack = function(_, seq, n) acked = seq == 4 and n == 16 end }
     u.audioSeq, u.tokens, u.received = 5, 0, lab.time()
@@ -60,7 +60,7 @@ return function(lab)
     host:reset()
     assert(not next(host.users))
 
-    -- Все разрешения, оба пути кодирования, включая последний пиксель.
+    -- Check every resolution and both encoders down to the last pixel.
     for _, size in ipairs(require("peka:machine/video").modes) do
         local w, h = unpack(size)
         local frame = string.rep("\0\128\255\14", w * h)
@@ -120,7 +120,7 @@ return function(lab)
     finish()
     assert(rx.frame == frame and step(40) == 0)
 
-    -- Короткие кадры проходят без ожидания полного сетевого оборота.
+    -- Short frames should advance without a full round trip.
     for i = 1, 4 do
         pixels[i] = -100 - i
         frame = Bytearray_as_string(pixels.bytes)
@@ -132,7 +132,7 @@ return function(lab)
     step(45)
     finish()
     assert(rx.frame == frame)
-    -- Потеря базы при нескольких ожидаемых ACK отменяет всю цепочку.
+    -- Losing the base invalidates the entire pending ACK chain.
     for i = 1, 3 do
         pixels[i] = -200 - i
         frame = Bytearray_as_string(pixels.bytes)
@@ -145,8 +145,8 @@ return function(lab)
     finish()
     assert(rx.frame == frame)
 
-    -- Один из двух зрителей вообще не отвечает. Начальный кадр
-    -- кодируется один раз, но у каждого свой предел неподтверждённых байтов.
+    -- One viewer never replies. Encode the first frame once but track each viewer's outstanding
+    -- bytes separately.
     local slow, fast = stream.sender(2, pc, 0), stream.sender(3, pc, 0)
     local decoded, cache, queued = stream.receiver(), {}, 0
     local function blocked() queued = queued + 1 end

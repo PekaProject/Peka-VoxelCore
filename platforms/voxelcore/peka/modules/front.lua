@@ -1,4 +1,4 @@
--- Координаты органов управления в той же сетке 64x64, что и у модели корпуса
+-- Controls use the same 64x64 grid as the case model.
 local chassis=require("peka:chassis")
 local hardware=chassis.hardware
 local terminal=require("peka:terminal")
@@ -25,7 +25,7 @@ local function drive(box,x,y)
     return "drive"
 end
 
--- Сверху доступны те же гнёзда по меткам вдоль клавиатуры.
+-- The markings along the keyboard expose the same sockets from above.
 local function deck(box,x,z,insert)
     local panel=box.layout
     if inside(panel.power,x,z) then return "power" end
@@ -96,7 +96,8 @@ function front.clear()
     held,motion=nil,nil
 end
 
--- При удержании ПКМ повторное событие не должно выключить ПК или забрать закрывшийся ноутбук.
+-- Ignore held right-click repeats that could turn the machine off or pick up a just-closed
+-- laptop.
 function front.latch()
     if input.is_pressed("mouse:right") then held=true end
 end
@@ -109,7 +110,7 @@ function front.press(box,pid,choice)
     local insert=choice and devices.accepts(choice.id)
     if choice and not insert and not box.layout.glass then return end
     local action,port=target(box,pid,insert)
-    -- Клик по экрану не должен менять носитель, оставшийся в руке.
+    -- A screen click must leave held media alone.
     if action=="screen" then
         front.latch()
         monitors.interact(box.x,box.y,box.z)
@@ -150,7 +151,7 @@ function front.press(box,pid,choice)
     if motion then motion.move(0) end
     motion={move=interior.press(box,action),start=time.precise_time()}
     local powered=terminal.powered(box)
-    -- При холодном запуске щелчок уже есть в записи включения
+    -- The cold boot recording already includes the click.
     if action=="reset" then
         mechanics.play(box,"socket",1.24,.92)
     elseif powered or box.remote or terminal.asleep(box) or not terminal.plan(box) then

@@ -1,4 +1,4 @@
--- Источники звука корпуса принадлежат миру. Звуковая карта гостя от них не зависит
+-- The world owns the case sounds independently of the guest sound card.
 local M={}
 local interior=require("peka:interior")
 local settings=require("peka:preferences")
@@ -52,8 +52,8 @@ function M.reset()
     nextTick=0
 end
 
--- Открытый монитор сохраняет стереопанораму. В фоне играет одна пара ближайших
--- включённых колонок, даже когда к одному ПК подключено несколько пар
+-- An open monitor preserves stereo. In the background play only the nearest enabled speaker pair
+-- per computer.
 function M.route(pc,x,y,z)
     if not pc.sound then return end
     if pc.sound.output and pc.sound.output.remote then
@@ -85,8 +85,8 @@ function M.volume()
     for pc in pairs(running) do M.route(pc) end
 end
 
--- Короткую серию секторов слышно как одно перемещение головки.
--- У каждого ПК своя последовательность, без обращения к ГСЧ игры
+-- Short sector bursts sound like one seek. Keep a per-machine sequence independent of the game's
+-- RNG.
 local function variation(pc)
     pc.noise=(pc.noise*25173+13849)%65536
     return pc.noise/65536
@@ -136,7 +136,7 @@ local function update(pc,now,gain)
         end
     else silence(pc) end
     pc.traffic=bytes
-    -- Сигнал только после первого кадра прошивки. При выходе из сна POST отсутствует
+    -- Beep after the first firmware frame. Resuming from sleep skips POST.
     if pc.post and pc.frames>pc.post then
         if pc.audible then play(pc.box,"post",1,gain) end
         pc.post=nil
@@ -145,7 +145,7 @@ local function update(pc,now,gain)
     motor(pc,hdd,now,gain)
 end
 
--- До четырёх слышимых корпусов. Под крышкой вращаются только установленные детали
+-- Play at most four nearby cases. Only installed parts spin under the cover.
 function M.tick()
     if not next(running) or not hud then return end
     local now=time.precise_time()

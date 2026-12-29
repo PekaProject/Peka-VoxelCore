@@ -1,4 +1,4 @@
--- Снимок принадлежит корпусу в конкретном мире. Данные HDD остаются в volumes
+-- Each snapshot belongs to a case in one world. HDD data stays in volumes.
 local H = require("machine.hibernate")
 local publication = require("peka:publication")
 local M = {}
@@ -64,7 +64,7 @@ local function read(name, n)
     return bytes
 end
 
--- Проверку большой программы можно растянуть на несколько кадров
+-- Large programs can take several frames to verify.
 function M.wake(pc, pool, loader)
     if H.diskError(pc) then return end
     local name = publication.active(path(pc.box))

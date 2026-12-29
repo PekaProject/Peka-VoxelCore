@@ -11,7 +11,7 @@ local cells, requests, spawns = 64, 256, 2
 
 local function allowed(ctx)
     if multiplayer.transport then return false end
-    -- Стандартное правило появляется при открытии HUD. В headless его может не быть
+    -- The default rule appears when the HUD opens and may be absent on a headless server.
     local cheats = rules.get("allow-cheats")
     return config.creative and (cheats == true or cheats == nil and vc.is_headless()) and ctx.connected()
 end
@@ -39,7 +39,7 @@ local function finish(device, i, status)
     device.ctx.emit(table.concat({ "job", job.number, status, job.index, job.changed }, "\t"))
 end
 
--- Общий бюджет на мир. Внутри тика даём каждому занятому разъёму по восемь блоков
+-- Share the world budget in batches of eight blocks per active port within a tick.
 function Creative.tick()
     cells, requests, spawns = 64, 256, 2
     if #active == 0 then return end
@@ -81,7 +81,7 @@ local function enqueue(d, ...)
     return job.number
 end
 
--- Сигнатуры задают число аргументов. s - имя, i - координата блока, u - номер, n - число
+-- Signatures encode arity and types. s = name, i = block coordinate, u = ID, n = number.
 local function add(name, args, fn, device)
     if not fn then return end
     local optional = args:sub(-1) == "?"
@@ -179,7 +179,7 @@ function Device:request(op, data, cap)
         end
     end
     if #args < m.min then return nil, -22 end
-    -- До изменения мира проверяем, что номер задания или сущности поместится в ответ
+    -- Check that the job or entity ID will fit in the reply before changing the world.
     if cap == 0 or (name == "block.fill" or name == "block.replace") and cap < #tostring(self.serial + 1) then
         return nil, -90
     end

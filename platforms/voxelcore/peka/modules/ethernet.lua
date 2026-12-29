@@ -25,8 +25,8 @@ function M.reset()
 end
 M.reset()
 
--- Счётчик задаёт имя по умолчанию. Идентификатор также меняется, если игрок
--- целиком удалил каталог и создал новую сеть с прежним именем.
+-- The counter supplies the default name. A network recreated under an old name after directory
+-- removal needs a fresh ID.
 local function newId()
     return ("%d.%.0f.%08x"):format(catalog.serial,time.precise_time()*1e6,math.random(0,2147483646))
 end
@@ -245,7 +245,7 @@ function M.request(pc)
     end
 end
 
--- И за монитором, и на роутере игрок видит адрес из проверенного запроса
+-- Show the verified request address on both the monitor and the router.
 function M.describe(doc,q)
     doc.source.text=q.name.."    "..q.ip
     doc.direction.text=(q.incoming and "Входящий " or "Исходящий ")..q.protocol

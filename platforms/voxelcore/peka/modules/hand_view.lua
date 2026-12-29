@@ -1,5 +1,5 @@
--- VoxelCore рисует предмет после мира с отдельным буфером глубины.
--- В плоскости экрана модели z=0. Координаты кнопок отсчитываются от левого верхнего угла.
+-- VoxelCore draws the held item after the world with a separate depth buffer. The screen lies at
+-- z=0 with button positions measured from the top left.
 local controls = require("peka:controls")
 local terminal = require("peka:terminal")
 local view = {}
@@ -15,7 +15,7 @@ function view.scale(spec, w, h)
     local normal = math.min(w * .89 / spec.width, h * .86 / spec.height)
     local glass = spec.screen
     if not glass.pixels then return normal end
-    -- Ради целого масштаба можно слегка сократить поля вокруг корпуса.
+    -- Trim the margins slightly to keep an integer scale.
     local limit = math.min(w * .95 / spec.width, h * .92 / spec.height)
     local integer = math.floor(glass.w * limit / glass.pixels) * glass.pixels / glass.w
     return integer >= normal * .88 and integer or normal
@@ -48,8 +48,7 @@ function view.click(button)
     local b = button == 1 and hit()
     if not b then return controls.click(surface, button) end
     if b.key == "sleep" then return controls.leave() end
-    -- Клавиатура запоминает фронт нажатия. Продлеваем только те кнопки,
-    -- которые приложение опрашивает по текущему состоянию без очереди.
+    -- The keyboard queues key presses. Stretch only buttons polled for their current state.
     local state = pressed["key:" .. b.key]
     state.tap = true
     state.pulse = time.precise_time() + (b.pulse or 0)
@@ -59,8 +58,8 @@ local function sway(offset, axis, h)
     return math.max(-.12, math.min(.12, vec3.dot(offset, axis))) * h * .1
 end
 
--- Одна траектория в обе стороны. Внизу VoxelCore рисует модель предмета
--- в единицах мира, при игре модель с экраном задана в единицах корпуса.
+-- Use one path in both directions. The resting item uses world units and the raised display uses
+-- case units.
 local function pose(spec, w, h, down, worldModel)
     local grip = spec.grip
     local cam = cameras.get("core:first-person")
@@ -73,20 +72,20 @@ local function pose(spec, w, h, down, worldModel)
     elseif grip then
         local resting = math.min(.25 * w / spec.width, .25 * h / spec.height, .44 * h / spec.width)
         local x = math.min(w / 2 - .74 * spec.width * resting, .61 * h)
-        -- У панели VoxelCore шаг ячейки 52 пикселя, верх в 65 пикселях от низа.
+        -- VoxelCore hotbar cells are 52 pixels apart and start 65 pixels above the bottom.
         local playerId = hud.get_player()
         local overlap = math.max(0, 26 * player.get_hotbar_size(playerId) - x)
         local clearance = 72 + .52 * spec.height * resting + .3 * overlap
         local y = h / 2 - math.max(.9 * spec.height * resting, .18 * h, clearance)
-        -- У стандартного персонажа глаза на 0.7 блока выше центра. Берём только
-        -- фактическое движение камеры, с учётом отключённой тряски в настройках.
+        -- Default eyes sit 0.7 blocks above center. Use actual camera motion to respect the view
+        -- bobbing setting.
         local offset = vec3.sub(cam:get_pos(), {player.get_pos(playerId)})
         offset[2] = offset[2] - .7
         x = x - sway(offset, cam:get_right(), h)
         y = y + sway(offset, cam:get_up(), h)
         local t = down * down * (3 - 2 * down)
         s = (s + (resting - s) * t) * factor
-        -- Поднимаем ближний угол раньше, чем корпус приблизится к камере.
+        -- Raise the near corner before the case reaches the camera.
         mat = mat4.translate(mat4.idt(), {x * t * (1+t) * .5 * factor, -y * t*t * factor, -depth})
         mat4.rotate(mat, {0,0,1}, grip.roll * t, mat)
         mat4.rotate(mat, {0,1,0}, grip.yaw * t, mat)
@@ -98,7 +97,7 @@ local function pose(spec, w, h, down, worldModel)
         s = s * factor
     end
     if worldModel then
-        -- У предмета лицевая сторона смотрит вдоль -X, у рабочего экрана вдоль +Z.
+        -- The held item faces -X. The active display faces +Z.
         s = s / grip.scale
         mat4.rotate(mat, {0,1,0}, 90, mat)
     end
@@ -148,8 +147,8 @@ local function hand()
     end
 end
 
--- До запуска оболочки у BIOS и терминала может быть другое соотношение сторон.
--- В родном режиме экран передаётся на модель без копирования строк.
+-- The BIOS and terminal can use a different aspect ratio. Native mode sends the display straight
+-- to the model without copying rows.
 local function frame(pixels, w, h)
     if width ~= w or height ~= h then
         if canvas then canvas:unbind_texture() end

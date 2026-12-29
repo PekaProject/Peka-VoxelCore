@@ -1,4 +1,4 @@
--- Графическая проверка открывает отдельный одноразовый мир
+-- Open a disposable world for this display test.
 local function main()
     if os.getenv("D2_LARGE_JIT")=="yes" then
         assert(loadstring(file.read("script:jit_profile.lua"),"@tests/jit_profile.lua"))()
