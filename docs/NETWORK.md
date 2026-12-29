@@ -2,7 +2,7 @@
 
 Для двух компьютеров хватит одного блока Ethernet между корпусами. Если они в разных концах мира, поставьте роутер. На каждом ПК нажмите на значок сети рядом с часами и подключитесь к одной и той же сети Wi-Fi.
 
-В Minecraft параметр [officialCatalog](MINECRAFT.md#игра-с-друзьями) открывает доступ к каталогу приложений и обновлениям PekOS на одном сайте. Остальные внешние адреса закрыты. Для проверки доступа к сторонним сайтам используйте маску `D2_NET_RESTRICTED` в [флагах сетевой платы](ABI.md), для обновлений PekOS проверяйте `D2_NET_NO_UPDATES`.
+В Minecraft параметр [officialCatalog](https://github.com/PekaProject/Minecraft/blob/main/docs/MINECRAFT.md#игра-с-друзьями) открывает доступ к каталогу приложений и обновлениям PekOS на одном сайте. Остальные внешние адреса закрыты. Для проверки доступа к сторонним сайтам используйте маску `D2_NET_RESTRICTED` в [флагах сетевой платы](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md), для обновлений PekOS проверяйте `D2_NET_NO_UPDATES`.
 
 ## Передача файла
 
@@ -18,7 +18,7 @@ net send pc-1 note.txt
 
 Вернитесь к первому ПК и выполните `type letter.txt`. Имя для копии выбирает получатель. Если такой файл уже есть, команда откажется его перезаписывать.
 
-Для этого примера подойдёт и `task voxelcore:net`. Команда открывает временный мир с двумя подключёнными ПК.
+Для этого примера подойдёт и `task net`. Команда открывает временный мир с двумя подключёнными ПК.
 
 ## Wi-Fi и Ethernet
 
@@ -36,7 +36,7 @@ net forget "Peka Lab"
 
 `net saved` показывает профили. `net leave` отключает автоподключение до следующего `net join`. `net forget` удаляет профиль. После замены роутера, смены имени или пароля сеть нужно выбрать заново. Wi-Fi действует на весь мир, даже если чанк роутера выгружен. Сами ПК должны работать в загруженных чанках.
 
-Свой драйвер может работать с [портом 37](ABI.md#сетевой-адаптер) напрямую. Разрешение на выход в интернет даёт игрок в VoxelCore. Выбор ОС и смена диска на это разрешение не влияют.
+Свой драйвер может работать с [портом 37](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md#сетевой-адаптер) напрямую. Разрешение на выход в интернет даёт игрок в VoxelCore. Выбор ОС и смена диска на это разрешение не влияют.
 
 У Ethernet приоритет перед Wi-Fi. Синий кабель передаёт данные, а графитовый D-Link подключает монитор и периферию. Для трёх и более ПК на одной линии поставьте роутер. Он соединяет и проводных, и беспроводных клиентов.
 
@@ -77,7 +77,7 @@ net get https://wttr.in/London?lang=ru
 
 ## Программы на C и Lua
 
-В C подключите [d2_net.h](../system/sdk/include/d2_net.h), в Lua используйте `local net = require("net")`. В [Peka Dev](DEVELOPMENT.md#передать-данные-между-c-и-lua) есть пример обмена между программами на двух языках, а также [выбор Wi-Fi](../examples/dev/wifi.lua), [HTTP](../examples/dev/web.lua) и [эхо-сервер](../examples/dev/echo.lua).
+В C подключите [d2_net.h](https://github.com/PekaProject/PekOS/blob/main/system/sdk/include/d2_net.h), в Lua используйте `local net = require("net")`. В [Peka Dev](https://github.com/PekaProject/PekOS/blob/main/docs/DEVELOPMENT.md#передать-данные-между-c-и-lua) есть пример обмена между программами на двух языках, а также [выбор Wi-Fi](https://github.com/PekaProject/PekOS/blob/main/system/examples/dev/wifi.lua), [HTTP](https://github.com/PekaProject/PekOS/blob/main/system/examples/dev/web.lua) и [эхо-сервер](https://github.com/PekaProject/PekOS/blob/main/system/examples/dev/echo.lua).
 
 | Назначение | C | Lua |
 | --- | --- | --- |
@@ -120,4 +120,4 @@ net get https://wttr.in/London?lang=ru
 | HTTP | Запрос целиком до 32 КиБ, URL до 4096 байт, до 64 заголовков общим размером до 8192 байт. Ответ до 1 МиБ тела и 32 КиБ заголовков. Движок буферизует ответ целиком до передачи моду |
 | Разрешения | До 4 разных заявок на ПК, 32 на мир, 128 подтверждённых записей. Одинаковые ожидающие адреса одного ПК объединяются |
 
-Смотрите [описание устройства](ARCHITECTURE.md#сеть-m1), [ABI](ABI.md), [заголовок C](../system/sdk/include/d2_net.h) и [сценарии проверок](TESTS.md#сеть).
+Смотрите [описание устройства](https://github.com/PekaProject/Computer/blob/main/docs/ARCHITECTURE.md#сеть-m1), [ABI](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md), [заголовок C](https://github.com/PekaProject/PekOS/blob/main/system/sdk/include/d2_net.h) и [сценарии проверок](TESTS.md#сеть).

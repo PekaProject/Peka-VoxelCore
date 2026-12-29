@@ -22,7 +22,7 @@ jobs:
       - name: Проверить тег и коммит
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          python3 -B tools/release.py list "$GITHUB_REF_NAME"
+          python3 -B tools/peka.py tools/publish.py list "$GITHUB_REF_NAME"
 
       - uses: ./.github/actions/llvm
 
@@ -30,7 +30,7 @@ jobs:
         env:
           CLANG: clang-21
           LLVM_DIR: /usr/lib/llvm-21/lib/cmake/llvm
-        run: python3 -B tools/release.py build "$GITHUB_REF_NAME"
+        run: python3 -B tools/peka.py tools/publish.py build "$GITHUB_REF_NAME"
 
       - name: Создать черновик
         env:

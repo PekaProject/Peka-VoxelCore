@@ -78,5 +78,5 @@ T:/ справа.
 
 Для доступа к официальному каталогу
 и обновлениям PekOS разрешите соединение
-с сайтом boolean-false.github.io.
+с сайтом pekaproject.github.io.
 @Доступ к сайту|page github

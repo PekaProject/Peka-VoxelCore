@@ -1,10 +1,8 @@
 """Общие команды для рабочего дерева Peka."""
 
 import argparse
-import json
 import os
 import shutil
-import subprocess
 import sys
 
 from paths import BUILD
@@ -39,24 +37,11 @@ def clean():
             print(f"Удалён {path}")
 
 
-def show_group(group):
-    raw = subprocess.check_output(["task", "--list", "--json", "--no-status"])
-    for item in json.loads(raw)["tasks"]:
-        if item["name"].startswith(group + ":"):
-            name = group if group in (item.get("aliases") or []) else item["name"]
-            print(f"task {name:<29} {item['desc']}")
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("help").add_argument("group")
-    commands.add_parser("doctor")
-    commands.add_parser("clean")
+    parser.add_argument("command", choices=("doctor", "clean"))
     args = parser.parse_args()
-    if args.command == "help":
-        show_group(args.group)
-    elif args.command == "doctor":
+    if args.command == "doctor":
         doctor()
     else:
         clean()

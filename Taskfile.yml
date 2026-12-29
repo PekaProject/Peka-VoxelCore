@@ -3,61 +3,109 @@ vars:
   PYTHON: '{{if eq OS "windows"}}python{{else}}python3{{end}}'
 env:
   PYTHONIOENCODING: utf-8
-includes:
-  d2: ./core/Taskfile.yml
-  computer: ./computer/Taskfile.yml
-  pekos: ./system/Taskfile.yml
-  dev: ./system/dev/Taskfile.yml
-  voxelcore: ./platforms/voxelcore/Taskfile.yml
-  minecraft: ./platforms/minecraft/Taskfile.yml
-  standalone: ./platforms/standalone/Taskfile.yml
-  release: ./tools/release/Taskfile.yml
-  platform: ./tools/platform/Taskfile.yml
+  PYTHONDONTWRITEBYTECODE: '1'
 tasks:
   default:
-    silent: true
+    cmds: [task --list]
+  deps:
+    desc: Подключить исходники из peka.lock
+    cmds: ['{{.PYTHON}} -B tools/peka.py']
+  compare:
+    desc: Собрать C и сравнить кадры с нативным кодом в LuaJIT и VoxelCore
     cmds:
-      - |
-        echo "Peka"
-        echo "task setup             Проверить окружение и собрать d2cc"
-        echo "task build             Собрать платформу и мод"
-        echo "task test              Проверить зависимости и запустить тесты LuaJIT"
-        echo "task standalone:play   Открыть консоль PekOS"
-        echo "task voxelcore:play    Открыть мир PekaDev"
-        echo "task voxelcore:dev     Открыть мир PekaDevelopment с DEV и SRC"
-        echo "task minecraft:dev     Запустить Peka в Minecraft Java 1.21.1"
-        echo ""
-        echo "Разделы  d2  computer  pekos  dev  voxelcore  minecraft  standalone  release  platform"
-        echo "task help:voxelcore    Команды раздела"
-        echo "task --list            Все команды"
-  help:*:
-    silent: true
-    vars:
-      GROUP: '{{index .MATCH 0}}'
-    requires:
-      vars:
-        - name: GROUP
-          enum: [d2, computer, pekos, dev, voxelcore, minecraft, standalone, release, platform]
-    cmds: ['{{.PYTHON}} -B tools/workspace.py help {{.GROUP}}']
-  doctor:
-    desc: Проверить наличие инструментов сборки
-    cmds: ['{{.PYTHON}} -B tools/workspace.py doctor']
-  setup:
-    desc: Проверить окружение и собрать d2cc
+      - '{{.PYTHON}} -B tools/peka.py tools/examples.py boot {{.CLI_ARGS}}'
+  island:
+    desc: Собрать воксельный остров и проверить кадры по нативной сборке
     cmds:
-      - task: doctor
-      - task: d2:build
+      - '{{.PYTHON}} -B tools/peka.py tools/examples.py island {{.CLI_ARGS}}'
+  test:disk-api:
+    desc: Проверить Disk API на внешнем паке с тестовыми образами
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/dev_disks.py disk-api {{.CLI_ARGS}}'
+  test:update:
+    desc: Проверить обновление в VoxelCore на временном HDD
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/update_tests.py {{.CLI_ARGS}}'
+  play:
+    desc: Запустить постоянный мир PekaDev
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/play.py {{.CLI_ARGS}}'
+  reset:
+    desc: Перенести мир play или dev в резервную папку
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/play.py --reset {{.CLI_ARGS}}'
   build:
-    desc: Собрать PekOS, Dev и мод VoxelCore
+    desc: Собрать мод в build/content/peka
     cmds:
-      - task: pekos:desk:build
-      - task: dev:build
-      - task: voxelcore:build
+      - '{{.PYTHON}} -B tools/peka.py tools/project.py build {{.CLI_ARGS}}'
+  package:
+    desc: Упаковать мод в проверенный ZIP
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/project.py package {{.CLI_ARGS}}'
+  demo:
+    desc: Открыть Peka в тестовом мире до нажатия Esc
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/project.py play {{.CLI_ARGS}}'
   test:
-    desc: Проверить зависимости и запустить тесты LuaJIT
+    desc: Проверить мод в изолированном VoxelCore
     cmds:
-      - task: platform:test:deps
-      - task: d2:test
+      - '{{.PYTHON}} -B tools/peka.py tools/project.py headless {{.CLI_ARGS}}'
+  pc:
+    desc: Два корпуса и комплектующие в отдельном мире (F8 для выхода)
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/project.py play --pc {{.CLI_ARGS}}'
+  bios:
+    desc: ПК с BIOS и установщиком PekOS или указанным образом диска
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/project.py play --pc --bios {{.CLI_ARGS}}'
+  os:
+    desc: ПК с системной дискетой PekOS
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/project.py play --pc --bios --system {{.CLI_ARGS}}'
+  desk:
+    desc: Открыть готовый рабочий стол PekOS в VoxelCore
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py system/tools/system.py --desk'
+      - '{{.PYTHON}} -B tools/peka.py tools/project.py play --pc --bios --hdd build/pekos-hdd.img {{.CLI_ARGS}}'
+  dev:
+    desc: Открыть Peka с дисками DEV и SRC в постоянном мире PekaDevelopment
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/dev_disks.py play {{.CLI_ARGS}}'
+  net:
+    desc: Два компьютера в отдельном мире с роутером
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/net_tests.py --mode play {{.CLI_ARGS}}'
+  test:hardware:
+    desc: Проверить сборку, питание и сохранение инвентаря в VoxelCore
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/project.py headless --pc --usb-example {{.CLI_ARGS}}'
+  test:net:
+    desc: Wi-Fi, Ethernet и TCP, UDP, HTTP на локальном стенде VoxelCore
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/net_tests.py {{.CLI_ARGS}}'
+  test:multiplayer:
+    desc: Протокол удалённого ПК, экран, ввод и звук в VoxelCore без сервера
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/project.py headless --suites multiplayer {{.CLI_ARGS}}'
+  bench:hardware:
+    desc: Измерить нагрузку от 1 до 16 фоновых ПК в VoxelCore
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py tools/project.py headless --suites background {{.CLI_ARGS}}'
+  release:list:
+    desc: Показать тег и имя архива мода
+    cmds: ['{{.PYTHON}} -B tools/peka.py tools/publish.py list {{.CLI_ARGS}}']
+  release:build:
+    desc: Собрать мод из тега Git
+    cmds: ['{{.PYTHON}} -B tools/peka.py tools/publish.py build {{.CLI_ARGS}}']
+  release:check:
+    desc: Проверить манифест, контрольные суммы и состав выпуска
+    cmds: ['{{.PYTHON}} -B tools/peka.py tools/publish.py check {{.CLI_ARGS}}']
+  test:audio:
+    desc: Проверить синтезатор и микшер
+    cmds: ['{{.PYTHON}} -B tools/peka.py tools/test_audio.py {{.CLI_ARGS}}']
+  doctor:
+    desc: Проверить локальный набор инструментов
+    cmds: ['{{.PYTHON}} -B tools/peka.py tools/workspace.py doctor']
   clean:
-    desc: Очистить кэш компилятора и сборки паков без удаления дисков и миров
-    cmds: ['{{.PYTHON}} -B tools/workspace.py clean']
+    desc: Удалить кэш компилятора и собранный мод
+    cmds: ['{{.PYTHON}} -B tools/peka.py tools/workspace.py clean']

@@ -87,7 +87,7 @@ def run(game, mode, extra_files=(), runner=tests):
         base = [(n,p) for n,p in base if n.upper()!="AUTOEXEC.BAT"]
     if sdk or mode=="clients":
         import development
-        base += development.tree("EX", ROOT / "examples/dev", "*")
+        base += development.tree("EX", ROOT / "system/examples/dev", "*")
         if sdk:
             development.build()
             base += development.headers("apps/dev/include")
