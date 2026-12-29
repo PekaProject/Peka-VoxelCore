@@ -16,9 +16,9 @@
 
 ### Своя загрузочная дискета
 
-В проекте Computer [соберите образ](https://github.com/PekaProject/Computer/blob/main/docs/ru/BIOS.md#собрать-свой-диск). Передайте путь к нему через `task bios -- --floppy dist/island.img` или `task bios -- --hdd dist/hello.img`. Можно указать оба диска. Дискета доступна для чтения, HDD работает с копией.
+В Peka Computer [соберите образ](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ru/BIOS.md#собрать-свой-диск). Передайте путь к нему через `task bios -- --floppy dist/island.img` или `task bios -- --hdd dist/hello.img`. Можно указать оба диска. Дискета доступна для чтения, HDD работает с копией.
 
-Чтобы вложить своё ядро в мод, положите [пример из Computer](https://github.com/PekaProject/Computer/blob/main/docs/ru/KERNEL.md) в `build/kernel.img` этого репозитория и выполните
+Чтобы вложить своё ядро в мод, положите [пример из Peka Computer](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ru/KERNEL.md) в `build/kernel.img` этого репозитория и выполните
 
 ```sh
 task demo -- --boot build/kernel.img

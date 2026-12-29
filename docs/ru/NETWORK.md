@@ -36,7 +36,7 @@ net forget "Peka Lab"
 
 `net saved` показывает профили. `net leave` отключает автоподключение до следующего `net join`. `net forget` удаляет профиль. После замены роутера, смены имени или пароля сеть нужно выбрать заново. Wi-Fi действует на весь мир, даже если чанк роутера выгружен. Сами ПК должны работать в загруженных чанках.
 
-Свой драйвер может работать с [портом 37](https://github.com/PekaProject/Computer/blob/main/docs/ru/ABI.md#сетевой-адаптер) напрямую. Разрешение на выход в интернет даёт игрок в VoxelCore. Выбор ОС и смена диска на это разрешение не влияют.
+Свой драйвер может работать с [портом 37](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ru/ABI.md#сетевой-адаптер) напрямую. Разрешение на выход в интернет даёт игрок в VoxelCore. Выбор ОС и смена диска на это разрешение не влияют.
 
 У Ethernet приоритет перед Wi-Fi. Синий кабель передаёт данные, а графитовый D-Link подключает монитор и периферию. Для трёх и более ПК на одной линии поставьте роутер. Он соединяет и проводных, и беспроводных клиентов.
 
@@ -77,7 +77,7 @@ net get https://wttr.in/London?lang=ru
 
 ## Программы на C и Lua
 
-В [SDK PekOS](https://github.com/PekaProject/PekOS/blob/main/docs/ru/SDK.md#сеть) есть таблица функций, описание запросов и событий. Попробуйте [передать пакет между программами на C и Lua](https://github.com/PekaProject/PekOS/blob/main/docs/ru/DEVELOPMENT.md#передать-данные-между-c-и-lua). Для проверки доступа к сторонним сайтам используйте маску `D2_NET_RESTRICTED` в [флагах сетевой платы](https://github.com/PekaProject/Computer/blob/main/docs/ru/ABI.md#сетевой-адаптер), для обновлений PekOS проверяйте `D2_NET_NO_UPDATES`.
+В [SDK PekOS](https://github.com/PekaProject/PekOS/blob/main/docs/ru/SDK.md#сеть) есть таблица функций, описание запросов и событий. Попробуйте [передать пакет между программами на C и Lua](https://github.com/PekaProject/PekOS/blob/main/docs/ru/DEVELOPMENT.md#передать-данные-между-c-и-lua). Для проверки доступа к сторонним сайтам используйте маску `D2_NET_RESTRICTED` в [флагах сетевой платы](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ru/ABI.md#сетевой-адаптер), для обновлений PekOS проверяйте `D2_NET_NO_UPDATES`.
 
 Если каталог сетей мира не читается, Peka сохраняет его для восстановления и оставляет доступным Ethernet. После замены роутера или создания новой сети с прежним именем нужно заново выбрать её на ПК.
 
@@ -97,4 +97,4 @@ net get https://wttr.in/London?lang=ru
 | HTTP | Запрос целиком до 32 КиБ, URL до 4096 байт, до 64 заголовков общим размером до 8192 байт. Ответ до 1 МиБ тела и 32 КиБ заголовков. Движок буферизует ответ целиком до передачи моду |
 | Разрешения | До 4 разных заявок на ПК, 32 на мир, 128 подтверждённых записей. Одинаковые ожидающие адреса одного ПК объединяются |
 
-[Сеть M1](https://github.com/PekaProject/Computer/blob/main/docs/ru/ARCHITECTURE.md#сеть-и-накопители) · [Заголовок C](https://github.com/PekaProject/PekOS/blob/main/system/sdk/include/d2_net.h) · [Проверки](TESTS.md#сеть)
+[Сеть M1](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ru/ARCHITECTURE.md#сеть-и-накопители) · [Заголовок C](https://github.com/PekaProject/PekOS/blob/main/system/sdk/include/d2_net.h) · [Проверки](TESTS.md#сеть)

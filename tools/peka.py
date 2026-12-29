@@ -12,7 +12,7 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULES = {"D2": "core", "Computer": "computer", "PekOS": "system"}
+MODULES = {"D2": "core", "Peka-Computer": "computer", "PekOS": "system"}
 
 
 def git(folder, *args):

@@ -36,7 +36,7 @@ For a protected network, put the password after the name. The next `net join` ne
 
 `net saved` lists profiles. `net leave` disables automatic connection until the next `net join`. `net forget` removes a profile. Rejoin after replacing a router or changing its name or password. Wi-Fi covers the whole world even when the router's chunk is unloaded. The computers themselves must run in loaded chunks.
 
-A custom driver can access [port 37](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md#network-adapter) directly. The player grants internet access in VoxelCore. Changing disks or operating systems has no effect on that permission.
+A custom driver can access [port 37](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ABI.md#network-adapter) directly. The player grants internet access in VoxelCore. Changing disks or operating systems has no effect on that permission.
 
 Ethernet takes priority over Wi-Fi. Blue cable carries network traffic. Graphite D-Link connects a monitor and peripherals. For three or more computers on one line, add a router. It joins wired and wireless clients.
 
@@ -77,7 +77,7 @@ To disable external access for the entire world, set `internet=false` in [config
 
 ## C and Lua programs
 
-The [PekOS SDK](https://github.com/PekaProject/PekOS/blob/main/docs/SDK.md#networking) lists network functions, requests and events. Try [exchanging a packet between C and Lua](https://github.com/PekaProject/PekOS/blob/main/docs/DEVELOPMENT.md#exchanging-data-between-c-and-lua). Check the [adapter flags](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md#network-adapter) with `D2_NET_RESTRICTED` for third-party access and `D2_NET_NO_UPDATES` for PekOS updates.
+The [PekOS SDK](https://github.com/PekaProject/PekOS/blob/main/docs/SDK.md#networking) lists network functions, requests and events. Try [exchanging a packet between C and Lua](https://github.com/PekaProject/PekOS/blob/main/docs/DEVELOPMENT.md#exchanging-data-between-c-and-lua). Check the [adapter flags](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ABI.md#network-adapter) with `D2_NET_RESTRICTED` for third-party access and `D2_NET_NO_UPDATES` for PekOS updates.
 
 If the world's Wi-Fi catalog is unreadable, Peka keeps it for recovery and leaves Ethernet available. Rejoin after replacing the router or creating another network with the same name.
 
@@ -97,4 +97,4 @@ Bit 32 (`D2_NET_SERVING`) in a computer's own `config().flags` means this backgr
 | HTTP | 32 KiB per request, URL up to 4096 bytes, 64 headers totaling up to 8192 bytes. Response up to 1 MiB of body and 32 KiB of headers. The engine buffers the entire response before passing it to the mod |
 | Permissions | 4 distinct requests per PC, 32 per world, 128 approved entries. Duplicate pending addresses on one PC are combined |
 
-[M1 networking](https://github.com/PekaProject/Computer/blob/main/docs/ARCHITECTURE.md#networking-and-storage) · [C header](https://github.com/PekaProject/PekOS/blob/main/system/sdk/include/d2_net.h) · [Tests](TESTS.md#networking)
+[M1 networking](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ARCHITECTURE.md#networking-and-storage) · [C header](https://github.com/PekaProject/PekOS/blob/main/system/sdk/include/d2_net.h) · [Tests](TESTS.md#networking)

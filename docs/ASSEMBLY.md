@@ -67,13 +67,13 @@ Closing the lid suspends execution. Pick up the laptop with its media inserted, 
 
 Ctrl + right-click to open the case. Drag a part from your inventory to the highlighted slot or Shift + left-click it. Right-click to remove a part.
 
-An M1 board, a CPU and one memory module are enough to enter the [BIOS](https://github.com/PekaProject/Computer/blob/main/docs/BIOS.md). The board has onboard graphics. To install [PekOS](https://github.com/PekaProject/PekOS/blob/main/docs/OS.md), add a hard drive and put a D2 FDD+ in the drive bay.
+An M1 board, a CPU and one memory module are enough to enter the [BIOS](https://github.com/PekaProject/Peka-Computer/blob/main/docs/BIOS.md). The board has onboard graphics. To install [PekOS](https://github.com/PekaProject/PekOS/blob/main/docs/OS.md), add a hard drive and put a D2 FDD+ in the drive bay.
 
 | Part | Assembled PC | Alternatives |
 | --- | --- | --- |
 | CPU | D2-100 | D2-50 gets half as many instructions per frame, D2-200 twice as many |
 | Memory | 16 MiB | Two slots for 8, 16 or 32 MiB modules |
-| Video | D2 Graphics with two outputs and [3D](https://github.com/PekaProject/Computer/blob/main/docs/RASTER.md) | Onboard M1 graphics with one output |
+| Video | D2 Graphics with two outputs and [3D](https://github.com/PekaProject/Peka-Computer/blob/main/docs/RASTER.md) | Onboard M1 graphics with one output |
 | Audio | D2 Sound FM | D2 PCM without FM synthesis |
 | Hard drive | 128 MiB | 32 MiB |
 | Drive bay | D2 FDD+ with PekOS installation floppy | Can stay empty |
@@ -140,7 +140,7 @@ If you split the wall, each part needs its own cable. Each block stores the outp
 
 When you step away, programs keep running by default. In the case inventory, the Background button cycles through three modes. In Normal, background computers share time. Fast gives more time to an installation, game or build in the background. Fast PCs share time with the open computer, which still has priority. Pause waits for you to come back.
 
-On chunk unload the mod [saves the session](https://github.com/PekaProject/Computer/blob/main/docs/ARCHITECTURE.md#d2h6-snapshots). If you walked out of range, the computer resumes when you return. After re-entering the world, open the monitor or press Resume in the case. No time passes on the computer while the world is closed.
+On chunk unload the mod [saves the session](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ARCHITECTURE.md#d2h6-snapshots). If you walked out of range, the computer resumes when you return. After re-entering the world, open the monitor or press Resume in the case. No time passes on the computer while the world is closed.
 
 Save your documents and shut down from the PekOS menu before replacing the mod. If the snapshot format changed, the next boot starts at the BIOS. Files written to the hard drive remain intact.
 

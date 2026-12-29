@@ -5,7 +5,7 @@
 При использовании укажите автора, ссылку на проект и лицензию. Если вы меняли ресурсы, укажите, что изменилось. Пример подписи для новой расцветки корпуса
 
 > Peka, boolean-false и участники проекта. Изменён цвет корпуса.
-> https://github.com/PekaProject/VoxelCore
+> https://github.com/PekaProject/Peka-VoxelCore
 > https://creativecommons.org/licenses/by/4.0/
 
 У шрифтов и записей механики свои условия. Они указаны в OFL-Unifont.txt и MECHANICS.md соответствующих комплектов. Права на игры и их данные сюда не входят.

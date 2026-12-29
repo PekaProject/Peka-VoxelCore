@@ -4,7 +4,7 @@
 
 Соберите компьютер, подключите несколько мониторов и загрузите [PekOS](https://github.com/PekaProject/PekOS/blob/main/README.ru.md). Вставьте [Creative USB](docs/ru/ASSEMBLY.md#creative-usb), и программа на Lua сможет построить дом в вашем мире.
 
-[Скачать мод](https://github.com/PekaProject/VoxelCore/releases/latest) · [Сборка ПК](docs/ru/ASSEMBLY.md) · [Сеть](docs/ru/NETWORK.md) · [USB](docs/ru/USB.md)
+[Скачать мод](https://github.com/PekaProject/Peka-VoxelCore/releases/latest) · [Сборка ПК](docs/ru/ASSEMBLY.md) · [Сеть](docs/ru/NETWORK.md) · [USB](docs/ru/USB.md)
 
 ![Компьютер Peka в VoxelCore](docs/peka.jpg)
 

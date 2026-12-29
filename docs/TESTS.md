@@ -16,9 +16,9 @@ In the last two commands, replace the path after `--data` with the path to the i
 
 ### Custom boot disk
 
-[Build a disk image](https://github.com/PekaProject/Computer/blob/main/docs/BIOS.md#building-a-disk) in Computer. Pass its path to `task bios -- --floppy dist/island.img` or `task bios -- --hdd dist/hello.img`. You can use both options together. The floppy is read-only and the hard drive uses a copy.
+[Build a disk image](https://github.com/PekaProject/Peka-Computer/blob/main/docs/BIOS.md#building-a-disk) in Peka Computer. Pass its path to `task bios -- --floppy dist/island.img` or `task bios -- --hdd dist/hello.img`. You can use both options together. The floppy is read-only and the hard drive uses a copy.
 
-To ship your own kernel, copy the [sample disk](https://github.com/PekaProject/Computer/blob/main/docs/KERNEL.md) to `build/kernel.img` in this repository and run
+To ship your own kernel, copy the [sample disk](https://github.com/PekaProject/Peka-Computer/blob/main/docs/KERNEL.md) to `build/kernel.img` in this repository and run
 
 ```sh
 task demo -- --boot build/kernel.img

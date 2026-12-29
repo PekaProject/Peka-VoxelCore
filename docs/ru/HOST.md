@@ -2,7 +2,7 @@
 
 [English](../HOST.md) · Русский
 
-Мод собирает [компьютер](https://github.com/PekaProject/Computer/blob/main/computer/README.ru.md) из блоков и предметов. [terminal.lua](../../platforms/voxelcore/peka/modules/terminal.lua) запускает его, распределяет время и связывает устройства с миром.
+Мод собирает [компьютер](https://github.com/PekaProject/Peka-Computer/blob/main/computer/README.ru.md) из блоков и предметов. [terminal.lua](../../platforms/voxelcore/peka/modules/terminal.lua) запускает его, распределяет время и связывает устройства с миром.
 
 ## Корпуса и предметы
 
@@ -18,7 +18,7 @@
 
 ## Время и память
 
-В одиночной игре ПК работает, пока загружен чанк. На плате хранится режим `peka:background`. [Планировщик](https://github.com/PekaProject/Computer/blob/main/computer/machine/pool.lua) проверяет время между квантами. Начатый запрос диска может закончиться позже.
+В одиночной игре ПК работает, пока загружен чанк. На плате хранится режим `peka:background`. [Планировщик](https://github.com/PekaProject/Peka-Computer/blob/main/computer/machine/pool.lua) проверяет время между квантами. Начатый запрос диска может закончиться позже.
 
 | Очередь | Общий лимит |
 | --- | --- |
@@ -46,7 +46,7 @@
 
 ## Сохранение мира
 
-- [Хранилище](../../platforms/voxelcore/peka/modules/storage.lua) выдаёт `peka:medium` при первой записи. Копии предмета с этим номером ссылаются на один диск в пределах мира. Подключить его можно только к одному ПК одновременно. В `world:data/peka/volumes` по умолчанию помещается 65 536 файлов, включая индексы и копии страниц [D2S1](https://github.com/PekaProject/Computer/blob/main/docs/ru/HARDWARE.md#хранение-d2s1). После `flush` адаптер перечитывает запись для проверки.
+- [Хранилище](../../platforms/voxelcore/peka/modules/storage.lua) выдаёт `peka:medium` при первой записи. Копии предмета с этим номером ссылаются на один диск в пределах мира. Подключить его можно только к одному ПК одновременно. В `world:data/peka/volumes` по умолчанию помещается 65 536 файлов, включая индексы и копии страниц [D2S1](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ru/HARDWARE.md#хранение-d2s1). После `flush` адаптер перечитывает запись для проверки.
 - [Паки с дискетами](DISK_API.md) регистрируют образы только для чтения. У каждого привода своя позиция. `d2_service` открывает `disks/service.img`, а `d2_boot` открывает `disks/boot.img`. По умолчанию во втором образе лежит установщик. Его можно [заменить своим диском](TESTS.md#своя-загрузочная-дискета).
-- Для [снимка D2H6](https://github.com/PekaProject/Computer/blob/main/docs/ru/ARCHITECTURE.md#гибернация-d2h6) настольного ПК важны координаты и номер инвентаря, у N12 постоянный серийный номер. На [сохранение](../../platforms/voxelcore/peka/modules/sleep.lua) отведено 128 МиБ на снимок и 512 МиБ на мир. [Модуль записи](../../platforms/voxelcore/peka/modules/publication.lua) чередует два файла, предыдущий остаётся доступен до проверки нового. Восстановление памяти не откатывает диск.
+- Для [снимка D2H6](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ru/ARCHITECTURE.md#гибернация-d2h6) настольного ПК важны координаты и номер инвентаря, у N12 постоянный серийный номер. На [сохранение](../../platforms/voxelcore/peka/modules/sleep.lua) отведено 128 МиБ на снимок и 512 МиБ на мир. [Модуль записи](../../platforms/voxelcore/peka/modules/publication.lua) чередует два файла, предыдущий остаётся доступен до проверки нового. Восстановление памяти не откатывает диск.
 - [Shared USB](../../platforms/voxelcore/peka/modules/shared_store.lua) переносит файлы порциями по 64 КиБ. Дождитесь окончания записи, прежде чем открывать файл на хосте. Содержимое папки не входит в снимок. При пробуждении USB подключается заново и прежний запрос возвращает -116. Журнал и оригиналы в `world:data/peka/recovery/USB-NNNN` позволяют закончить откат при следующем подключении. Если файл уже изменён на хосте, исходная копия получит отдельное имя.

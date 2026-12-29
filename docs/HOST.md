@@ -2,7 +2,7 @@
 
 English · [Русский](ru/HOST.md)
 
-The mod turns blocks and items into a [computer](https://github.com/PekaProject/Computer/blob/main/computer/README.md). [terminal.lua](../platforms/voxelcore/peka/modules/terminal.lua) starts the machine, schedules it and connects its devices to the world.
+The mod turns blocks and items into a [computer](https://github.com/PekaProject/Peka-Computer/blob/main/computer/README.md). [terminal.lua](../platforms/voxelcore/peka/modules/terminal.lua) starts the machine, schedules it and connects its devices to the world.
 
 ## Cases and items
 
@@ -18,7 +18,7 @@ Picking it up stores the serial number and parts in `peka:notebook`. [Handheld s
 
 ## Time and memory
 
-In single player, a loaded chunk keeps the computer running. The board stores `peka:background`. The [scheduler](https://github.com/PekaProject/Computer/blob/main/computer/machine/pool.lua) checks time between slices so a disk operation can finish past the deadline.
+In single player, a loaded chunk keeps the computer running. The board stores `peka:background`. The [scheduler](https://github.com/PekaProject/Peka-Computer/blob/main/computer/machine/pool.lua) checks time between slices so a disk operation can finish past the deadline.
 
 | Queue | Shared budget |
 | --- | --- |
@@ -46,7 +46,7 @@ The DM 140 and LM 200 have speakers. With external panels connected, the nearest
 
 ## Saving a world
 
-- [Storage](../platforms/voxelcore/peka/modules/storage.lua) assigns `peka:medium` on the first write. Copies of an item with that ID share a disk within the same world. Only one can mount it at a time. `world:data/peka/volumes` holds up to 65,536 files by default, including [D2S1](https://github.com/PekaProject/Computer/blob/main/docs/HARDWARE.md#d2s1-storage) indices and page copies. Each write is flushed and read back for verification.
+- [Storage](../platforms/voxelcore/peka/modules/storage.lua) assigns `peka:medium` on the first write. Copies of an item with that ID share a disk within the same world. Only one can mount it at a time. `world:data/peka/volumes` holds up to 65,536 files by default, including [D2S1](https://github.com/PekaProject/Peka-Computer/blob/main/docs/HARDWARE.md#d2s1-storage) indices and page copies. Each write is flushed and read back for verification.
 - [Disk packs](DISK_API.md) register read-only images. Each drive has its own read position. `d2_service` uses `disks/service.img` and `d2_boot` uses `disks/boot.img`. The latter normally contains the installer. You can [supply a different boot disk](TESTS.md#custom-boot-disk).
-- [D2H6 snapshots](https://github.com/PekaProject/Computer/blob/main/docs/ARCHITECTURE.md#d2h6-snapshots) use the block coordinates and inventory ID on a desktop or a permanent serial number on the N12. [Saving](../platforms/voxelcore/peka/modules/sleep.lua) allows 128 MiB per snapshot and 512 MiB per world. [Publication](../platforms/voxelcore/peka/modules/publication.lua) alternates two files and keeps the previous copy until verification succeeds. Restoring memory leaves the disk as it is.
+- [D2H6 snapshots](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ARCHITECTURE.md#d2h6-snapshots) use the block coordinates and inventory ID on a desktop or a permanent serial number on the N12. [Saving](../platforms/voxelcore/peka/modules/sleep.lua) allows 128 MiB per snapshot and 512 MiB per world. [Publication](../platforms/voxelcore/peka/modules/publication.lua) alternates two files and keeps the previous copy until verification succeeds. Restoring memory leaves the disk as it is.
 - [Shared USB](../platforms/voxelcore/peka/modules/shared_store.lua) commits files in 64 KiB chunks. Wait for writes to finish before opening files on the host. A snapshot omits the shared folder and reconnects USB on resume. The old request returns -116. The journal and originals in `world:data/peka/recovery/USB-NNNN` allow rollback at the next connection. If the host file changed, the original gets a separate name.

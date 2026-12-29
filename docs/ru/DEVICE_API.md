@@ -6,7 +6,7 @@
 
 ## Минимальный пример
 
-Модуль [peka:device_api](../../platforms/voxelcore/peka/modules/device_api.lua) версии 1 есть в [Peka 1.0.2](https://github.com/PekaProject/VoxelCore/releases/tag/peka-v1.0.2). Добавьте зависимость `!peka@>=1.0.2` в `package.json` своего пака. Здесь его идентификатор `player`.
+Модуль [peka:device_api](../../platforms/voxelcore/peka/modules/device_api.lua) версии 1 есть в [Peka 1.0.2](https://github.com/PekaProject/Peka-VoxelCore/releases/tag/peka-v1.0.2). Добавьте зависимость `!peka@>=1.0.2` в `package.json` своего пака. Здесь его идентификатор `player`.
 
 1. Объявите предмет `player:unit` со `stack-size` 1 и `script-name` `unit`. Задайте обычную модель для предмета в руке.
 2. Сохраните загрузочный образ в `disks/system.img`. Подойдёт [HDD с PekOS](https://github.com/PekaProject/PekOS/blob/main/docs/ru/OS.md) со своим [стартовым меню](https://github.com/PekaProject/PekOS/blob/main/docs/ru/DEVELOPMENT.md#своё-меню-и-своё-ядро).
@@ -47,7 +47,7 @@ end
 
 Без поля `firmware` компьютер стартует с BIOS платы M1. Чтобы управлять экраном с первого кадра, положите программу [D2IR](https://github.com/PekaProject/D2/blob/main/docs/ru/D2IR.md) в `programs/boot.d2` своего пака и добавьте `firmware = "boot.d2"` рядом с `image`. Укажите только имя файла. При регистрации Peka проверит программу, точку входа без аргументов и объём памяти.
 
-Прошивка может сразу запустить систему с HDD. Найдите `D2_DEV_HDD` через `d2_device_at`, прочитайте [запись D2B1](https://github.com/PekaProject/Computer/blob/main/docs/ru/BIOS.md#формат-d2b1) через [d2_read_boot_record](https://github.com/PekaProject/Computer/blob/main/computer/sdk/include/d2_boot.h) и передайте её поля контроллеру через `D2_BOOT`. Пример запроса есть в функции `boot` [штатной прошивки](https://github.com/PekaProject/Computer/blob/main/computer/firmware/bios.c). В случае успеха процессор продолжит работу с точки входа ядра. При ошибке прошивка получит код и сможет повторить попытку.
+Прошивка может сразу запустить систему с HDD. Найдите `D2_DEV_HDD` через `d2_device_at`, прочитайте [запись D2B1](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ru/BIOS.md#формат-d2b1) через [d2_read_boot_record](https://github.com/PekaProject/Peka-Computer/blob/main/computer/sdk/include/d2_boot.h) и передайте её поля контроллеру через `D2_BOOT`. Пример запроса есть в функции `boot` [штатной прошивки](https://github.com/PekaProject/Peka-Computer/blob/main/computer/firmware/bios.c). В случае успеха процессор продолжит работу с точки входа ядра. При ошибке прошивка получит код и сможет повторить попытку.
 
 При выходе из сна продолжается сохранённая программа. Если после обновления пака изменились байты прошивки, Peka запустит устройство заново с его прежним диском.
 
@@ -84,4 +84,4 @@ grip = { scale = .005, pitch = -50, yaw = -15, roll = -10 },
 
 При первом включении Peka сохраняет исходный образ в `data/peka/images` внутри мира. Одинаковые образы хранятся один раз. У каждого предмета свои изменённые страницы HDD и снимок памяти. После замены образа в паке его получат новые устройства. Существующие продолжат работать со своим исходным образом.
 
-С `shared = true` доступна отдельная [папка обмена](https://github.com/PekaProject/Computer/blob/main/docs/ru/HARDWARE.md#shared-usb). Её путь появится в подсказке предмета после первого включения. По умолчанию папка отключена.
+С `shared = true` доступна отдельная [папка обмена](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ru/HARDWARE.md#shared-usb). Её путь появится в подсказке предмета после первого включения. По умолчанию папка отключена.

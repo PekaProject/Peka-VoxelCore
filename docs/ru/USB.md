@@ -2,7 +2,7 @@
 
 [English](../USB.md) · Русский
 
-В VoxelCore у D2, T40 и A14 разъём 1 слева, 2 справа. На [N12](ASSEMBLY.md#ноутбук-n12) оба разъёма слева, 1 ближе к экрану, 2 ближе к игроку. Команда `dev` в PekOS показывает протокол и версию подключённого устройства. У [Shared USB](https://github.com/PekaProject/Computer/blob/main/docs/ru/HARDWARE.md#shared-usb) отдельный файловый интерфейс.
+В VoxelCore у D2, T40 и A14 разъём 1 слева, 2 справа. На [N12](ASSEMBLY.md#ноутбук-n12) оба разъёма слева, 1 ближе к экрану, 2 ближе к игроку. Команда `dev` в PekOS показывает протокол и версию подключённого устройства. У [Shared USB](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ru/HARDWARE.md#shared-usb) отдельный файловый интерфейс.
 
 ## Программа для PekOS
 
@@ -68,7 +68,7 @@ Peka вызывает `open(ctx)` при каждом подключении. `c
 
 `request` выполняется в игровом потоке. Верните строку байтов, в том числе пустую, либо `nil` и целый код от -4095 до -1. Долгую операцию поставьте в очередь и верните её номер. Через `on_world_tick` выполняйте её по частям. [Рабочий пример](../../platforms/voxelcore/peka/modules/creative.lua).
 
-Для своего ядра используйте [порт 44 платы M1](https://github.com/PekaProject/Computer/blob/main/docs/ru/ABI.md#usb).
+Для своего ядра используйте [порт 44 платы M1](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ru/ABI.md#usb).
 
 ## Creative USB
 

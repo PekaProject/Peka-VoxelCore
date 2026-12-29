@@ -6,7 +6,7 @@ A VoxelCore pack can add a handheld computer. Supply the item, model, buttons an
 
 ## Minimal example
 
-[peka:device_api](../platforms/voxelcore/peka/modules/device_api.lua) version 1 ships with [Peka 1.0.2](https://github.com/PekaProject/VoxelCore/releases/tag/peka-v1.0.2). Add `!peka@>=1.0.2` as a dependency in `package.json`. This example uses the pack ID `player`.
+[peka:device_api](../platforms/voxelcore/peka/modules/device_api.lua) version 1 ships with [Peka 1.0.2](https://github.com/PekaProject/Peka-VoxelCore/releases/tag/peka-v1.0.2). Add `!peka@>=1.0.2` as a dependency in `package.json`. This example uses the pack ID `player`.
 
 1. Declare `player:unit` with `stack-size` 1 and `script-name` set to `unit`. Assign a regular in-hand item model.
 2. Save your boot image as `disks/system.img`. Try a [PekOS hard drive](https://github.com/PekaProject/PekOS/blob/main/docs/OS.md) with a [custom startup menu](https://github.com/PekaProject/PekOS/blob/main/docs/DEVELOPMENT.md#your-own-menu-and-kernel).
@@ -47,7 +47,7 @@ end
 
 Without `firmware`, the computer boots the M1 BIOS. To control the display from the first frame, put a [D2IR](https://github.com/PekaProject/D2/blob/main/docs/D2IR.md) program in `programs/boot.d2` in your pack. Add `firmware = "boot.d2"` next to `image`. Supply only the file name. At registration Peka checks the program, its zero-argument entry point and memory requirements.
 
-Firmware can boot directly from the hard drive. Find `D2_DEV_HDD` with `d2_device_at`, read the [D2B1 record](https://github.com/PekaProject/Computer/blob/main/docs/BIOS.md#d2b1-format) with [d2_read_boot_record](https://github.com/PekaProject/Computer/blob/main/computer/sdk/include/d2_boot.h) and pass its fields to the controller using `D2_BOOT`. See `boot` in the [stock firmware](https://github.com/PekaProject/Computer/blob/main/computer/firmware/bios.c). On success, the CPU continues at the kernel entry point. On failure, firmware gets an error code and can retry.
+Firmware can boot directly from the hard drive. Find `D2_DEV_HDD` with `d2_device_at`, read the [D2B1 record](https://github.com/PekaProject/Peka-Computer/blob/main/docs/BIOS.md#d2b1-format) with [d2_read_boot_record](https://github.com/PekaProject/Peka-Computer/blob/main/computer/sdk/include/d2_boot.h) and pass its fields to the controller using `D2_BOOT`. See `boot` in the [stock firmware](https://github.com/PekaProject/Peka-Computer/blob/main/computer/firmware/bios.c). On success, the CPU continues at the kernel entry point. On failure, firmware gets an error code and can retry.
 
 Waking resumes the saved program. If a pack update changes the firmware bytes, Peka restarts the device with its original disk.
 
@@ -84,4 +84,4 @@ The default configuration includes M1, D2-100, 16 MiB of RAM, graphics, sound an
 
 On first boot, Peka stores the base image under `data/peka/images` in the world. Identical images share one copy. Each item keeps its own changed disk pages and memory snapshot. Replacing the image in the pack affects new devices. Existing devices keep their base image.
 
-Set `shared = true` to enable a dedicated [shared folder](https://github.com/PekaProject/Computer/blob/main/docs/HARDWARE.md#shared-usb). Its path appears in the item tooltip after first boot. The folder is disabled by default.
+Set `shared = true` to enable a dedicated [shared folder](https://github.com/PekaProject/Peka-Computer/blob/main/docs/HARDWARE.md#shared-usb). Its path appears in the item tooltip after first boot. The folder is disabled by default.
