@@ -4,7 +4,7 @@
 
 ## Минимальный пример
 
-Нужна сборка Peka с `peka:device_api` версии 1. В выпущенной Peka 1.0.1 этого модуля ещё нет. Добавьте зависимость `!peka@>=1.0.1` в `package.json` своего пака. Здесь его идентификатор `player`.
+Модуль `peka:device_api` версии 1 есть в [Peka 1.0.2](https://github.com/PekaProject/VoxelCore/releases/tag/peka-v1.0.2). Добавьте зависимость `!peka@>=1.0.2` в `package.json` своего пака. Здесь его идентификатор `player`.
 
 1. Объявите предмет `player:unit` со `stack-size` 1 и `script-name` `unit`. Задайте обычную модель для предмета в руке.
 2. Сохраните загрузочный образ в `disks/system.img`. Подойдёт [HDD с PekOS](https://github.com/PekaProject/PekOS/blob/main/docs/OS.md) со своим [стартовым меню](https://github.com/PekaProject/PekOS/blob/main/docs/DEVELOPMENT.md#своё-меню-и-своё-ядро).
