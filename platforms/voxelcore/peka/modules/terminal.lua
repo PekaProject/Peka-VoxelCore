@@ -15,7 +15,8 @@ local session = {}
 local profile = {}
 local faults = {}
 local starting, returning, lastStart = {}, {}, nil
-local watching = {}
+local resetting = {}
+local watching, touched = {}, {}
 local pool, load_part, firmware, current, computer, upload, grant, used
 local output, focus, shown, texture, caseUpdate, lastDraw
 
@@ -29,7 +30,7 @@ function session.tip()
     if multiplayer.client then return multiplayer.client:tip() end
     if computer and computer.saveError then return "ПК не сохранён   " .. computer.saveError, true end
     if computer and computer.wakeError and computer.bios then return "Загрузка с нуля   " .. computer.wakeError, true end
-    if profile.direct then return profile.tip or "Стрелки   скорость      Пробел   пауза      Esc   выход" end
+    if profile.direct then return profile.tip or "display.controls" end
     if computer and computer.bios then
         if current and current.device and current.device.firmware then return current.layout.title end
         return "Peka M1"
@@ -57,7 +58,7 @@ end
 function session.powered(box)
     if box.remote then return box.powered end
     local id = tostring(box.inv)
-    return starting[id] ~= nil or (pool and pool.entries[id] ~= nil) or false
+    return resetting[id] ~= nil or starting[id] ~= nil or (pool and pool.entries[id] ~= nil) or false
 end
 
 function session.stalled(box)
@@ -135,11 +136,44 @@ local function policy(pc, mode)
     pc.background = mode ~= 2
 end
 
+-- Share the existing priority budget while a finger is down. Keep it briefly
+-- after release so a paused desktop can consume both edges and draw the result.
+local function restoreBudget(pc)
+    if not touched[pc] then return end
+    touched[pc] = nil
+    local id = tostring(pc.box.inv)
+    if not pool or pool.entries[id] ~= pc then return end
+    pool:setBackground(id, false)
+    pc.priority = false
+    if pc ~= computer and not pc.stalled then
+        if pc.viewed or pc.background then
+            pool:setBackground(id, true)
+        else
+            pc:suspend()
+        end
+    end
+end
+
+function session.touch(pc)
+    local id = tostring(pc.box.inv)
+    if not pool or pool.entries[id] ~= pc or pc == computer or pc.viewed
+        or pc.stalled or pc.waking or resetting[id] then return false end
+    if not pc.priority then
+        pool:setBackground(id, false)
+        pc.priority = true
+        queue(pc)
+        touched[pc] = 0
+    end
+    if touched[pc] then touched[pc] = time.precise_time() + .55 end
+    return true
+end
+
 function session.setBackground(box, mode)
     if not box.parts[1] or not chassis.background(box, mode) then return nil, "Ошибка записи на плату" end
     local id = tostring(box.inv)
     local pc = pool and pool.entries[id]
     if pc then
+        touched[pc] = nil
         -- Dequeue before switching priority to release the previous quota.
         if pc.queued then pool:setBackground(id, false) end
         policy(pc, mode)
@@ -151,6 +185,7 @@ function session.setBackground(box, mode)
 end
 
 function session.start(box)
+    if resetting[tostring(box.inv)] then return nil, "Нажата Reset" end
     if not chassis.valid(box) then return nil, "Корпус недоступен" end
     if box.folded then return nil, "Откройте крышку ноутбука" end
     local id = tostring(box.inv)
@@ -199,7 +234,7 @@ end
 
 function session.exchange(box, pid, index, choice, hand)
     local pc = pool and pool.entries[tostring(box.inv)]
-    if starting[tostring(box.inv)] or (pc and pc.waking) then return nil, "Идёт запуск ПК" end
+    if resetting[tostring(box.inv)] or starting[tostring(box.inv)] or (pc and pc.waking) then return nil, "Идёт запуск ПК" end
     if not pc and sleep.exists(box) then return nil, "Выключите или разбудите ПК" end
     local ok, reason = chassis.exchange(box, pid, index, choice, pc, hand)
     if not ok or not pc then return ok, reason end
@@ -226,14 +261,8 @@ function session.watchCase(fn)
 end
 
 function session.install(box, pid, held)
-    local index = hardware.target(box.parts, held.part)
-    if not index then return end
-    if not hardware.media[held.part] then
-        if box.layout.portable then return true end
-        if box.parts[index] then return nil, "Нет свободного слота" end
-        if session.powered(box) then return end
-    end
-    return session.exchange(box, pid, index, held)
+    if not hardware.media[held.part] then return end
+    return session.exchange(box, pid, hardware.bay, held)
 end
 
 function session.openCase(x, y, z, message)
@@ -241,7 +270,7 @@ function session.openCase(x, y, z, message)
     local box = chassis.get(x, y, z)
     if not box then return false end
     if box.layout.portable then
-        if message then gui.alert(message) end
+        if message then gui.alert(require("peka:text")(message)) end
         return true
     end
     gui.get_env("peka:case").show(box, message)
@@ -253,7 +282,8 @@ function session.close(keepStarting)
     controls.bind(nil)
     if computer then
         if computer.sound then computer.sound:inputFrame(false) end
-        computer.focusOutput, computer.focusPanel = nil, nil
+        computer.focusOutput, computer.focusPanel, computer.audioDisplay = nil, nil, nil
+        computer.inputKeyboard = nil
         monitors.restore(computer)
     end
     if current and current.hand then
@@ -329,6 +359,13 @@ function session.remove(x, y, z, unloaded, quiet)
         session.close()
         if sink then sink(nil, "ПК отключён", "") end
     end
+    for id, state in pairs(resetting) do
+        if leaving(state.box) then
+            resetting[id] = nil
+            mechanics.release(state.box)
+            chassis.power(state.box, false)
+        end
+    end
     for id, box in pairs(starting) do
         if leaving(box) then starting[id] = nil end
     end
@@ -376,13 +413,45 @@ function session.shutdown(box, forced)
     return true
 end
 
+-- Reset cuts execution on the leading edge. Only the owner can release it.
+function session.resetKey(box, pid, down)
+    local id = tostring(box.inv)
+    local state = resetting[id]
+    if state then
+        if state.owner ~= pid or state.box.key ~= box.key then return false end
+        if down then
+            state.seen = time.precise_time()
+            return true
+        end
+        resetting[id] = nil
+        mechanics.release(state.box)
+        local current = chassis.valid(box) and chassis.get(box.x, box.y, box.z)
+        if current then
+            current.warm = true
+            local ok, err = session.start(current)
+            if ok then return true end
+            chassis.power(current, false)
+            return nil, err
+        end
+    elseif down and chassis.valid(box) and session.powered(box) then
+        session.remove(box.x, box.y, box.z, false, "reset")
+        resetting[id] = { box = box, owner = pid, seen = time.precise_time() }
+        chassis.power(box, true)
+    end
+    return true
+end
+
+function session.releaseReset(pid)
+    for _,state in pairs(resetting) do
+        if state.owner == pid or not pid and time.precise_time()-state.seen > 2 then
+            session.resetKey(state.box, state.owner, false)
+        end
+    end
+end
+
 function session.button(box, action, long)
     if not chassis.valid(box) then return nil, "Корпус недоступен" end
-    if action == "reset" then
-        if not long or not session.powered(box) then return true end
-        session.remove(box.x, box.y, box.z, false, true)
-        return session.start(box)
-    end
+    if action ~= "power" then return end
     if session.powered(box) then return session.shutdown(box, long) end
     if not long then return session.start(box) end
 end
@@ -397,8 +466,8 @@ function session.reset()
     ethernet.reset()
     pool, load_part, firmware = nil, nil, nil
     profile = {}
-    faults, starting, returning, lastStart = {}, {}, {}, nil
-    watching = {}
+    faults, starting, returning, resetting, lastStart = {}, {}, {}, {}, nil
+    watching, touched = {}, {}
     chassis.clear()
     storage.reset()
     sleep.reset()
@@ -441,6 +510,8 @@ local function resume()
     if computer.stalled then return end
     computer.saved = nil
     computer.focusOutput = output
+    computer.inputKeyboard = focus and focus[4] and chassis.key(focus[1], focus[2], focus[3]) or nil
+    computer.audioDisplay = focus and not focus[4] and chassis.key(focus[1], focus[2], focus[3]) or nil
     mechanics.route(computer)
     controls.bind(computer)
     if not computer.clock then
@@ -475,10 +546,12 @@ function session.open(x, y, z, sink, head, mx, my, mz, keyboard, handheld)
     session.failure, session.exit, session.code, session.exitDevice = nil, nil, nil, nil
     current, upload = handheld or chassis.get(x, y, z), sink
     if not current then return finish("Корпус недоступен", "") end
+    if resetting[tostring(current.inv)] then return finish("Нажата Reset", "") end
     if current.folded then return finish("Откройте крышку ноутбука", "") end
     starting[tostring(current.inv)] = nil
     computer = pool and pool.entries[tostring(current.inv)]
     if computer then
+        restoreBudget(computer)
         pool:setBackground(tostring(current.inv), false)
         if not computer.waking then
             resume()
@@ -520,7 +593,7 @@ local function powerOn(current, background)
     if profile.resource then pc:attach(0, profile.resource) end
     local hdd, err = storage.mount(current, 7, config.hdd)
     if err then return nil, err end
-    local disk, reason = storage.mount(current, hardware.bay, config.disk)
+    local disk, reason = storage.mount(current, hardware.bay, config.secondary or config.disk)
     if reason then
         if hdd then hdd:close() end
         return nil, reason
@@ -528,7 +601,8 @@ local function powerOn(current, background)
     platform.connect(pc, pool, config, {
         clock = time.precise_time,
         hdd = hdd,
-        floppy = disk,
+        floppy = config.fdd and disk or nil,
+        secondary = config.secondary and disk or nil,
         direct = profile.direct,
         usb = { usb.device(current, 1), usb.device(current, 2) },
         settings = not profile.direct and chassis.settings(current),
@@ -577,10 +651,10 @@ local function advanceStart(deadline)
             faults[id] = ok and message or "Ошибка запуска"
             print("Peka", box.key, message or done)
             local pc = pool and pool.entries[id]
+            chassis.power(box, false)
             if pc then
                 monitors.detach(pc)
                 mechanics.stop(pc)
-                chassis.power(box, false)
                 pool:remove(id)
             end
         end
@@ -592,6 +666,12 @@ function session.tick()
     ethernet.tick()
     monitors.sync()
     mechanics.tick()
+    if next(touched) then
+        local now = time.precise_time()
+        for pc, untilTime in pairs(touched) do
+            if now >= untilTime then restoreBudget(pc) end
+        end
+    end
     if not next(starting) and (not pool or #pool.background == 0) then return end
     local start = time.precise_time()
     advanceStart(start + hardware.backgroundSeconds * .4)
@@ -622,6 +702,7 @@ end
 
 function session.view(box, enabled)
     local id = tostring(box.inv)
+    if enabled and resetting[id] then return nil, "Нажата Reset" end
     if enabled and not session.powered(box) then
         local ok, err = session.start(box)
         if not ok then return nil, err end
@@ -630,6 +711,7 @@ function session.view(box, enabled)
     local pc = session.machine(box)
     if pc then
         pc.viewed = watching[id]
+        restoreBudget(pc)
         pc:releaseKeys()
         pc.focusOutput = nil
         if not pc.stalled then
@@ -647,6 +729,7 @@ function session.view(box, enabled)
 end
 
 function session.serverFrame(now, seconds)
+    if next(resetting) then session.releaseReset() end
     local deadline = now + seconds
     if next(starting) then advanceStart(now + seconds * .4) end
     if pool then pool:serverFrame(time.precise_time, deadline, stopped) end
@@ -751,11 +834,11 @@ function session.draw()
     end
     if focus then
         local g = monitors.at(focus[1], focus[2], focus[3])
-        if not g or not g.source or g.source.key ~= current.key
+        if not g or g.off or not g.source or g.source.key ~= current.key
             or (not focus[4] and (g.kind or g.output ~= output))
             or (focus[4] and ((g.kind ~= "keyboard" and not g.builtin)
-                or (computer and #computer.monitors[output] == 0))) then
-            hud.close_inventory()
+                or (g.pin and g.output ~= output) or (computer and #computer.monitors[output] == 0))) then
+            controls.leave()
             return
         end
     end

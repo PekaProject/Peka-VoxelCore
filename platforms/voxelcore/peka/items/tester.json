@@ -1,0 +1,8 @@
+{
+    "icon-type": "sprite",
+    "icon": "items:tester",
+    "description": "peka.tip.tester",
+    "stack-size": 1,
+    "model-name": "peka_tester",
+    "script-name": "tester"
+}

@@ -6,9 +6,16 @@ return function(pc,panel,enterText,wait,shoot,frames,test,screen,click,reopen,bo
     local function pixel(x,y,hex)
         return desktop() and pc.frame and pc.frame:sub((y*640+x)*4+1,(y*640+x)*4+3)==hex
     end
-    local sky,accent=string.char(132,182,184),string.char(245,176,117)
-    wait("Запуск PekOS",function() return pixel(0,0,sky) end,10)
+    -- The first boot switches to the winter palette in December.
+    local function ready()
+        return pc.pointerSpeed and (pixel(4,392,string.char(32,54,58)) or pixel(4,392,string.char(16,37,62)))
+    end
+    wait("Запуск PekOS",ready,10)
     frames(3)
+    local winter=pixel(4,392,string.char(16,37,62))
+    local accent=winter and string.char(28,64,91) or string.char(245,176,117)
+    local paper=winter and string.char(249,252,255) or string.char(255,250,240)
+    local ink=winter and string.char(24,48,72) or string.char(41,51,55)
     assert(panel.typing.focused and pc.bus.source.kind==5)
     shoot("desk-display")
     local controls=require("peka:controls")
@@ -91,14 +98,25 @@ return function(pc,panel,enterText,wait,shoot,frames,test,screen,click,reopen,bo
     wait("Открытие Блокнота",function() return pixel(315,80,accent) and pc.system.slots[active+1] end)
     enterText("Запись с монитора")
     -- Paste and Enter can arrive in separate batches. Wait for the caret on line two.
-    local function typed() return pixel(139,150,string.char(41,51,55)) end
+    local function typed() return pixel(139,150,ink) end
     wait("Блокнот принял всю строку и Enter",typed)
-    pc,panel=reopen()
+    pc,panel,box=reopen()
     assert(pc.restored and pixel(315,80,accent) and typed(),"Не сохранился черновик Блокнота")
     shoot("desk-resume")
-    -- After wake, the monitor button must wait for the open file prompt.
+    -- Only the case button may ask PekOS to close an unsaved file.
     local function confirmClose() return pixel(400,163,accent) end
+    local monitors=require("peka:monitors")
+    local x,y,z=box.x+1,box.y,box.z
     test.click(panel.power)
+    frames(3)
+    local off=monitors.at(x,y,z)
+    assert(off.off and not off.texture and not hud.is_inventory_open() and typed())
+    assert(monitors.adjust(off,"power",1))
+    assert(events.emit("peka:desktop.interact",x,y,z,hud.get_player()))
+    frames(3)
+    panel=gui.get_env("peka:display").document
+    assert(typed() and not confirmClose())
+    assert(require("peka:terminal").button(box,"power"))
     wait("Подтверждение закрытия Блокнота",function() return not pc.powerButton and confirmClose() end)
     test.press("escape")
     wait("Отмена выключения",function() return not confirmClose() and typed() end)
@@ -106,7 +124,7 @@ return function(pc,panel,enterText,wait,shoot,frames,test,screen,click,reopen,bo
     test.press("f2")
     wait("Выбор имени",function() return pixel(367,64,accent) end)
     enterText("C:/SCREEN.TXT")
-    wait("Запись",function() return not pixel(367,64,accent) and pixel(367,240,string.char(255,250,240)) end)
+    wait("Запись",function() return not pixel(367,64,accent) and pixel(367,240,paper) end)
     test.press("escape")
     wait("Закрытие Блокнота",function() return not pc.system.slots[active+1] and pixel(240,70,accent) end)
     swap("d2_data")
@@ -177,7 +195,6 @@ return function(pc,panel,enterText,wait,shoot,frames,test,screen,click,reopen,bo
     assert(not hud.is_inventory_open() and not view.zoom() and not rig:is_visible(),"Esc показал скрытую модель")
     rig:set_visible(true)
     -- Replace hardware in the same session with glass of a different size and depth.
-    local x,y,z=box.x+1,box.y,box.z
     block.set(x,y,z,0,0)
     block.set(x,y,z+1,0,0)
     block.place(x,y,z,block.index("peka:lcd"),0,pid)
@@ -201,7 +218,7 @@ return function(pc,panel,enterText,wait,shoot,frames,test,screen,click,reopen,bo
     assert(panel.frame.src=="gui/lm200")
     shoot("lm200")
     click(29,384)
-    wait("Меню",function() return pixel(15,194,string.char(255,250,240)) end)
+    wait("Меню",function() return pixel(15,194,paper) end)
     click(82,311)
     wait("Командная строка",function()
         return pc.inputMode==1 and screen(pc):find("C:/>",1,true)
@@ -241,10 +258,10 @@ return function(pc,panel,enterText,wait,shoot,frames,test,screen,click,reopen,bo
     wait("Перезагрузка PekOS",function(machine)
         if machine==prior then return false end
         pc=machine
-        return pixel(0,0,sky) and pc.bus.source.kind==5
+        return ready() and pc.bus.source.kind==5
     end,10)
     click(29,384)
-    wait("Меню после перезагрузки",function() return pixel(15,194,string.char(255,250,240)) end)
+    wait("Меню после перезагрузки",function() return pixel(15,194,paper) end)
     click(82,340)
     wait("Питание",function() return pixel(377,120,accent) end)
     click(410,227)

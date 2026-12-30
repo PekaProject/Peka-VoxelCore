@@ -1,0 +1,5 @@
+@box from (-0.0171875,0,-0.0171875) to (0.0171875,0.02125,0.0171875) texture "blocks:peka_bone" shading off
+@box from (-0.0375,0.02125,-0.0375) to (0.0375,0.0425,0.0375) texture "blocks:peka_bone" shading off
+@box from (-0.0578125,0.0425,-0.0578125) to (0.0578125,0.06375,0.0578125) texture "blocks:peka_bone" shading off
+@box from (-0.0375,0.06375,-0.0375) to (0.0375,0.085,0.0375) texture "blocks:peka_bone" shading off
+@box from (-0.0171875,0.085,-0.0171875) to (0.0171875,0.10625,0.0171875) texture "blocks:peka_bone" shading off

@@ -7,6 +7,7 @@ if jit and jit.opt and jit.opt.start then
 end
 
 local terminal = require("peka:terminal")
+local leads = require("peka:cable_view")
 local usb = require("peka:usb_api")
 local creative = require("peka:creative")
 local multiplayer = require("peka:multiplayer")
@@ -24,6 +25,7 @@ function on_world_open()
 end
 
 function on_world_tick()
+    leads.flush()
     if multiplayer.client then return multiplayer.client:tick() end
     creative.tick()
     terminal.tick()
@@ -34,6 +36,7 @@ function on_world_save()
 end
 
 function on_world_quit()
+    leads.clear()
     multiplayer.close()
     terminal.reset()
     require("peka:handheld").reset()

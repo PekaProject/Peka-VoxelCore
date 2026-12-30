@@ -1,18 +1,15 @@
+local text=require("peka:text")
 local chassis=require("peka:chassis")
 local terminal=require("peka:terminal")
 local multiplayer=require("peka:multiplayer")
 local hardware=chassis.hardware
 local bay=require("peka:bay")
-local labels={"Плата","CPU","ОЗУ A","ОЗУ B","Видео","Звук","HDD","Отсек"}
+local labels={"case.board","case.cpu","case.ramA","case.ramB","case.video","case.audio","case.hdd","case.bay"}
 local box,pid,bag,built,notice
 local checked,held,wasPowered,wasRunning,untilTime
 local selected,grid
-local modes={[0]="Обычный","Быстро","Пауза"}
-local hints={[0]="Общий лимит для фоновых ПК","Приоритет среди фоновых ПК","Остановить после закрытия монитора"}
-local specs={
-    d2_m1="Видео, D-Link",d2_video="3D, два выхода",d2_fm="Стерео, FM",d2_pcm="Стерео",
-    d2_fdd="Перетащите дискету сюда"
-}
+local modes={[0]="case.normal","case.fast","case.paused"}
+local hints={[0]="case.shared","case.priority","case.sleep"}
 
 local function highlight()
     local choice=selected
@@ -51,7 +48,7 @@ local function backpack()
             grid[i]=state
             local cell,icon=document["bag"..i],document["bagIcon"..i]
             cell.color=mark and {83,143,118,152} or {0,0,0,97}
-            cell.tooltip=id~=0 and item.caption(id) or ""
+            cell.tooltip=id~=0 and gui.str(item.caption(id)) or ""
             icon.visible=id~=0
             if id~=0 then icon.src=item.icon(id) end
             document["count"..i].text=n>1 and tostring(n) or ""
@@ -63,7 +60,7 @@ end
 -- including Shift-clicks and drive swaps.
 local function build()
     if built then return end
-    for i,name in ipairs(labels) do
+    for i=1,#labels do
         local x=math.floor((i-1)*(522-58)/(#labels-1)+.5)
         local badge=i==hardware.bay and [[<image id="medium" pos="24,24" size="24,24" src="" interactive="false"/>]] or ""
         document.slots:add(string.format([[
@@ -72,8 +69,7 @@ local function build()
                 <image id="icon%d" size="48,48" src="" interactive="false"/>%s
             </container>]],i,x+5,i,i,i,badge))
         document.slots:add(string.format([[
-            <label pos="%d,50" size="58,22" align="center" color="#cbcbbfff" interactive="false">%s</label>]],
-            x,name))
+            <label id="slotName%d" pos="%d,50" size="58,22" align="center" color="#cbcbbfff" interactive="false"/>]],i,x))
     end
     built=true
 end
@@ -99,41 +95,42 @@ local function refresh(message)
     untilTime=message and time.precise_time()+3 or nil
     local screen=wasPowered and terminal.screen(box)
     local stalled=terminal.stalled(box)
-    local state=stalled and "Завис" or asleep and "Гибернация" or running and "Работает"
-        or powered and "Пауза" or "Выключен"
-    local status=cpu..(ram>0 and ram.." МиБ   " or "")..state
-    document.state.text=message or terminal.fault(box) or status
+    local state=stalled and "case.stalled" or asleep and "case.asleep" or running and "case.running"
+        or powered and "case.paused" or "case.inactive"
+    local status=cpu..(ram>0 and ram.." "..text("case.mib").."   " or "")..text(state)
+    document.state.text=text(message or terminal.fault(box)) or status
     document.state.color=message and {255,211,149,255} or {192,193,182,255}
-    document.cover.text=box.open and "Вернуть крышку" or "Снять крышку"
-    document.start.text=asleep and "Продолжить" or not powered and "Включить"
-        or screen and "К экрану" or running and "Пауза" or "Продолжить"
+    document.cover.text=box.open and text("case.close") or text("case.open")
+    document.start.text=asleep and text("case.resume") or not powered and text("case.start")
+        or screen and text("case.screen") or running and text("case.paused") or text("case.resume")
     document.start.visible=not stalled or not not screen
     document.start.enabled=powered or ready~=nil
     document.off.visible=powered and not asleep
     local mode=chassis.background(box)
     document.background.enabled=not not parts[1]
-    document.background.text="Фон   "..(parts[1] and modes[mode] or "-")
-    document.background.tooltip=parts[1] and hints[mode] or "Нужна плата"
+    document.background.text=text("case.bg").."   "..(parts[1] and text(modes[mode]) or "-")
+    document.background.tooltip=parts[1] and text(hints[mode]) or text("case.missing")
     highlight()
-    for i,slot in ipairs(hardware.slots) do
+    for i,label in ipairs(labels) do
         local cell,icon=document["part"..i],document["icon"..i]
-        local part=hardware.parts[parts[i]]
-        local name=i==5 and parts[1] and "Встроенное видео M1" or "Свободно"
-        cell.tooltip=slot[2].."   "..(part and part[2] or name)
-        local spec=specs[parts[i]]
+        local part=parts[i]
+        local id=part and (box.remote and box.items[i] or inventory.get(box.inv,i-1))
+        local empty=i==5 and parts[1] and "case.integrated" or "case.free"
+        cell.tooltip=id and gui.str(item.caption(id)) or text(label).."   "..text(empty)
+        local spec=part=="d2_video" and text("case.graphics") or part=="d2_fdd" and text("case.floppy")
         if i==hardware.bay then
+            if not part then spec="FDD+, HD32, HD128" end
             local medium=bay.read(box)
             document.medium.visible=medium~=nil
             if medium then
                 document.medium.src=item.icon(item.index(medium.name))
-                local disk=hardware.media[parts.medium]
-                spec=(disk and disk.label or medium.name).."   ПКМ  Извлечь"
+                spec=gui.str(item.caption(item.index(medium.name))).."   "..text("case.eject")
             end
         end
         if spec then cell.tooltip=cell.tooltip.."   "..spec end
-        if asleep then cell.tooltip=cell.tooltip.."   Выключите или разбудите ПК" end
-        icon.visible=part~=nil
-        if part then icon.src=item.icon(box.remote and box.items[i] or inventory.get(box.inv,i-1)) end
+        if asleep then cell.tooltip=cell.tooltip.."   "..text("case.wake") end
+        icon.visible=not not id
+        if id then icon.src=item.icon(id) end
     end
 end
 
@@ -162,7 +159,11 @@ end
 
 function on_open()
     build()
-    document.title.text=box.layout.title or "Системный блок"
+    document.off.text=text("case.off")
+    document.cover.tooltip=text("case.cover")
+    document.off.tooltip=text("case.power")
+    for i,label in ipairs(labels) do document["slotName"..i].text=text(label) end
+    document.title.text=box.layout.rear and text("a14") or text("case.title")
     document.remoteBag.visible=not not box.remote
     if box.remote then backpack() end
     checked=0
@@ -191,7 +192,7 @@ end
 
 function take_out(index)
     if not valid() or not box.parts[index] then return end
-    if not box.remote and inventory.get(hud.get_exchange_inventory(),0)~=0 then return refresh("Освободите курсор") end
+    if not box.remote and inventory.get(hud.get_exchange_inventory(),0)~=0 then return refresh("case.hand") end
     exchange(index)
 end
 
@@ -212,12 +213,12 @@ end
 
 function quick_install(inv,slot)
     if inv~=bag or not valid() then return end
-    if not box.remote and inventory.get(hud.get_exchange_inventory(),0)~=0 then return refresh("Освободите курсор") end
+    if not box.remote and inventory.get(hud.get_exchange_inventory(),0)~=0 then return refresh("case.hand") end
     local choice=chassis.choice(inv,slot)
     if not choice then return end
-    local target=hardware.target(box.parts,choice.part)
+    local target=chassis.target(box.parts,choice.part)
     if target then return exchange(target,choice) end
-    refresh("Эта вещь не подходит для ПК")
+    refresh("case.wrong")
 end
 
 function toggle_cover()

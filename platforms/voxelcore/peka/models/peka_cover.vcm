@@ -1,3 +1,4 @@
 @box from (-0.344297,-0.421875,-0.4375) to (-0.342422,0.453125,0.40625) texture "blocks:peka_ivory" {
   @part tags (west) texture "blocks:pc_side" region (0,0,1,1)
 }
+@box from (-0.348281,-0.0625,-0.375) to (-0.344062,0.09375,-0.353125) texture "blocks:peka_stone"

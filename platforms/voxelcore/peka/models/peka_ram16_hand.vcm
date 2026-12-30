@@ -1,0 +1,17 @@
+@bone move (-0.012,0.042,0.02) {
+  @bone rotate (-8,128,0) scale (0.695652,0.695652,0.695652) {
+    @bone move (0.0625,-0.184375,0.0859375) {
+      @box from (-0.125,0.0171875,-0.109375) to (0,0.35,-0.0625) texture "blocks:peka_pcb"
+      @box from (-0.132812,0.03125,-0.107031) to (-0.125,0.078125,-0.0648438) texture "blocks:peka_ink"
+      @box from (-0.132812,0.09375,-0.107031) to (-0.125,0.140625,-0.0648438) texture "blocks:peka_ink"
+      @box from (-0.132812,0.15625,-0.107031) to (-0.125,0.203125,-0.0648438) texture "blocks:peka_ink"
+      @box from (-0.132812,0.21875,-0.107031) to (-0.125,0.265625,-0.0648438) texture "blocks:peka_ink"
+      @box from (-0.132812,0.28125,-0.107031) to (-0.125,0.328125,-0.0648438) texture "blocks:peka_ink"
+      @box from (-0.135156,0.021875,-0.109375) to (-0.125,0.0328125,-0.0625) texture "blocks:peka_gold"
+      @box from (-0.135156,0.333594,-0.109375) to (-0.125,0.344531,-0.0625) texture "blocks:peka_gold"
+      @box from (-0.135781,0.132812,-0.1125) to (-0.132812,0.222656,-0.059375) texture "blocks:peka_ivory" {
+        @part tags (west) texture "blocks:peka_dimm16" region (0,0,1,1)
+      }
+    }
+  }
+}

@@ -41,7 +41,7 @@ end
 
 function handheld.restore(box, data)
     if data then
-        box.serial = data.serial
+        if box.hand or box.layout.portable then box.serial = data.serial end
         for i = 0, capacity - 1 do
             local part = data["s" .. i]
             if part then inventory.set(box.inv, i, item.index(part.name), 1, part.data)
@@ -49,6 +49,18 @@ function handheld.restore(box, data)
         end
     end
     chassis.assemble(box, not data)
+end
+
+function handheld.rotation(pid, id)
+    local camera = vc.is_client() and cameras.get(player.get_camera(pid))
+    local front = camera and camera:get_front() or {0, 0, -1}
+    local rotation, best = 0, 1
+    for i = 0, 3 do
+        local dx, _, dz = block.get_Z(id, i)
+        local d = dx * front[1] + dz * front[3]
+        if d < best then rotation, best = i, d end
+    end
+    return rotation
 end
 
 function handheld.held()
@@ -129,8 +141,10 @@ function handheld.close()
         print("Peka", box.layout.title, "Оставлен в памяти", reason)
         time.post_runnable(function()
             if active == box and not box.hand.open then
-                gui.alert(box.layout.title .. " не перешёл в сон. " .. reason ..
-                    "\nСеанс остался в памяти. Откройте устройство в руках и повторите попытку.")
+                local text = require("peka:text")
+                local title = box.device and box.layout.title or text("n12")
+                gui.alert(title .. "   " .. text("case.sleepFailed") .. "\n" .. text(reason) ..
+                    "\n" .. text("case.notSaved"))
             end
         end)
         return nil, reason

@@ -1,3 +1,4 @@
+local text=require("peka:text")
 local terminal=require("peka:terminal")
 local controls=require("peka:controls")
 local bezel=require("peka:bezel")
@@ -14,14 +15,15 @@ local function indicators()
     local viewing=client and not (client.session and client.session.control)
     document.lamp.visible=powered
     document.power.enabled=not viewing
-    document.power.tooltip=viewing and "Только просмотр" or powered and "Выключить компьютер" or "Включить компьютер"
+    document.power.tooltip=viewing and text("display.view") or bezel.external() and text("display.monitorOff")
+        or powered and text("display.pcOff") or text("display.pcOn")
     document.meter.visible=powered and meter
 end
 
 function remote_update()
     indicators()
     hint=terminal.tip()
-    document.info.tooltip=hint or model
+    document.info.tooltip=text(hint) or model
 end
 
 function toggle_fps()
@@ -38,7 +40,7 @@ function open_case()
         local box=require("peka:chassis").get(position[1],position[2],position[3])
         if box and not box.folded then
             local _,reason=require("peka:notebook").toggle(box)
-            if reason then gui.alert(reason) end
+            if reason then gui.alert(text(reason)) end
         end
         return
     end
@@ -114,7 +116,7 @@ local function display(pixels,index,info,message,h,shared)
         if keyboard then return hud.close_inventory() end
         if index=="signal" then
             clear()
-            document.output.text="Нет сигнала    Выход "..info
+            document.output.text=text("display.noSignal").." "..info
             document.output.visible=true
             return
         end
@@ -122,16 +124,16 @@ local function display(pixels,index,info,message,h,shared)
         indicators()
         if index=="off" then return clear() end
         if index=="halt" and not message and surface then
-            document.info.tooltip="Код завершения   "..tostring(info)
+            document.info.tooltip=text("display.status").."   "..tostring(info)
             return
         end
         clear()
         if index=="halt" then
             local result=(message or ""):gsub("[^ -~]"," "):match("^%s*(.-)%s*$")
-            document.output.text=(result=="" and "Программа завершена" or result:sub(1,46))
-                .."    Код выхода   "..tostring(info)
+            document.output.text=(result=="" and text("display.end") or result:sub(1,46))
+                .."    "..text("display.status").."   "..tostring(info)
         else
-            document.output.text=tostring(index).." "..tostring(info)
+            document.output.text=text(tostring(index)).." "..tostring(info)
         end
         document.output.visible=true
         return
@@ -162,7 +164,7 @@ local function display(pixels,index,info,message,h,shared)
     local tip=terminal.tip()
     if hint~=tip then
         hint=tip
-        document.info.tooltip=tip or model
+        document.info.tooltip=text(tip) or model
     end
     if meter then
         local now=time.precise_time()
@@ -184,16 +186,25 @@ local function power_on()
 end
 
 function toggle_power()
+    if bezel.external() then return bezel.off() end
     if not powered then return power_on() end
     local client=multiplayer.client
     if client then return client:command("stop") end
     local box=handheld or require("peka:chassis").get(position[1],position[2],position[3])
     if not box then return hud.close_inventory() end
     local _,reason=terminal.shutdown(box)
-    if reason then document.power.tooltip=reason end
+    if reason then document.power.tooltip=text(reason) end
 end
 
 function on_open(x,y,z,head,mx,my,mz,external)
+    document.mode.text=text("display.input")
+    document.hint.text=text("display.exit")
+    document.framed.text=text("display.window")
+    document.accessTitle.text=text("display.network")
+    document.deny.text=text("display.deny")
+    document.allow.text=text("router.allow")
+    document.fps.tooltip=text("display.fps")
+    document.leave.tooltip=text("display.leave")
     -- The engine fills omitted arguments with zeros.
     lastClick=nil
     handheld=external==7 and portable.held() or nil
@@ -208,8 +219,10 @@ function on_open(x,y,z,head,mx,my,mz,external)
     end
     -- The portable PT 80 and direct launch have no display block.
     position=(not handheld and external and external~=0 and external~=3) and {x,y,z,head,mx,my,mz} or {x,y,z}
-    model=bezel.open(document,handheld and 6 or external)
-    document.cabinet.tooltip=notebook and "Закрыть крышку" or "Открыть корпус"
+    local monitor=(external==1 or external==4) and require("peka:monitors").at(mx,my,mz)
+    if not monitor or not monitor.desktop or monitor.builtin then monitor=nil end
+    model=bezel.open(document,handheld and 6 or external,monitor)
+    document.cabinet.tooltip=notebook and text("display.lid") or text("display.case")
     controls.open(document.root,bezel.capture,document.typing,not keyboard and document.glass,document.pointer,consent)
     meter=terminal.showFps()
     power_on()

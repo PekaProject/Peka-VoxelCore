@@ -8,7 +8,7 @@ local multiplayer=require("peka:multiplayer")
 local chassis=require("peka:chassis")
 local publication=require("peka:publication")
 local M={}
-local nodes,dirty,lan,bridge,revision
+local nodes,dirty,lan,bridge,revision,lines
 local catalog,path,modified,readError,saveError
 local viewer,refreshAt
 local key=Panels.key
@@ -21,7 +21,7 @@ function M.reset()
     end
     bridge=Internet.new(network,time.precise_time,config.internet and not multiplayer.transport)
     lan=Lan.new(bridge)
-    nodes,dirty,revision={},{},-1
+    nodes,dirty,revision,lines={},{},-1,{}
 end
 M.reset()
 
@@ -73,7 +73,6 @@ function M.watch(refresh)
 end
 
 function M.mark(x,y,z)
-    if multiplayer.client then return end
     local k=key(x,y,z)
     if not dirty[k] then dirty[k]={key=k,x=x,y=y,z=z} end
 end
@@ -86,7 +85,6 @@ local function forget(k)
 end
 
 function M.remove(x,y,z)
-    if multiplayer.client then return end
     M.mark(x,y,z)
     dirty[key(x,y,z)].removed=true
 end
@@ -101,9 +99,14 @@ local function read(p)
     local id=block.get(p.x,p.y,p.z)
     if chassis.style(id) then
         p.kind="computer"
-    elseif id==block.index("peka:net_cable") then p.kind="cable"
+    elseif id==block.index("peka:net_cable") or id==block.index("peka:cable_pair") then p.kind="cable"
     elseif id==block.index("peka:router") then p.kind="router" end
     local old=nodes[p.key]
+    if multiplayer.client then
+        if old and old.kind==p.kind or not old and not p.kind then return false end
+        nodes[p.key]=p.kind and p or nil
+        return true
+    end
     if p.removed or (id~=-1 and p.kind~="router" and catalog.routers[p.key]) then forget(p.key) end
     if p.kind=="router" and not readError and not catalog.routers[p.key] then
         local name
@@ -119,27 +122,28 @@ local function read(p)
 end
 
 local function connect()
-    lan:connect(Wires.trace(nodes),catalog.routers)
+    lines=Wires.trace(nodes)
+    if multiplayer.client then return end
+    lan:connect(lines,catalog.routers)
     revision=-1
 end
 
 local function sync(x,y,z)
     if not next(dirty) and (not x or nodes[key(x,y,z)]) then return end
-    loadCatalog()
+    if not multiplayer.client then loadCatalog() end
     local pending=dirty
     dirty={}
     if not contacts(nodes,pending,read,x,y,z) then return end
     connect()
-    for _,p in pairs(nodes) do
-        if p.kind=="cable" then
-            local shape,rotation=Panels.cable(nodes,p)
-            if block.get_variant(p.x,p.y,p.z)~=shape then block.set_variant(p.x,p.y,p.z,shape) end
-            if block.get_rotation(p.x,p.y,p.z)~=rotation then block.set_rotation(p.x,p.y,p.z,rotation) end
-        end
-    end
 end
 
 M.sync=sync
+
+-- A remote tester only sees the topology of loaded blocks.
+function M.wiring(x,y,z)
+    sync(x,y,z)
+    return nodes,lines
+end
 
 function M.save()
     sync()
@@ -247,13 +251,14 @@ end
 
 -- Show the verified request address on both the monitor and the router.
 function M.describe(doc,q)
+    local text=require("peka:text")
     doc.source.text=q.name.."    "..q.ip
-    doc.direction.text=(q.incoming and "Входящий " or "Исходящий ")..q.protocol
-    doc.target.text=q.incoming and "Все сетевые интерфейсы компьютера" or q.host:sub(1,36)
-    doc.details.text=q.host:sub(37)..(#q.host>36 and "    " or "").."Порт "..q.port
+    doc.direction.text=text(q.incoming and "router.in" or "router.out").." "..q.protocol
+    doc.target.text=q.incoming and text("router.interfaces") or q.host:sub(1,36)
+    doc.details.text=q.host:sub(37)..(#q.host>36 and "    " or "")..text("router.port").." "..q.port
     doc.warning.color=q.incoming and {255,202,141,255} or {192,193,182,255}
-    doc.warning.text=q.incoming and "До выхода из мира к ПК смогут подключаться извне"
-        or "Доступ для этого ПК до выхода из мира"
+    doc.warning.text=q.incoming and text("router.listen")
+        or text("router.expire")
 end
 
 function M.decide(k,id,allow)

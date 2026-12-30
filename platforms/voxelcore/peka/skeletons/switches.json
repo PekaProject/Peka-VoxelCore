@@ -3,8 +3,8 @@
         "nodes": [
             {"name": "lid"},
             {"name": "cover"},
+            {"name": "glass"},
             {"name": "power_light"},
-            {"name": "bearing", "model": "peka_fan_hub"},
             {"name": "drive"},
             {"name": "flap"},
             {"name": "power"},

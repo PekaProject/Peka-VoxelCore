@@ -1,3 +1,8 @@
-@box from (-0.406875,-0.421875,-0.421875) to (-0.405,0.453125,0.328125) texture "blocks:peka_ivory" {
-  @part tags (west) texture "blocks:peka_a14_side" region (0,0,1,1)
+@box from (-0.379688,-0.407813,-0.47) to (0.379688,0.439063,-0.45125) texture "blocks:peka_ivory" {
+  @part tags (north) texture "blocks:peka_a14_back" region (0,0,1,1)
 }
+@box from (-0.359375,-0.382812,-0.473438) to (-0.335938,-0.359375,-0.47) texture "blocks:peka_warm"
+@box from (-0.359375,0.390625,-0.473438) to (-0.335938,0.414062,-0.47) texture "blocks:peka_warm"
+@box from (0.328125,-0.382812,-0.473438) to (0.351562,-0.359375,-0.47) texture "blocks:peka_warm"
+@box from (0.328125,0.390625,-0.473438) to (0.351562,0.414062,-0.47) texture "blocks:peka_warm"
+@box from (-0.09375,0.375,-0.477344) to (0.09375,0.390625,-0.469531) texture "blocks:peka_stone"

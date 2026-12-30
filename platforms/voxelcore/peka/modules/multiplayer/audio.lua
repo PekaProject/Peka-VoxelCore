@@ -1,5 +1,6 @@
 local mixer = require("peka:multiplayer/mixer")
 local mechanics = require("peka:mechanics")
+local panels = require("voxelcore.peka.modules.panels")
 local M = { rate = mixer.rate }
 -- Rounding can add one sample pair across two 50 ms slices.
 local maxBytes = math.ceil(M.rate / 20) * 2 * 4
@@ -37,7 +38,7 @@ function M.playback()
     return sink
 end
 
--- Each listener hears their nearest enabled speakers outside the monitor view. All share one
+-- Each listener hears their loudest enabled speakers outside the monitor view. All share one
 -- sound card.
 function M.listen(user, pc, volume)
     local old = user.speaker
@@ -54,33 +55,25 @@ function M.listen(user, pc, volume)
 end
 
 function M.near(user, machines, x, y, z)
-    local best, distance = nil, 12 * 12
+    local best, gain = nil, 0
     for _, pc in pairs(machines or {}) do
         if pc.queued and pc.sound and pc.speakers then
-            for _, p in ipairs(pc.speakers) do
-                local d = (p.x + .5 - x)^2 + (p.y + .5 - y)^2 + (p.z + .5 - z)^2
-                if not p.muted and d < distance then best, distance = pc, d end
-            end
+            local level = panels.gain(pc.speakers, nil, x, y, z)
+            if level > gain then best, gain = pc, level end
         end
     end
-    M.listen(user, best, math.floor(255 * math.min(1, (12 - math.sqrt(distance)) / 10)))
+    M.listen(user, best, math.floor(255 * gain))
 end
 
-function M.audible(pc)
-    if pc.speakers then
-        for _, p in ipairs(pc.speakers) do
-            if not p.muted then return true end
-        end
-        return false
-    end
-    return true
+function M.volume(pc, cell)
+    return pc and math.floor(255 * panels.gain(pc.speakers, cell and cell.key)) or 0
 end
 
 function M.block(pc, now, cache)
     local out = pc and pc.sound and pc.sound.output
     if not out or not out.remote or pc.sound.suspended then return end
     if not cache[out] then cache[out] = { out.pull(now) } end
-    if M.audible(pc) then return unpack(cache[out]) end
+    return unpack(cache[out])
 end
 
 return M

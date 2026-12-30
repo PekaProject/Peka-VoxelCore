@@ -1,9 +1,12 @@
--- Exterior parts share the button skeleton. The interior only appears with the cover off.
+local mount=require("peka:mount")
 local M={}
 local usb=require("peka:usb")
 local floppy=require("peka:floppy")
 local hinge=require("peka:hinge")
-local models,switches={},{}
+local models,switches,windows={},{},{}
+local slides,covers={},{}
+local nextView,eye=0,nil
+local preview
 local names={"board","cpu","memory1","memory2","video","audio","hdd","fdd"}
 local parts=require("machine.hardware").parts
 
@@ -16,6 +19,8 @@ local function remove(list,key)
 end
 
 function M.remove(key)
+    if preview and preview.key==key then preview=nil end
+    windows[key],slides[key],covers[key]=nil,nil,nil
     remove(models,key)
     hinge.cancel(key)
     usb.cancel(key)
@@ -26,30 +31,27 @@ end
 function M.clear()
     for key in pairs(models) do remove(models,key) end
     for key in pairs(switches) do M.remove(key) end
+    nextView,eye=0,nil
 end
 
-local origin={0,0,0}
-local function mount(box,name)
-    local mounts=box.layout.mounts
-    return mounts and (mounts[name] or mounts.board) or origin
+function M.visible(box)
+    return models[box.key]~=nil
 end
 
-local function offset(rig,index,v,dz)
-    rig:set_matrix(index,mat4.translate(mat4.idt(),{v[1]/64,v[2]/64,(v[3]+(dz or 0))/64}))
-end
-
-local function rotor(rig,name,x,y,z,size,angle,v)
-    local scale=size/64
-    local c,s=math.cos(angle)*scale,math.sin(angle)*scale
-    rig:set_matrix(rig:index(name),{scale,0,0,0, 0,c,s,0, 0,-s,c,0,
-        (x+v[1]-32)/64,(y+v[2]-32)/64,(z+v[3]-32)/64,1})
+local function inRange(box,p)
+    local dx,dy,dz=box.x+.5-p[1],box.y+.5-p[2],box.z+.5-p[3]
+    local limit=models[box.key] and 13 or 11
+    return dx*dx+dy*dy+dz*dz<limit*limit
 end
 
 function M.spin(box,time)
     local e=models[box.key]
     if not e or not entities.exists(e:get_uid()) then return end
-    rotor(e.skeleton,"cooler",18.54,42.5,18,16,time*5.2,mount(box,"board"))
-    rotor(e.skeleton,"intake",13.6,14,49,14,time*3.6,mount(box,"intake"))
+    -- Always set the initial pose. A distant open case still shows the installed parts.
+    if time~=0 and (e.skeleton:is_culled() or eye and not inRange(box,eye)) then return end
+    local m=slides[box.key]
+    mount.rotor(box,e.skeleton,"cooler",18.7,42,16.5,13.2,time*5.2,m and m.slot==2 and m.distance or 0)
+    mount.rotor(box,e.skeleton,"intake",14.95,13.8,48.75,14,time*3.6)
 end
 
 -- Keep three LEDs on one entity. Distant computers need neither the empty frame nor its timers.
@@ -91,15 +93,16 @@ local function panel(box)
         for node,name in pairs(fittings) do
             e.skeleton:set_model(e.skeleton:index(node),prefix..name)
         end
+        if box.layout.window then
+            e.skeleton:set_model(e.skeleton:index("glass"),"peka_t_glass")
+        end
         local name=box.layout.portable and "lid" or "cover"
         e.skeleton:set_model(e.skeleton:index(name),prefix..name)
-        offset(e.skeleton,e.skeleton:index("bearing"),mount(box,"intake"))
     end
     local rig=e.skeleton
     local ax,az,bx,bz=orient(rig,box.x,box.y,box.z)
     local side,front=shade(-ax,-az),shade(bx,bz)
-    rig:set_color(side,rig:index("cover"))
-    rig:set_color(side,rig:index("bearing"))
+    rig:set_color(box.layout.rear and shade(-bx,-bz) or side,rig:index("cover"))
     local drive=box.layout.drive.right and shade(ax,az) or front
     rig:set_color(drive,rig:index("drive"))
     rig:set_color(drive,rig:index("flap"))
@@ -164,46 +167,205 @@ function M.activity(pc,mask,now)
     pc.indication=mask
 end
 
-function M.update(box,on,exchange)
-    local x,y,z=box.x,box.y,box.z
-    if not vc.is_client() then return end
-    local outer=panel(box)
-    if box.layout.portable then hinge.show(box,outer) end
-    outer:set_visible(outer:index("cover"),not box.open)
-    outer:set_visible(outer:index("power_light"),on)
-    outer:set_visible(outer:index("bearing"),box.open and on)
-    usb.show(box,outer,on)
-    floppy.show(box,outer,exchange)
-    local filled=false
-    if box.open then
-        for _,id in ipairs(box.parts) do
-            if parts[id] then filled=true break end
-        end
+local function slotModel(box,rig,node,slot,part)
+    local i=rig:index(node)
+    rig:set_visible(i,not not part)
+    if part then
+        rig:set_model(i,mount.model(part))
+        if slot then rig:set_matrix(i,mount.pose(box,slot,part)) end
     end
-    if not filled then return remove(models,box.key) end
+end
+
+local function populate(box)
     local e=models[box.key]
     if not e or not entities.exists(e:get_uid()) then
-        e=entities.spawn("peka:interior",{x+0.5,y+0.5,z+0.5})
+        e=entities.spawn("peka:interior",{box.x+.5,box.y+.5,box.z+.5})
         models[box.key]=e
         e.rigidbody:set_selectable(false)
         e.skeleton:set_interpolated(false)
+        e.skeleton:set_visible(e.skeleton:index("preview"),false)
+        M.spin(box,0)
     end
     local rig=e.skeleton
-    orient(rig,x,y,z)
+    if slides[box.key] then
+        slides[box.key]=nil
+        M.spin(box,0)
+    end
+    mount.orient(box,rig)
     rig:set_visible(rig:index("cooler"),not not box.parts[2])
-    rig:set_visible(rig:index("intake"),on)
-    M.spin(box,0)
+    rig:set_visible(rig:index("intake"),true)
     for n,name in ipairs(names) do
-        local k=rig:index(name)
-        local part=parts[box.parts[n]] and box.parts[n]
-        rig:set_visible(k,not not part)
-        if part then
-            local model=part=="d2_m1" and "board" or part:sub(4)
-            rig:set_model(k,"peka_"..model)
-            offset(rig,k,mount(box,name),n==4 and 6 or 0)
+        local part=box.parts[n]
+        slotModel(box,rig,name,n,parts[part] and part)
+    end
+    local bay=box.parts[8]
+    local rear=box.layout.rear
+    local board=box.parts[1]
+    local lead
+    if rear then lead=bay=="d2_fdd" and "d2_lead_lower" or "d2_lead_second"
+    else lead=bay=="d2_fdd" and "d2_lead_floppy" or "d2_lead_bay" end
+    slotModel(box,rig,"loom",nil,board and (rear and "d2_lead_a14" or "d2_lead_board"))
+    slotModel(box,rig,"disk_wire",nil,board and box.parts[7] and (rear and "d2_lead_rear" or "d2_lead_hard"))
+    slotModel(box,rig,"bay_wire",nil,board and bay and lead)
+    return e
+end
+
+local function position()
+    if not hud then return end
+    local pid=hud.get_player()
+    local cam=pid and cameras.get(player.get_camera(pid))
+    if cam then return cam:get_pos() end
+end
+
+function M.preview(box,slot,part)
+    local e=box and slot and not slides[box.key] and models[box.key]
+    if preview then
+        if e==preview.entity and slot==preview.slot and preview.part==part then return end
+        local old=preview.entity
+        if entities.exists(old:get_uid()) then
+            old.skeleton:set_visible(old.skeleton:index("preview"),false)
+        end
+        preview=nil
+    end
+    if not e or not entities.exists(e:get_uid()) then return end
+    local rig=e.skeleton
+    slotModel(box,rig,"preview",slot,part)
+    rig:set_color({1.2,1.55,1.42,.51},rig:index("preview"))
+    preview={key=box.key,entity=e,slot=slot,part=part}
+end
+
+local function smooth(t)
+    return t*t*(3-2*t)
+end
+
+local function movePart(m,t)
+    local rig=m.entity.skeleton
+    local slot=m.slot
+    local node=rig:index(names[slot])
+    local amount=m.removing and smooth(t) or 1-smooth(t)
+    m.distance=((slot==1 and 37 or 31)-m.box.layout.edge)*amount
+    rig:set_matrix(node,mount.pose(m.box,slot,m.part,m.distance))
+    if slot==2 then
+        mount.rotor(m.box,rig,"cooler",18.7,42,16.5,13.2,0,m.distance)
+        rig:set_visible(rig:index("cooler"),not m.removing or t<1)
+    end
+    rig:set_visible(node,not m.removing or t<1)
+    if m.removing and t<1 and not hud.hand_controller and m.bag then
+        local bag,slot=player.get_inventory(hud.get_player())
+        if m.bag==bag and m.from==slot and inventory.get(bag,slot)==m.id then
+            gfx.skeletons.set_model("hand",gfx.skeletons.index("hand","item"),nil)
         end
     end
-    return e
+end
+
+function M.transfer(box,slot,before,bag,from,id)
+    if not vc.is_client() or not box.open then return end
+    local e=models[box.key]
+    if not e or not entities.exists(e:get_uid()) then return end
+    M.preview()
+    local after=box.parts[slot]
+    local part=after or before
+    if not parts[part] then return end
+    local m={box=box,entity=e,slot=slot,part=part,removing=not after,
+             bag=bag,from=from,id=id,start=time.precise_time()}
+    slides[box.key]=m
+    slotModel(box,e.skeleton,names[slot],slot,part)
+    movePart(m,0)
+end
+
+local function moveCover(m,t)
+    local rig=m.entity.skeleton
+    local i=rig:index("cover")
+    local open=m.open
+    m.position=m.from+(m.to-m.from)*t
+    local lift=smooth(m.position)
+    local slide=math.min(1,lift*3)
+    local offset=m.box.layout.rear and {0,lift*.095,-slide*.054-lift*.13} or
+                                          {-slide*.054-lift*.13,lift*.095,-lift*.12}
+    local transform=mat4.translate(mat4.idt(),offset)
+    rig:set_matrix(i,transform)
+    if m.box.layout.window then
+        local glass=rig:index("glass")
+        rig:set_matrix(glass,transform)
+        rig:set_visible(glass,not open or t<1)
+    end
+    rig:set_visible(i,not open or t<1)
+end
+
+function M.cover(box)
+    local e=switches[box.key]
+    if not e or not entities.exists(e:get_uid()) then return end
+    local last=covers[box.key]
+    local from=last and last.position or (box.open and 0 or 1)
+    local to=box.open and 1 or 0
+    local m={box=box,entity=e,start=time.precise_time(),open=box.open,from=from,to=to,
+             duration=math.max(.04,.26*math.abs(from-to))}
+    covers[box.key]=m
+    moveCover(m,0)
+end
+
+local function tint(box,near)
+    local e=switches[box.key]
+    if e and entities.exists(e:get_uid()) then
+        local rig=e.skeleton
+        rig:set_color({1,1,1,near and .28 or 1},rig:index("glass"))
+    end
+end
+
+function M.tick()
+    local now=time.precise_time()
+    for key,m in pairs(slides) do
+        local t=math.min(1,(now-m.start)/.21)
+        if entities.exists(m.entity:get_uid()) then movePart(m,t) end
+        if t==1 then slides[key]=nil end
+    end
+    for key,m in pairs(covers) do
+        local t=math.min(1,(now-m.start)/m.duration)
+        if entities.exists(m.entity:get_uid()) then
+            moveCover(m,t)
+            if t==1 and not m.open and not m.box.layout.window then remove(models,key) end
+        end
+        if t==1 then covers[key]=nil end
+    end
+    if now>=nextView and (next(windows) or next(models)) then
+        nextView=now+.35
+        eye=position()
+        if eye then
+            for key,box in pairs(windows) do
+                if inRange(box,eye) then
+                    if not models[key] or not entities.exists(models[key]:get_uid()) then
+                        populate(box)
+                        tint(box,true)
+                    end
+                elseif models[key] then
+                    remove(models,key)
+                    tint(box,false)
+                end
+            end
+        end
+    end
+end
+
+function M.update(box,on,exchange)
+    if not vc.is_client() then return end
+    local outer=panel(box)
+    if box.layout.portable then hinge.show(box,outer) end
+    if not covers[box.key] then
+        outer:set_visible(outer:index("cover"),not box.open)
+        outer:set_visible(outer:index("glass"),box.layout.window and not box.open or false)
+    end
+    outer:set_visible(outer:index("power_light"),on)
+    usb.show(box,outer,on)
+    floppy.show(box,outer,exchange)
+    windows[box.key]=box.layout.window and not box.open and box or nil
+    if box.layout.window then
+        local p=position()
+        local near=p and inRange(box,p)
+        tint(box,near)
+        if near then return populate(box) end
+    end
+    if box.open or covers[box.key] then return populate(box) end
+    remove(models,box.key)
 end
 
 return M

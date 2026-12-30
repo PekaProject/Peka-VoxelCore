@@ -1,6 +1,10 @@
-@box from (-0.21875,-0.265625,-0.40625) to (0.015625,-0.234375,0.0625) texture "blocks:peka_rust"
-@box from (-0.25,-0.265625,-0.40625) to (-0.21875,-0.15625,0.0625) texture "blocks:peka_rust" {
+@box from (-0.21875,-0.242188,-0.40625) to (0,-0.226562,0.03125) texture "blocks:peka_rust"
+@box from (-0.25,-0.267188,-0.40625) to (-0.21875,-0.173438,0.03125) texture "blocks:peka_rust" {
   @part tags (west) texture "blocks:peka_pcm" region (0,0,1,1)
 }
-@box from (-0.265625,-0.28125,-0.421875) to (0.015625,-0.15625,-0.40625) texture "blocks:peka_silver"
-@box from (-0.171875,-0.234375,-0.359375) to (-0.078125,-0.203125,-0.109375) texture "blocks:peka_ink"
+@box from (-0.25625,-0.273438,-0.420312) to (-0.00625,-0.164062,-0.40625) texture "blocks:peka_silver"
+@box from (-0.1875,-0.226562,-0.328125) to (-0.125,-0.210938,-0.171875) texture "blocks:peka_shadow"
+@box from (-0.15625,-0.226562,-0.109375) to (-0.125,-0.195312,-0.078125) texture "blocks:peka_ink"
+@box from (-0.15625,-0.195312,-0.109375) to (-0.125,-0.191406,-0.078125) texture "blocks:peka_silver"
+@box from (-0.15625,-0.226562,-0.046875) to (-0.125,-0.195312,-0.015625) texture "blocks:peka_ink"
+@box from (-0.15625,-0.195312,-0.046875) to (-0.125,-0.191406,-0.015625) texture "blocks:peka_silver"

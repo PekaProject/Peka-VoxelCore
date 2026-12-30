@@ -1,0 +1,12 @@
+@bone move (-0.012,0.042,0.02) {
+  @bone rotate (-8,128,0) scale (0.695652,0.695652,0.695652) {
+    @bone move (0.109375,0.071875,-0.25) {
+      @box from (-0.240625,-0.15,0.129687) to (0.03125,0.00625,0.367188) texture "blocks:peka_steel"
+      @box from (-0.248437,-0.140625,0.1375) to (-0.240625,-0.003125,0.359375) texture "blocks:peka_silver"
+      @box from (-0.250938,-0.125,0.15) to (-0.248438,-0.0210938,0.346875) texture "blocks:peka_bone" {
+        @part tags (west) texture "blocks:peka_drive128" region (0,0,1,1)
+      }
+      @box from (-0.201562,-0.115625,0.1125) to (-0.084375,-0.053125,0.129688) texture "blocks:peka_wire"
+    }
+  }
+}

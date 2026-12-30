@@ -16,9 +16,21 @@ local function modelName(name)
     return name:match("^peka:(d2_%w+)$") or (hardware.media[name] and name) or "unknown"
 end
 
-local function model(id)
+-- Disks keep the same item and volume ID in either slot.
+local secondary = { d2_hd32 = "d2_bay32", d2_hdd = "d2_bay128" }
+local function fitted(index, part)
+    if index == hardware.bay then return secondary[part] or part end
+    return part
+end
+
+function M.target(parts, part)
+    if parts[7] and not parts[hardware.bay] and secondary[part] then return hardware.bay end
+    return hardware.target(parts, part)
+end
+
+local function model(id, index)
     if id == 0 then return false end
-    return modelName(item.name(id))
+    return fitted(index, modelName(item.name(id)))
 end
 M.model = model
 
@@ -55,7 +67,7 @@ function M.settings(box)
 end
 
 local function writeBoard(box, key, n)
-    if not M.valid(box) or model(inventory.get(box.inv, 0)) ~= box.parts[1] then return false end
+    if not M.valid(box) or model((inventory.get(box.inv, 0))) ~= box.parts[1] then return false end
     if not pcall(inventory.set_data, box.inv, 0, key, n) or inventory.get_data(box.inv, 0, key) ~= n then
         return false
     end
@@ -78,7 +90,7 @@ end
 
 local function refresh(box)
     for i = 1, #hardware.slots do
-        box.parts[i] = model(inventory.get(box.inv, i - 1))
+        box.parts[i] = model((inventory.get(box.inv, i - 1)), i)
     end
     local medium = bay.read(box)
     box.parts.medium = medium and modelName(medium.name) or false
@@ -93,12 +105,12 @@ local function cabinet(name, layout)
 end
 
 cabinet("computer", {
-    prefix = "peka_", usb = {20, 27, y=48, z=63.5},
+    edge = 10, prefix = "peka_", usb = {20, 27, y=48, z=63.5},
     drive = {x=32, y=39.5, width=36},
     power = {43, 50, 22.5, 29.5}, reset = {37.5, 42.5, 23.5, 28.5}
 })
 cabinet("t40", {
-    prefix = "peka_t_", usb = {20, 27, y=49.5, z=63}, quiet = true,
+    edge = 14, window = true, prefix = "peka_t_", usb = {20, 27, y=49.5, z=63}, quiet = true,
     drive = {x=32, y=39.5, width=32},
     power = {40, 47.5, 45.75, 53.25}, reset = {35, 40, 47, 52}
 })
@@ -108,8 +120,7 @@ cabinet("a14", {
     drive = {x=40, y=16.5, width=36},
     power = {51.5, 58.5, 4, 11}, reset = {45, 50, 5, 10},
     glass = {w=50/64, h=31.25/64, y=10/64, z=28.2/64, mode=5},
-    -- Offsets from the D2 layout. The board sits above the HDD and the drive below the display.
-    mounts = {board={0,3,0}, hdd={0,-17,-33}, fdd={8,-23,3.5}, intake={0,22,-4}}
+    rear = true, edge = 2
 })
 local notebook = {
     prefix = "peka_n12_", title = "Ноутбук N12", portable = true, quiet = true,
@@ -190,6 +201,7 @@ end
 
 function M.power(box, on)
     if box.hand then return end
+    if not on and not lit(box) then return end
     lights[box.key] = on and box.inv or nil
     -- The cover may have been removed after power-on.
     if M.valid(box) then M.present(box.x, box.y, box.z) end
@@ -208,23 +220,11 @@ end
 -- empty case.
 M.emptyState = 0x100
 
--- The engine consumes the item before on_placed. Discard its marker if placement fails.
-local shells = {}
-function M.emptyItem(pid, id)
-    shells[pid] = id
-    time.post_runnable(function() shells[pid] = nil end)
-end
-
-function M.placed(x, y, z, pid)
-    local id = block.get(x, y, z)
-    local style = M.style(id)
-    if style and not style.layout.portable then
-        local shift = hud and pid == hud.get_player() and
-            (input.is_pressed("key:left-shift") or input.is_pressed("key:right-shift"))
-        if shift or shells[pid] == id then block.set_user_bits(x, y, z, 0, 1, 1) end
-        if pid then shells[pid] = nil end
-    end
-    M.present(x, y, z)
+-- Desktop cases use scripted placement so the item keeps its data until the block is ready.
+function M.caseBlock(id)
+    local name = item.name(id):match("^(peka:%w+)%.item$")
+    local style = styles[name]
+    if style and not style.layout.portable then return block.index(name) end
 end
 
 function M.cover(box, open)
@@ -235,6 +235,7 @@ function M.cover(box, open)
     if block.get_user_bits(box.x, box.y, box.z, 0, 1) == bit then return true end
     block.set_user_bits(box.x, box.y, box.z, 0, 1, bit)
     mechanics.play(box, "latch", open and 1.06 or 0.94)
+    interior.cover(box)
     appearance(refresh(box))
     return true
 end
@@ -245,7 +246,7 @@ function M.available(pid, index)
     for slot = 0, inventory.size(inv) - 1 do
         local id, count = inventory.get(inv, slot)
         local part = model(id)
-        if count == 1 and (hardware.fits(index, part) or index == hardware.bay and hardware.media[part]) then
+        if count == 1 and (hardware.fits(index, fitted(index, part)) or index == hardware.bay and hardware.media[part]) then
             items[#items + 1] = { slot = slot, part = part }
         end
     end
@@ -269,7 +270,7 @@ function M.action(box, index, part)
         return "medium"
     end
     if box.layout.portable then return nil, "Корпус не разбирается" end
-    local ok, reason = hardware.change(parts, index, part)
+    local ok, reason = hardware.change(parts, index, fitted(index, part))
     if not ok then return nil, reason end
     return "part"
 end
@@ -278,7 +279,7 @@ end
 function M.exchange(box, pid, index, choice, pc, hand)
     if not M.valid(box) or not hardware.slots[index] then return nil, "Корпус недоступен" end
     if pc and pc.stalled then pc = nil end
-    local bag = player.get_inventory(pid)
+    local bag, selected = player.get_inventory(pid)
     local inv = hand or bag
     local before, inserted = box.parts[index], box.parts.medium
     refresh(box)
@@ -290,7 +291,10 @@ function M.exchange(box, pid, index, choice, pc, hand)
     if not action then return nil, why end
     local media = action == "medium"
     if pc and media and not pc.bus.drive then return nil, "Дисковод недоступен" end
-    local from = choice and choice.slot or inventory.find_by_item(inv, 0)
+    local from = choice and choice.slot
+    if not from then
+        from = not hand and selected and inventory.get(bag,selected)==0 and selected or inventory.find_by_item(inv,0)
+    end
     if not from or from < 0 or from >= inventory.size(inv) then return nil, "Нет свободного места" end
     local old, saved
     if media then
@@ -328,10 +332,10 @@ function M.exchange(box, pid, index, choice, pc, hand)
         install(old, saved)
         return nil, "Не удалось обменять предметы"
     end
-    if pc and (index == 7 or media) then
+    if pc and (index == 7 or media or index == hardware.bay) then
         local disk, reason
-        if choice then
-            local sectors = media and hardware.media[part].sectors or hardware.parts[part][3]
+        local sectors = part and (media and hardware.media[part].sectors or hardware.parts[part][3])
+        if sectors then
             disk, reason = require("peka:storage").mount(box, index, sectors)
             if not disk then
                 put(inv, from, new, incoming)
@@ -340,9 +344,7 @@ function M.exchange(box, pid, index, choice, pc, hand)
             end
         end
         if media then hardware.replaceMedium(pc, disk)
-        else hardware.replace(pc, index, part, disk) end
-    elseif pc and index == hardware.bay then
-        hardware.replace(pc, index, part)
+        else hardware.replace(pc, index, fitted(index, part), disk) end
     end
     M.changed(box)
     if media then
@@ -351,6 +353,7 @@ function M.exchange(box, pid, index, choice, pc, hand)
     else
         mechanics.play(box, "socket", choice and 1 or 0.93)
         appearance(refresh(box))
+        interior.transfer(box, index, before, inv, from, old)
     end
     return true
 end
@@ -402,11 +405,13 @@ function M.broken(x, y, z)
     end
     -- Placing a case again must not grant a second set of parts.
     drop({ x + 0.5, y + 0.5, z + 0.5 }, block.get_picking_item(box.id), 1, { ["peka:empty"] = true })
-    interior.remove(box.key)
+    M.remove(x,y,z)
 end
 
 function M.remove(x, y, z)
-    interior.remove(M.key(x, y, z))
+    local key = M.key(x, y, z)
+    mechanics.remove(key)
+    interior.remove(key)
 end
 
 function M.clear()

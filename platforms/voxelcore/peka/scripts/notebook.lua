@@ -4,7 +4,7 @@ local front = require("peka:front")
 
 local function blocked()
     if multiplayer.transport then
-        if hud then gui.alert("Ноутбук доступен в одиночной игре") end
+        if hud then gui.alert(gui.str("Ноутбук доступен в одиночной игре","peka")) end
         return true
     end
     if front.busy() then return true end

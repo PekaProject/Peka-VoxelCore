@@ -6,8 +6,8 @@ local view = require("peka:view")
 local ethernet = require("peka:ethernet")
 local settings = require("peka:preferences")
 local key = "key:" .. settings.host
-local alt = jit.os == "OSX" and "Правый Option" or "Правый Alt"
-local controls = { key = key, label = settings.host == "right-alt" and alt or "Правый Ctrl" }
+local alt = jit.os == "OSX" and "display.option" or "display.alt"
+local controls = { key = key, label = settings.host == "right-alt" and alt or "display.ctrl" }
 local pc, owner, notify, installed, lock, blocked
 local held, ignored, first, aiming, confirming, unfocused, hostKey
 local surface, mx, my, down, recent
@@ -474,10 +474,8 @@ function controls.poll()
         local wheel = input.get_mouse_scroll()
         local dx, dy = first and 0 or d[1], first and 0 or d[2]
         first = false
-        if dx ~= 0 or dy ~= 0 or wheel ~= 0 then
-            local zoom = view.adjust(dx, dy, wheel)
-            if wheel ~= 0 then notify(true, zoom) end
-        end
+        local zoom = view.adjust(dx, dy, wheel)
+        if wheel ~= 0 then notify(true, zoom) end
         return
     end
     if ask() then return end

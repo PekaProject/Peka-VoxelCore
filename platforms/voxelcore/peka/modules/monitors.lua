@@ -4,21 +4,26 @@ local contacts=require("peka:contacts")
 local mechanics=require("peka:mechanics")
 local M={}
 local nodes,dirty,computers,groups,byCell,slots={},{},{},{},{},{}
-local speakers={}
+local speakers,buses={},{}
 local nextCheck=0
 local sectors
 local chassis=require("peka:chassis")
 local hinge=require("peka:hinge")
 local multiplayer=require("peka:multiplayer")
 -- Use the same bounds for rendering, ray hits, camera and cursor.
-local dm={w=51/64,h=32/64,y=5.5/64,z=27.15/64,led="peka_dm_",mode=1}
-local lm={w=61/64,h=38.125/64,y=5.75/64,z=15.1/64,led="peka_lm_",mode=4}
+local dm={w=51/64,h=32/64,y=5.5/64,z=27.15/64,led="peka_dm_",mode=1,keys=30.7/64}
+local lm={w=61/64,h=38.125/64,y=5.75/64,z=15.1/64,led="peka_lm_",mode=4,keys=15.8/64}
 local wall={w=.95,h=.93,y=0,z=.508,mode=1}
 local key=Panels.key
 
 function M.mark(x,y,z)
     local k=key(x,y,z)
     if not dirty[k] then dirty[k]={key=k,x=x,y=y,z=z} end
+end
+
+local function light(rig,p)
+    local v=(p.brightness or 100)/100
+    rig:set_color({v,v,v},rig:index("picture"))
 end
 
 -- on_placed can precede the block change. Read the final state on the next tick.
@@ -35,14 +40,28 @@ local function read(p)
     elseif desktop or id==block.index("peka:monitor") then
         p.kind=desktop and "desktop" or "monitor"
         p.glass=desktop or wall
+        if desktop then
+            p.off=block.get_field(x,y,z,"off")==1
+            p.brightness=100-math.max(0,math.min(80,block.get_field(x,y,z,"dim") or 0))
+            p.volume=100-math.max(0,math.min(100,block.get_field(x,y,z,"quiet") or 0))
+        end
         p.output=block.get_field(x,y,z,"output")==1 and 1 or 0
-    elseif id==block.index("peka:d_link") then
+    elseif id==block.index("peka:d_link") or id==block.index("peka:cable_pair") then
         p.kind="cable"
     elseif id==block.index("peka:keyboard") or id==block.index("peka:keyboard_t") then
         p.kind="keyboard"
+        p.output=block.get_field(x,y,z,"output")==1 and 1 or 0
     elseif id==block.index("peka:speakers") then
         p.kind="speakers"
         p.muted=block.get_field(x,y,z,"muted")==1
+    end
+    if p.kind and p.kind~="computer" and p.kind~="cable" then
+        -- Zero means automatic. Y+1 also covers the bottom layer of the world.
+        local y1=block.get_field(x,y,z,"src_y") or 0
+        if y1>0 then
+            p.sx,p.sy,p.sz=block.get_field(x,y,z,"src_x"),y1-1,block.get_field(x,y,z,"src_z")
+            p.pin=key(p.sx,p.sy,p.sz)
+        end
     end
     if p.glass then
         p.orientation=block.get_rotation(x,y,z)
@@ -51,7 +70,19 @@ local function read(p)
     if multiplayer.client then multiplayer.client:fields(p) end
     local old=nodes[p.key]
     if not p.kind then nodes[p.key]=nil return old~=nil end
-    if old and old.glass==p.glass and old.kind==p.kind and old.output==p.output and old.orientation==p.orientation and old.muted==p.muted then
+    if old and old.glass==p.glass and old.kind==p.kind and old.output==p.output and old.orientation==p.orientation
+            and old.muted==p.muted and old.pin==p.pin and old.off==p.off then
+        -- A dial does not alter wiring. Preserve the active Canvas and camera target.
+        local g=byCell[p.key]
+        if g and old.brightness~=p.brightness then
+            old.brightness=p.brightness
+            if g.panel and entities.exists(g.panel:get_uid()) then light(g.panel.skeleton,old) end
+        end
+        if g and old.volume~=p.volume then
+            old.volume=p.volume
+            local pc=M.signal(g)
+            if pc then mechanics.route(pc) end
+        end
         return false
     end
     nodes[p.key]=p
@@ -83,10 +114,7 @@ local function exists(panel)
 end
 
 local function area(g,s)
-    local w,h=g.glass.w,g.glass.h
-    local ratio=s.width/s.height*g.h/g.w
-    if w>h*ratio then w=h*ratio else h=w/ratio end
-    return w,h
+    return Panels.area(g,s.width,s.height)
 end
 
 local function bind(g,s)
@@ -98,7 +126,10 @@ local function bind(g,s)
     rig:set_visible(true)
     local i=rig:index("picture")
     if g.glass.led then
-        rig:set_model(0,g.glass.led..(s and "lit" or "off"))
+        local state=s and "lit" or g.off and "off" or "standby"
+        rig:set_model(0,g.glass.led..state)
+        if g.off then rig:set_visible(rig:index("readout"),false) end
+        light(rig,g.cells[1])
         if s and not g.texture then mechanics.play(g.cells[1],"monitor") end
     end
     if s then
@@ -230,7 +261,7 @@ function M.connect(pc)
     end
     for _,g in ipairs(groups) do
         if g.source and g.source.key==pc.box.key then
-            if g.output<pc.hardware.outputs then
+            if not g.off and g.output<pc.hardware.outputs then
                 if focused==g.id then pc.focusPanel=g end
                 local list=lists[g.output]
                 list[#list+1]=g
@@ -254,16 +285,9 @@ function M.sync(x,y,z)
     dirty={}
     if not contacts(nodes,pending,read,x,y,z) then return end
     sectors=nil
-    for _,p in pairs(nodes) do
-        if p.kind=="cable" and not multiplayer.client then
-            local shape,rotation=Panels.cable(nodes,p)
-            if block.get_variant(p.x,p.y,p.z)~=shape then block.set_variant(p.x,p.y,p.z,shape) end
-            if block.get_rotation(p.x,p.y,p.z)~=rotation then block.set_rotation(p.x,p.y,p.z,rotation) end
-        end
-    end
     local old={}
     for _,g in ipairs(groups) do old[g.id]=g end
-    groups,byCell,speakers=Panels.layout(nodes)
+    groups,byCell,speakers,buses=Panels.layout(nodes)
     for _,g in ipairs(groups) do
         g.glass=g.cells[1].glass
         if g.glass.tilt then
@@ -323,13 +347,17 @@ function M.at(x,y,z)
     return byCell[key(x,y,z)]
 end
 
--- Share the index across players and rebuild it on layout changes. Skip wires and keyboards
--- without their own fields.
+function M.wiring(x,y,z)
+    M.sync(x,y,z)
+    return nodes,byCell,buses
+end
+
+-- Share the index across players and rebuild it on layout changes.
 function M.nearby(x,z,radius,visit)
     if not sectors then
         sectors={}
         for _,p in pairs(nodes) do
-            if p.glass or p.kind=="computer" or p.kind=="speakers" then
+            if p.kind~="cable" then
                 local k=key(math.floor(p.x/32),0,math.floor(p.z/32))
                 local list=sectors[k] or {}
                 list[#list+1]=p
@@ -341,20 +369,14 @@ function M.nearby(x,z,radius,visit)
         for j=math.floor((z-radius)/32),math.floor((z+radius)/32) do
             local list=sectors[key(i,0,j)]
             if list then
-                for _,p in ipairs(list) do visit(p) end
+                for _,p in ipairs(list) do visit(p,byCell[p.key]) end
             end
         end
     end
 end
 
--- Map the crosshair and the guest cursor to one point on the glass.
-function M.glassPoint(hit,ray)
-    if not hit then return end
-    local p=hit.iendpoint
-    local g=M.at(p[1],p[2],p[3])
-    if not g or not g.glass then return end
-    -- The case hitbox extends beyond the glass. Project the ray to the image plane to prevent
-    -- parallax near the edges.
+-- Cast to the real surface. The block hitbox may include the bezel or a stand.
+function M.projectFace(g,hit,ray,z)
     local face=g.face or g.normal
     local depth,slope=0,0
     for i=1,3 do
@@ -363,12 +385,22 @@ function M.glassPoint(hit,ray)
         slope=slope+ray[i]*g.normal[i]
     end
     if slope>=-1e-6 then return end
-    local distance=(g.glass.z-depth)/slope
+    local distance=(z-depth)/slope
     local dx,dy=0,0
     for i=1,3 do
         local delta=hit.endpoint[i]+distance*ray[i]-g.center[i]
         dx,dy=dx+delta*g.u[i],dy+delta*g.v[i]
     end
+    return dx,dy
+end
+
+function M.glassPoint(hit,ray)
+    if not hit then return end
+    local p=hit.iendpoint
+    local g=M.at(p[1],p[2],p[3])
+    if not g or g.off or not g.glass then return end
+    local dx,dy=M.projectFace(g,hit,ray,g.glass.z)
+    if not dx then return end
     dy=dy-g.glass.y
     if math.abs(dx)<=g.w*g.glass.w/2 and math.abs(dy)<=g.h*g.glass.h/2 then return g,dx,dy end
 end
@@ -387,22 +419,79 @@ function M.pixel(pc)
     local g,dx,dy=M.glassPoint(block.raycast(camera:get_pos(),ray,64),ray)
     if not g or not g.texture or not g.source or g.source.key~=pc.box.key then return end
     local s=pc.displays[g.output]
-    local w,h=area(g,s)
-    local x=math.floor((0.5+dx/(g.w*w))*s.width)
-    local y=math.floor((0.5-dy/(g.h*h))*s.height)
-    if x>=0 and x<s.width and y>=0 and y<s.height then return g.output,x,y end
+    local x,y=Panels.pixel(g,s.width,s.height,dx,dy)
+    if x then return g.output,x,y end
+end
+
+function M.signal(g)
+    if g and g.source then return computers[g.source.key] end
 end
 
 local function dual(p)
     local pc=computers[p.key]
-    if pc then return pc.hardware.outputs>1 end
+    if pc and not multiplayer.client then return pc.hardware.outputs>1 end
+    -- A remote display reserves two streams even on a single-output machine.
     local box=chassis.get(p.x,p.y,p.z)
+    if not box and pc then return pc.outputs and pc.outputs[1]~=nil end
     local card=box and chassis.hardware.parts[box.parts[5]]
     return card and card[1]=="video" and card[3]>1
 end
 
+function M.assign(x,y,z,pin,output,allowed)
+    local g=M.at(x,y,z)
+    if not g or g.builtin or (output~=0 and output~=1) then return false end
+    local source=pin and g.sources[pin]
+    if pin and (not source or allowed and not allowed(source)) then return false end
+    if g.kind=="speakers" or not pin then output=0 end
+    if output==1 and not dual(source) then return false end
+    if allowed then
+        for _,cell in ipairs(g.cells) do
+            if not allowed(cell) then return false end
+        end
+    end
+    for _,cell in ipairs(g.cells) do
+        local a,b,c=cell.x,cell.y,cell.z
+        block.set_field(a,b,c,"src_x",source and source.x or 0)
+        block.set_field(a,b,c,"src_z",source and source.z or 0)
+        block.set_field(a,b,c,"src_y",source and source.y+1 or 0)
+        if g.kind~="speakers" then block.set_field(a,b,c,"output",output) end
+        M.mark(a,b,c)
+    end
+    M.sync()
+    return true
+end
+
+function M.dual(p)
+    return dual(p) or false
+end
+
+-- Store attenuation so newly placed displays start at full brightness and volume.
+function M.adjust(g,control,value)
+    if not g or not g.desktop or g.builtin then return false end
+    local p=g.cells[1]
+    if control=="power" then
+        if value~=0 and value~=1 then return false end
+        block.set_field(p.x,p.y,p.z,"off",1-value)
+    elseif g.off then
+        return false
+    elseif control=="output" and (value==0 or value==1) then
+        if value==1 and g.source and not dual(g.source) then return false end
+        block.set_field(p.x,p.y,p.z,"output",value)
+    elseif control=="brightness" and value>=20 and value<=100 then
+        block.set_field(p.x,p.y,p.z,"dim",100-value)
+    elseif control=="volume" and value>=0 and value<=100 then
+        block.set_field(p.x,p.y,p.z,"quiet",100-value)
+    else
+        return false
+    end
+    M.mark(p.x,p.y,p.z)
+    M.sync()
+    return true
+end
+
 function M.switch(g)
-    if g.builtin then return false end
+    if g.builtin or g.kind or g.off then return false end
+    if g.desktop then return M.adjust(g,"output",1-g.output) end
     -- A card swap can leave a stale binding to output 2.
     if g.output==0 and g.source and not dual(g.source) then return false end
     for _,cell in ipairs(g.cells) do
@@ -413,20 +502,9 @@ function M.switch(g)
     return true
 end
 
--- Pick a mirror consistently. Prefer a desktop monitor for keyboard input and allow either
--- output.
-function M.primary(box)
+function M.primary(box,output)
     M.sync(box.x,box.y,box.z)
-    local best
-    for _,g in ipairs(groups) do
-        if g.source and g.source.key==box.key and (g.output==0 or dual(g.source)) then
-            if g.builtin then return g end
-            if not best or g.output<best.output or (g.output==best.output and g.desktop and not best.desktop) then
-                best=g
-            end
-        end
-    end
-    return best
+    return Panels.primary(groups,box.key,output,dual)
 end
 
 -- The keyboard must touch the front of this display.
@@ -490,7 +568,7 @@ end
 function M.interact(x,y,z)
     if multiplayer.server or not hud then return false end
     local g=M.at(x,y,z)
-    if not g then return false end
+    if not g or g.off then return false end
     local modifier=input.is_pressed("key:left-ctrl") or input.is_pressed("key:right-ctrl")
         or input.is_pressed("key:left-shift") or input.is_pressed("key:right-shift")
     if multiplayer.client then
@@ -507,7 +585,7 @@ function M.interact(x,y,z)
     if not p or (g.output==1 and not dual(p)) then return false end
     local mode=1
     if g.kind=="keyboard" then
-        g=M.primary(p)
+        g=M.target(x,y,z) or M.primary(p,g.pin and g.output)
         if not g then return false end
         if modifier then
             local cell=g.cells[1]
@@ -526,7 +604,7 @@ function M.reset()
     end
     nodes,dirty,computers,groups,byCell,slots={},{},{},{},{},{}
     sectors=nil
-    speakers={}
+    speakers,buses={},{}
     nextCheck=0
 end
 

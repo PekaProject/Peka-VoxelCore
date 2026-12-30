@@ -1,5 +1,6 @@
 {
     "icon-type": "sprite",
     "icon": "items:d2_hdd",
-    "stack-size": 1
+    "stack-size": 1,
+    "model-name": "peka_hdd_hand"
 }

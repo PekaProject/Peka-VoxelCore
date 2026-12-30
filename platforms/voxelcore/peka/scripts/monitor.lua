@@ -6,4 +6,6 @@ on_update = monitors.mark
 on_broken = monitors.mark
 on_replaced = monitors.mark
 on_block_removed = monitors.mark
-on_interact = monitors.interact
+function on_interact(x,y,z,pid)
+    return require("peka:surface").interact(x,y,z,pid)
+end

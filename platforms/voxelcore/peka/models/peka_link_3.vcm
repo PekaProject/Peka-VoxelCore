@@ -1,5 +1,14 @@
-@box from (0,0.00390625,0.476562) to (1,0.0507812,0.523438) texture "blocks:peka_shadow" {
+@bone move (0.5,0.0328125,0.578125) {
+  @bone rotate (0,180,0) {
+@box from (-0.5,-0.0253125,-0.0253125) to (0.5,0.0253125,0.0253125) texture "blocks:peka_ink" {
   @part tags (top) texture "blocks:peka_wire" region (0,0,1,1)
 }
-@box from (1,0.0078125,0.480469) to (1.32812,0.046875,0.519531) texture "blocks:peka_shadow"
-@box from (-0.328125,0.0078125,0.480469) to (0,0.046875,0.519531) texture "blocks:peka_shadow"
+  }
+}
+@bone move (0.421875,0,0.578125) {
+@box from (-0.0273438,0,-0.0609375) to (0.0273438,0.00796875,0.0609375) texture "blocks:peka_steel"
+@box from (-0.026875,0.00796875,-0.0375) to (0.026875,0.0607812,-0.0260937) texture "blocks:peka_steel"
+@box from (-0.026875,0.00796875,0.0260937) to (0.026875,0.0607812,0.0375) texture "blocks:peka_steel"
+@box from (-0.026875,0.0607813,-0.0375) to (0.026875,0.0720313,0.0375) texture "blocks:peka_silver"
+@box from (-0.0146875,0.0720313,-0.0375) to (0.0146875,0.0739063,0.0375) texture "blocks:peka_amber"
+}

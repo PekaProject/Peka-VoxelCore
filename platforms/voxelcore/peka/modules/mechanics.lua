@@ -2,7 +2,10 @@
 local M={}
 local interior=require("peka:interior")
 local settings=require("peka:preferences")
+local panels=require("voxelcore.peka.modules.panels")
 local running={}
+local rotors={}
+local coast=.72
 local nearest={}
 local nextTick=0
 local volume=math.min(100,math.max(0,require("peka:config").mechanicsVolume))/100
@@ -14,10 +17,14 @@ local function play(p,name,pitch,gain)
 end
 M.play=play
 
+local function rotation(seconds)
+    return seconds-.33*(1-math.exp(-seconds/.33))
+end
+
 local function silence(pc)
     if pc.fan then
         audio.stop(pc.fan)
-        pc.fan,pc.fanLevel=nil,nil
+        pc.fan,pc.fanLevel,pc.pitch=nil,nil,nil
     end
     if pc.lamps then interior.dark(pc) end
 end
@@ -25,18 +32,38 @@ end
 function M.start(pc)
     if not hud or not vc.is_client() then return end
     running[pc]=true
-    pc.mechanicalStart=time.precise_time()
-    pc.noise=pc.box.inv%65536
+    local now=time.precise_time()
+    pc.mechanicalStart=now
+    local prior=rotors[pc.box.key]
+    if prior then
+        rotors[pc.box.key]=nil
+        if prior.box.inv==pc.box.inv and pc.box.warm then
+            pc.mechanicalStart=prior.mechanicalStart
+            pc.fan,pc.fanLevel,pc.pitch=prior.fan,prior.fanLevel,prior.pitch
+            pc.fanPitch=prior.fanPitch
+        else
+            silence(prior)
+        end
+    end
+    pc.noise=(pc.box.inv or 0)%65536
     pc.traffic=0
     if not pc.waking then
-        pc.startSound=play(pc.box,pc.box.layout.quiet and "switch" or "power_on")
+        if not pc.box.warm then pc.startSound=play(pc.box,pc.box.layout.quiet and "switch" or "power_on") end
         pc.post=pc.bios and pc.frames
     end
+    pc.box.warm=nil
     nextTick=0
 end
 
 function M.stop(pc,quiet)
     if not running[pc] then return end
+    if pc.audible and (not quiet or quiet=="reset") and not pc.box.hand then
+        -- Retain the spinning parts only. A released machine can free its memory immediately.
+        rotors[pc.box.key]={box=pc.box,mechanicalStart=pc.mechanicalStart,
+            released=quiet~="reset" and time.precise_time() or nil,
+            fan=pc.fan,fanLevel=pc.fanLevel,pitch=pc.pitch,fanPitch=pc.fanPitch}
+        pc.fan=nil
+    end
     silence(pc)
     if pc.startSound and audio.is_playing(pc.startSound) then audio.stop(pc.startSound) end
     if not quiet and pc.audible then play(pc.box,pc.box.layout.quiet and "shutdown" or "power_off") end
@@ -46,7 +73,39 @@ function M.stop(pc,quiet)
     end
 end
 
+function M.release(box)
+    local rotor=rotors[box.key]
+    if rotor then rotor.released=time.precise_time() end
+end
+
+local function windDown(now)
+    for k,m in pairs(rotors) do
+        local t=math.min(1,math.max(0,now-(m.released or now))/coast)
+        local age=now-m.mechanicalStart
+        local speed=1-math.exp(-(age-t*coast)/.33)
+        local spin=rotation(age-t*coast)+speed*coast*t*(1-t/2)
+        interior.spin(m.box,spin)
+        if t==1 then
+            silence(m)
+            rotors[k]=nil
+        elseif m.fan and t>0 then
+            audio.set_volume(m.fan,level*m.fanLevel*(1-t)^2)
+            audio.set_pitch(m.fan,m.pitch*(1-.54*t))
+        end
+    end
+end
+
+function M.remove(key)
+    local rotor=rotors[key]
+    if rotor then
+        silence(rotor)
+        rotors[key]=nil
+    end
+end
+
 function M.reset()
+    for _,m in pairs(rotors) do silence(m) end
+    rotors={}
     for pc in pairs(running) do M.stop(pc,true) end
     running,nearest={},{}
     nextTick=0
@@ -62,18 +121,9 @@ function M.route(pc,x,y,z)
     end
     local speakers=pc.speakers
     if pc.queued and speakers and not x and hud then x,y,z=player.get_pos(hud.get_player()) end
-    local gain=0
-    if speakers then
-        for _,p in ipairs(speakers) do
-            if not p.muted then
-                if not pc.queued then gain=1 break end
-                if x then
-                    local d=math.sqrt((p.x+.5-x)^2+(p.y+.5-y)^2+(p.z+.5-z)^2)
-                    gain=math.max(gain,math.min(1,(12-d)/10))
-                end
-            end
-        end
-    elseif not pc.queued then gain=1 end
+    local gain
+    if pc.queued then gain=x and panels.gain(speakers,nil,x,y,z) or 0
+    else gain=panels.gain(speakers,pc.audioDisplay) end
     gain=gain*settings.volume/100
     pc.sound:setGain(gain)
     if pc.queued then
@@ -116,22 +166,32 @@ local function motor(pc,d,now,gain)
 end
 
 local function update(pc,now,gain)
-    local fdd,hdd=pc.bus.drive,pc.bus.hdd
+    local fdd,hdd,second
+    if pc.bus then fdd,hdd,second=pc.bus.drive,pc.bus.hdd,pc.bus.secondary end
     local bytes=pc.nic and pc.nic.tx+pc.nic.rx or 0
     if pc.audible then
-        local mask=(hdd and hdd.travel and 1 or 0)+(fdd and fdd.travel and 2 or 0)
+        local mask=((hdd and hdd.travel or second and second.travel) and 1 or 0)+(fdd and fdd.travel and 2 or 0)
                    +(bytes~=pc.traffic and 4 or 0)
         if not pc.box.hand and (mask~=0 or pc.lamps) then interior.activity(pc,mask,now) end
         if volume>0 and audio then
             local t=math.max(0,now-pc.mechanicalStart)
-            local target=gain*(pc.box.layout.quiet and .107 or .154)*math.min(1,.08+t/.8)
+            local speed=1-math.exp(-t/.33)
+            local target=gain*(pc.box.layout.quiet and .107 or .154)*(.08+.92*speed)
             if not pc.fan or not audio.is_playing(pc.fan) then
-                local pitch=(pc.box.layout.quiet and .86 or .95)+variation(pc)*.055
-                pc.fan=play(pc.box,"fan",pitch,target)
+                pc.fanPitch=(pc.box.layout.quiet and .86 or .95)+variation(pc)*.055
+                pc.pitch=pc.fanPitch*(.63+.37*speed)
+                pc.fan=play(pc.box,"fan",pc.pitch,target)
                 pc.fanLevel=target
-            elseif pc.fanLevel~=target then
-                audio.set_volume(pc.fan,level*target)
-                pc.fanLevel=target
+            else
+                if math.abs(pc.fanLevel-target)>.0005 then
+                    audio.set_volume(pc.fan,level*target)
+                    pc.fanLevel=target
+                end
+                local pitch=pc.fanPitch*(.63+.37*speed)
+                if math.abs(pc.pitch-pitch)>.001 then
+                    audio.set_pitch(pc.fan,pitch)
+                    pc.pitch=pitch
+                end
             end
         end
     else silence(pc) end
@@ -143,15 +203,17 @@ local function update(pc,now,gain)
     end
     motor(pc,fdd,now,gain)
     motor(pc,hdd,now,gain)
+    motor(pc,second,now,gain)
 end
 
 -- Play at most four nearby cases. Only installed parts spin under the cover.
 function M.tick()
-    if not next(running) or not hud then return end
+    if not hud or not (next(running) or next(rotors)) then return end
     local now=time.precise_time()
-    for _,pc in ipairs(nearest) do
-        local t=now-pc.mechanicalStart
-        interior.spin(pc.box,t-.33*(1-math.exp(-t/.33)))
+    if next(rotors) then windDown(now) end
+    if not next(running) then return end
+    for pc in pairs(running) do
+        if interior.visible(pc.box) then interior.spin(pc.box,rotation(now-pc.mechanicalStart)) end
     end
     if now<nextTick then return end
     nextTick=now+.15

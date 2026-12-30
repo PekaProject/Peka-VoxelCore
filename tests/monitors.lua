@@ -16,13 +16,13 @@ function M.setup(box,pid,frames)
     world.set_day_time(0.52)
     player.set_selected_slot(pid,9)
     for side=-1,1,2 do
-        block.place(x+side,y,z,cable,0,pid)
+        block.place(x+side,y,z,cable,4,pid)
         for i=2,5 do
             for j=0,2 do block.place(x+i*side,y+j,z,monitor,0,pid) end
         end
     end
     block.place(x,y+1,z,monitor,0,pid)
-    block.place(x,y,z+1,block.index("peka:d_link"),0,pid)
+    block.place(x,y,z+1,cable,4,pid)
     block.place(x,y,z+2,block.index("peka:keyboard"),0,pid)
     block.place(x+1,y,z+1,block.index("peka:speakers"),0,pid)
     frames(4)
@@ -54,6 +54,12 @@ function M.check(box,pid,pc,input,wait,shoot,frames,test,reopen,floppy)
     end
     assert(#pc.monitors[0]==2 and #pc.monitors[1]==1 and right().output==1)
     assert(left().texture and left().texture==mirror().texture and not right().texture)
+    local cable=require("peka:cable_view")
+    local plug=assert(cable.at(x-1,y,z).entities[1])
+    cable.mark(x-1,y,z)
+    cable.flush()
+    assert(cable.at(x-1,y,z).entities[1]==plug and entities.exists(plug:get_uid()),
+        "Штекер пересоздан без изменения линии")
     assert(monitors.at(x-5,y+2,z).panel==left().panel)
     overview()
     assert(not events.emit("peka:monitor.interact",x-2,y,z,pid) and not hud.is_inventory_open())
@@ -139,6 +145,14 @@ function M.check(box,pid,pc,input,wait,shoot,frames,test,reopen,floppy)
     test.press("f1")
     assert(a.updates==first and b.updates==second and framesAt==pc.frames)
     assert(not events.emit("peka:monitor.interact",x+2,y,z,pid) and not hud.is_inventory_open())
+    -- One tap on B must reach the guest even if release happens before the next tick.
+    local touch=require("peka:touch")
+    local finger,other={},{}
+    assert(touch.send(finger,1,right(),-.5,0))
+    assert(not touch.send(other,1,left(),0,0) and pc.finger==finger.finger)
+    touch.release(finger)
+    wait("Касание второй стены",function() return b.updates>second end)
+    assert(not pc.finger and not hud.is_inventory_open() and a.updates==first and pc.card[1].cursor.x<160)
     player.set_pos(pid,x+4,y+.85,z+4)
     player.set_rot(pid,0,0)
     frames(8)
@@ -197,7 +211,7 @@ function M.check(box,pid,pc,input,wait,shoot,frames,test,reopen,floppy)
     case.power_off()
     wait("Выключение через инвентарь",function() return not require("peka:terminal").powered(box) end)
     case.power_on()
-    assert(case.document.start.text=="К экрану" and hud.is_inventory_open())
+    assert(case.document.start.text==gui.str("case.screen","peka") and hud.is_inventory_open())
     case.power_on()
     wait("Переход на M1",function(other)
         if other.hardware.outputs==1 and other.bios then pc=other return true end

@@ -4,6 +4,7 @@ local stream = require("peka:multiplayer/stream")
 local chassis = require("peka:chassis")
 local monitors = require("peka:monitors")
 local controls = require("peka:controls")
+local mechanics = require("peka:mechanics")
 local readKeys = require("peka:keyboard")
 local slots = #chassis.hardware.slots + require("peka:usb").count
 local size = (slots + 1) * 4
@@ -31,12 +32,19 @@ end
 function Client:fields(p)
     local state = self.nodes[p.key]
     if not state then return end
-    if p.glass then p.output = state.output end
+    if p.kind == "computer" or p.kind == "cable" then return end
+    p.pin = state.pin
+    if p.kind ~= "speakers" then p.output = state.output end
     if p.kind == "speakers" then p.muted = state.muted end
+    if p.kind == "desktop" then
+        p.off, p.brightness, p.volume = state.off, state.brightness, state.volume
+    end
 end
 
 function Client:removed(x, y, z)
     local key = chassis.key(x, y, z)
+    local box = self.boxes[key]
+    if box and box.motor then mechanics.stop(box.motor, true) end
     self.boxes[key] = nil
     chassis.remove(x, y, z)
 end
@@ -48,9 +56,10 @@ local function appearance(self, x, y, z, flags, data)
     for i = 1, slots do
         items[i] = wire.long(data, (i - 1) * 4 + 1)
         if items[i] >= count then return end
-        if i <= #chassis.hardware.slots then parts[i] = chassis.model(items[i]) end
+        if i <= #chassis.hardware.slots then parts[i] = chassis.model(items[i], i) end
     end
     local box = self.boxes[key] or { remote = true, x = x, y = y, z = z, key = key }
+    local previous, opened = box.parts, box.open
     local medium = wire.long(data, slots * 4 + 1)
     if medium >= count then return end
     parts.medium = chassis.model(medium)
@@ -58,8 +67,28 @@ local function appearance(self, x, y, z, flags, data)
     box.items, box.parts = items, parts
     box.open, box.powered = flags % 2 == 1, bit.band(flags, 2) ~= 0
     self.boxes[key] = box
-    chassis.present(x, y, z)
-    return self:box(x, y, z)
+    if not self:box(x, y, z) then return end
+    local interior = require("peka:interior")
+    if previous and opened ~= box.open then interior.cover(box) end
+    local exchange
+    if previous and previous.medium ~= parts.medium then
+        exchange = { before = previous.medium, play = mechanics.play }
+    end
+    interior.update(box, box.powered, exchange)
+    if box.powered and not box.motor then
+        -- A newly visible machine may already be running. Do not replay its boot sequence.
+        box.motor = { box = box, waking = true }
+        mechanics.start(box.motor)
+    elseif box.motor and not box.powered then
+        mechanics.stop(box.motor)
+        box.motor = nil
+    end
+    if previous and opened and box.open then
+        for i = 1, #chassis.hardware.slots do
+            if parts[i] ~= previous[i] then interior.transfer(box, i, previous[i]) end
+        end
+    end
+    return box
 end
 
 local function display(self, x, y, z)
@@ -81,13 +110,31 @@ end
 
 function Client:interact(x, y, z, action)
     local now = clock()
-    if now < self.click then return true end
+    if now < self.click and action ~= "resetUp" then return true end
     self.click = now + .15
     local inv, slot = player.get_inventory(hud.get_player())
     local held = inventory.get(inv, slot)
     self.link.send(wire.pack("O", x, y, z, assert(wire.open[action]), held))
-    require("peka:front").latch()
+    if action ~= "reset" and action ~= "resetUp" then require("peka:front").latch() end
     return true
+end
+
+function Client:adjust(p, control, value, inWorld)
+    for id, name in ipairs(wire.dials) do
+        if name == control then
+            if inWorld then self.adjustment = { key=p.key, name=name, value=value, untilTime=clock()+1 } end
+            self.link.send(wire.pack("D", p.x, p.y, p.z, id, value))
+            return
+        end
+    end
+end
+
+function Client:touch(action, x, y, z, u, v)
+    self.link.send(wire.pack("W", action, x or 0, y or 0, z or 0, u or 0, v or 0))
+end
+
+function Client:assign(x, y, z, p, output)
+    self.link.send(wire.pack("T", x, y, z, p and p.x or 0, p and p.y or 0, p and p.z or 0, p and output or 2))
 end
 
 function Client:command(action, index, choice)
@@ -116,6 +163,8 @@ function Client:open(x, y, z, sink, head)
     if not s or not s.view or s.view.box.key ~= chassis.key(x, y, z) then return end
     s.sink, s.head = sink, head or 0
     s.view.focusOutput = s.head
+    local p = s.position
+    if p[8] == 2 then s.view.inputKeyboard = chassis.key(p[5], p[6], p[7]) end
     if s.control then controls.bind(s.view) end
 end
 
@@ -133,6 +182,7 @@ function Client:close(silent)
     if s.view then
         controls.bind(nil)
         s.view:releaseKeys()
+        s.view.inputKeyboard = nil
         s.view.focusOutput, s.view.focusPanel, s.view.last = nil, nil, nil
         monitors.restore(s.view)
         detach(self, s.view)
@@ -143,8 +193,9 @@ function Client:reset()
     self:close(true)
     if self.ambient then self.ambient.close() self.ambient = nil end
     for _, v in pairs(self.displays) do monitors.detach(v) end
-    for _, box in pairs(self.boxes) do chassis.remove(box.x, box.y, box.z) end
+    for _, box in pairs(self.boxes) do self:removed(box.x, box.y, box.z) end
     self.displays, self.streams, self.boxes, self.nodes = {}, {}, {}, {}
+    self.adjustment = nil
     self.count, self.heartbeat, self.last, self.connection = 0, 0, clock(), 0
 end
 
@@ -166,10 +217,20 @@ function packets.p(self, ...)
     appearance(self, ...)
 end
 
-function packets.g(self, x, y, z, output, muted)
-    if output > 1 then return end
-    self.nodes[chassis.key(x, y, z)] = { x = x, y = y, z = z, output = output, muted = muted == 1 }
+function packets.g(self, x, y, z, output, muted, sx, sy, sz, flags, brightness, volume)
+    if output > 1 or flags > 6 or brightness < 20 or brightness > 100 or volume > 100 then return end
+    local key = chassis.key(x, y, z)
+    local state = {
+        x = x, y = y, z = z, output = output, muted = muted == 1, off = flags % 2 == 1, locks = math.floor(flags / 2),
+        pin = sy > 0 and chassis.key(sx, sy - 1, sz) or nil, brightness = brightness, volume = volume
+    }
+    self.nodes[key] = state
     monitors.mark(x, y, z)
+    local a = self.adjustment
+    if a and a.key == key and state[a.name] == a.value then
+        self.adjustment = nil
+        if clock() < a.untilTime then require("peka:readout").show(monitors.at(x,y,z), a.name, a.value) end
+    end
 end
 
 local function switch(self, s)
@@ -311,6 +372,7 @@ function Client:receive(bytes)
 end
 
 function Client:tick()
+    mechanics.tick()
     local now = clock()
     if self.ambient and now >= self.quiet then self.ambient.close() self.ambient = nil end
     if now >= self.heartbeat then

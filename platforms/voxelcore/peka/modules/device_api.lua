@@ -135,7 +135,7 @@ function api.use(pid)
             inventory.set_description(bag, slot, item.description(id) .. "\n" .. path)
         end
     end
-    if reason then gui.alert(reason) end
+    if reason then gui.alert(require("peka:text")(reason)) end
     return true
 end
 

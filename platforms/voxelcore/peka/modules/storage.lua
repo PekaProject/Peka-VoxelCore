@@ -137,7 +137,8 @@ function storage.mount(box, index, capacity)
     if not capacity then return end
     local slot = index - 1
     local id
-    if slot == bay.slot then
+    local inDrive = slot == bay.slot and inventory.get(box.inv, slot) == item.index("peka:d2_fdd")
+    if inDrive then
         local medium = bay.read(box)
         if not medium then return nil, "В приводе нет носителя" end
         local path = disks.image(medium.name)
@@ -200,7 +201,7 @@ function storage.mount(box, index, capacity)
         if not ok then return -6 end
         if not locks[id] then
             if check ~= data and read(name, #data) ~= data then return -6 end
-            if slot == bay.slot then bay.set(box, field, id)
+            if inDrive then bay.set(box, field, id)
             else inventory.set_data(box.inv, slot, field, id) end
             require("peka:chassis").changed(box)
             locks[id] = true
@@ -212,7 +213,7 @@ function storage.mount(box, index, capacity)
         if file.isfile(filename) and file.remove(filename) then files = files - 1 end
     end
     local base
-    local key = index == 7 and inventory.get_data(box.inv, slot, baseKey)
+    local key = not inDrive and inventory.get_data(box.inv, slot, baseKey)
     if key then
         if type(key) ~= "string" or not key:match("^%d+_%-?%d+$") then return nil, "Неверная метка образа" end
         local filename = imagePath(key)

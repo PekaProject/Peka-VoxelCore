@@ -2,7 +2,7 @@
 
 [English](../DISK_API.md) · Русский
 
-В VoxelCore сторонний пак может добавить дискету только для чтения. Игрок вставляет её в обычный дисковод Peka. Для установки приложений из [каталога PekOS](https://github.com/PekaProject/PekOS/blob/main/docs/ru/APPS.md) дискета не нужна.
+Пак VoxelCore может добавить дискету только для чтения в стандартный дисковод Peka.
 
 ## Диск в своём паке
 
@@ -22,4 +22,4 @@ assert(disks.register {
 
 [Дисковод](../../platforms/voxelcore/peka/modules/storage.lua) открывает образ из пака только для чтения. У каждого привода своя позиция. В снимок входят размер и контрольная сумма образа. Копировать туда содержимое всего диска не нужно.
 
-Проверка `task test:disk-api` запускает отдельный мир с двумя маленькими образами. [Диски DEV и SRC](../../tests/dev_disks/scripts/world.lua) используют тот же API в `task dev`.
+[Диски DEV и SRC](../../tests/dev_disks/scripts/world.lua) используют тот же API в `task dev`.

@@ -6,17 +6,17 @@ local multiplayer = require("peka:multiplayer")
 
 function on_block_present(x, y, z)
     monitors.mark(x, y, z)
-    if multiplayer.client then return chassis.present(x, y, z) end
     ethernet.mark(x, y, z)
+    if multiplayer.client then return chassis.present(x, y, z) end
     chassis.present(x, y, z)
     terminal.present(x, y, z)
 end
 
 function on_placed(x, y, z, pid)
     monitors.mark(x, y, z)
-    if multiplayer.client then return end
     ethernet.mark(x, y, z)
-    chassis.placed(x, y, z, pid)
+    if multiplayer.client then return end
+    chassis.present(x, y, z)
 end
 
 local front = require("peka:front")
@@ -48,7 +48,7 @@ function on_interact(x, y, z, pid)
             else
                 _, reason = book.toggle(box)
             end
-            if reason then gui.alert(reason) end
+            if reason then gui.alert(require("peka:text")(reason)) end
             return true
         end
     elseif ctrl then
@@ -74,16 +74,16 @@ end
 
 function on_broken(x, y, z)
     monitors.mark(x, y, z)
-    if multiplayer.client then return multiplayer.client:removed(x, y, z) end
     ethernet.mark(x, y, z)
+    if multiplayer.client then return multiplayer.client:removed(x, y, z) end
     terminal.remove(x, y, z)
     chassis.broken(x, y, z)
 end
 
 function on_replaced(x, y, z)
     monitors.mark(x, y, z)
-    if multiplayer.client then return multiplayer.client:removed(x, y, z) end
     ethernet.mark(x, y, z)
+    if multiplayer.client then return multiplayer.client:removed(x, y, z) end
     terminal.remove(x, y, z)
     chassis.remove(x, y, z)
 end
@@ -93,8 +93,8 @@ function on_block_removed(x, y, z)
     local style = chassis.style(block.get(x, y, z))
     if style and style.layout.portable and require("peka:hinge").busy(chassis.key(x, y, z)) then return end
     monitors.mark(x, y, z)
-    if multiplayer.client then return multiplayer.client:removed(x, y, z) end
     ethernet.mark(x, y, z)
+    if multiplayer.client then return multiplayer.client:removed(x, y, z) end
     terminal.remove(x, y, z, true)
     chassis.remove(x, y, z)
 end

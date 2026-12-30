@@ -9,7 +9,7 @@ return function(a,blank,pid,ticks,shoot,loadHdd,app,test,choose)
     local x,y,z=a.x,a.y,a.z
     local k=chassis.key(x+2,y,z)
     local function place(dx,dz,name)
-        block.place(x+dx,y,z+dz,block.index("peka:"..name),0,pid)
+        block.place(x+dx,y,z+dz,block.index("peka:"..name),name=="net_cable" and 4 or 0,pid)
     end
     local function untilReady(message,check,pc,timeout)
         local start=time.precise_time()
@@ -39,7 +39,7 @@ return function(a,blank,pid,ticks,shoot,loadHdd,app,test,choose)
         place(-1,0,"desktop") place(-1,1,"keyboard")
         place(5,0,"lcd") place(5,1,"keyboard_t")
         for i,name in ipairs({"net_cable","d_link","router"}) do
-            inventory.set(player.get_inventory(pid),i+2,block.get_picking_item(block.index("peka:"..name)),1)
+            inventory.set(player.get_inventory(pid),i+1,block.get_picking_item(block.index("peka:"..name)),1)
         end
         for dx=0,4 do
             for dz=2,5 do block.set(x+dx,y-1,z+dz,block.index("base:planks"),0) end
@@ -387,6 +387,20 @@ return function(a,blank,pid,ticks,shoot,loadHdd,app,test,choose)
     local listener=Net.command(m,88,4,0,3412,"",0)
     local fd=call(5,0,3412,m.ip)
     assert(listener>0 and fd>0)
+    -- Adding and taking out D-Link must leave the Ethernet session alone.
+    local cable,monitors=require("peka:cable"),require("peka:monitors")
+    local bag,slot=player.get_inventory(pid)
+    local id=item.index("peka:d_link.item")
+    inventory.set(bag,slot,id,1)
+    place(1,1,"desktop")
+    assert(cable.place(x+1,y,z,pid,4,id))
+    ticks(2)
+    assert(monitors.at(x+1,y,z+1).source.key==a.key)
+    assert(cable.remove(x+1,y,z,pid,1))
+    ticks(2)
+    assert(not monitors.at(x+1,y,z+1).source and n:find(m.name)==m)
+    assert(call(8,fd,0,binary)==#binary)
+    block.destruct(x+1,y,z+1,pid)
     block.destruct(x+1,y,z,pid)
     untilReady("Разрыв кабеля",function() return #view().peers==1 end)
     assert(call(8,fd,0,binary)==-104 and call(16,0,tcp,host)==-101)

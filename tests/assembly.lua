@@ -25,7 +25,7 @@ local dev=os.getenv("D2_DEV_DISKS")=="yes"
 local persistent=os.getenv("D2_WORLD_NAME")
 
 local function play()
-    print("D2_OK","ПКМ по корпусу открывает инвентарь, по DM 140 - экран. PT 80 в слоте 7. Shift + Esc - выход, F8 - завершение")
+    print("D2_OK","Ctrl + ПКМ по корпусу открывает инвентарь, по DM 140 - экран. PT 80 в слоте 7. Shift + Esc - выход, F8 - завершение")
     app.sleep_until(function() return not world.is_open() or input.is_pressed("key:f8") end)
     if world.is_open() then app.close_world(persistent~=nil) end
 end
@@ -77,6 +77,7 @@ local function prepare()
         end
     end
     if not vc.is_headless() then
+        inventory.set(inventoryId,5,assert(item.index("peka:tester")),1)
         inventory.set(inventoryId,6,assert(item.index("peka:d2_pt80")),1)
         for i,name in ipairs({"desktop","keyboard","speakers","monitor","d_link"}) do
             local kind=block.index("peka:"..name)
@@ -222,7 +223,7 @@ local function checkInventory(a,b)
     for _,name in ipairs({"computer","t40","a14"}) do
         local id=block.index("peka:"..name)
         local pick=block.get_picking_item(id)
-        assert(item.name(pick)=="peka:"..name..".item" and item.placing_block(pick)==id,name)
+        assert(item.name(pick)=="peka:"..name..".item" and case.caseBlock(pick)==id and item.placing_block(pick)==0,name)
     end
     -- The cover toggles only its own bit. Installing parts must leave all bits intact.
     block.set_user_bits(x,y,z,1,3,5)
@@ -274,6 +275,19 @@ local function checkInventory(a,b)
     assert(basic.speed==50 and basic.outputs==1 and basic.hdd==65536)
     local small=assert(storage.mount(b,7,basic.hdd))
     assert(small:transfer(65534,2,message) and small:transfer(65534,2)==message and not small:transfer(65535,2))
+    small:close()
+    assert(case.target(b.parts,"d2_hdd")==8)
+    assert(case.exchange(b,pid,7))
+    choose(b,8,"d2_hd32")
+    local aux=assert(hardware.configure(case.get(b.x,b.y,b.z).parts))
+    assert(aux.secondary==65536 and not aux.fdd and not aux.hdd)
+    small=assert(storage.mount(b,8,aux.secondary))
+    assert(small:transfer(65534,2)==message and small:transfer(4,2,message))
+    small:close()
+    assert(case.exchange(b,pid,8))
+    choose(b,7,"d2_hd32")
+    small=assert(storage.mount(b,7,basic.hdd))
+    assert(small:transfer(4,2)==message)
     small:close()
     choose(b,5,"d2_video")
     assert(hardware.configure(b.parts).outputs==2 and hardware.configure(b.parts).raster)
@@ -410,7 +424,18 @@ local function checkInventory(a,b)
     for _,part in ipairs(restored.parts) do
         if part then expected["peka:"..part]=1 end
     end
-    block.destruct(x,y,z+2,pid)
+    local carry=require("peka:carry")
+    local bag,slot=player.get_inventory(pid)
+    if inventory.get(bag,slot)~=0 then inventory.move(bag,slot,bag,inventory.find_by_item(bag,0)) end
+    assert(not carry.take(restored,pid))
+    assert(case.cover(restored,false) and carry.take(restored,pid))
+    assert(not case.valid(restored) and not carry.place(x+2,y,z,pid,0))
+    -- Keeping Shift down must not discard the packed contents.
+    local moved=assert(carry.place(x,y,z+3,pid,2,inventory.get(bag,slot),true))
+    assert(not moved.open and not moved.serial and case.settings(moved)==3)
+    assert(inventory.get(bag,slot)==0 and not carry.place(x,y,z+2,pid,0))
+    assert(bay.get(moved,"peka:medium")==volume and inventory.get_data(moved.inv,usb.slot(2),"peka:shared")==flash)
+    block.destruct(x,y,z+3,pid)
     block.destruct(x+2,y,z,pid)
     local notebook=assert(case.get(x+5,y,z))
     assert(notebook.serial==serial and not notebook.folded and case.settings(notebook)==3)

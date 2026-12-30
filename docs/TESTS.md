@@ -2,17 +2,20 @@
 
 English · [Русский](ru/TESTS.md)
 
+[M1](HOST.md) · [Devices](DEVICE_API.md) · [Floppies](DISK_API.md) · [USB](USB.md)
+
 Install Git, Python 3.10+, [Task](https://taskfile.dev/) and [d2cc](https://github.com/PekaProject/D2/blob/main/docs/D2CC.md). Run `task package` in the repository root. It fetches the revisions in [peka.lock](../peka.lock) and writes a ZIP to `dist`. Use `task build` for an unpacked copy in `build/content/peka`.
 
-To run the game, set `VOXELCORE_ROOT` to the directory containing the executable and `res`. Use `task play` for a separate, persistent world. [How the mod hosts the M1](HOST.md)
+Release builds use LLVM and Clang 21. To select a toolchain, set `CLANG` to the compiler path and `LLVM_DIR` to the folder containing `LLVMConfig.cmake` before the first build.
+
+For `task play`, set `VOXELCORE_ROOT` to the folder containing the game executable and `res`. The world persists between runs.
 
 ## Programs and disks
 
-- `task dev` opens the development world. Insert the blue **DEV** floppy, run `A:/setup`, press Y and eject the floppy. The brown **SRC** disk holds the sources for the operating system and tools.
+- `task dev` opens a world with the DEV tools (`A:/setup`) and SRC sources.
+- `task os -- --monitors` connects two display walls and a monitor.
 - `task os -- --data build/data.img` puts a [program disk](https://github.com/PekaProject/PekOS/blob/main/docs/OS.md#your-own-program) in your inventory. Boot PekOS, swap floppies and run `A:/games/hello`.
 - `task desk -- --data build/counter.img` opens the desktop. Insert the [counter disk](https://github.com/PekaProject/PekOS/blob/main/docs/DESK.md#your-own-window) and open `A:/APPS/COUNTER.D2`.
-
-In the last two commands, replace the path after `--data` with the path to the image you built in PekOS.
 
 ### Custom boot disk
 
@@ -28,8 +31,6 @@ task package -- --boot build/kernel.img --boot-label "Kernel SDK"
 `--boot` takes a D2B1 image up to 16 MiB. It replaces the installer in a prebuilt PC. The output goes to `build/custom/content/peka` and `dist/Peka-<version>-custom.zip`. Use one build per world. If the hard drive already has an OS, select FDD in the M1 boot menu.
 
 ## Tests
-
-Choose a test for the change. The scripts use a temporary game profile.
 
 | Change | Command |
 | --- | --- |
@@ -51,13 +52,11 @@ Run `task net` to open a world with two computers and a router. Use `task test:n
 
 ## Release check
 
-Place [PekOS.zip](https://pekaproject.github.io/PekOS/pekos/PekOS.zip) in the repository root. To install Dev from the live channel and run a C program in the guest, use
+Place [PekOS.zip](https://pekaproject.github.io/PekOS/pekos/PekOS.zip) in the repository root. The check installs Dev from the live catalog and runs a C program.
 
 ```sh
 task package
-task test:update -- --live PekOS.zip --pack dist/Peka-1.0.2.zip --apps
+task test:update -- --live PekOS.zip --pack dist/Peka-1.1.0.zip --apps
 ```
 
 To test an upgrade, use an earlier system archive with the same channel URL. The script works on a copy of `hdd.img` from the ZIP.
-
-[Devices](DEVICE_API.md) · [Floppies](DISK_API.md) · [USB](USB.md)

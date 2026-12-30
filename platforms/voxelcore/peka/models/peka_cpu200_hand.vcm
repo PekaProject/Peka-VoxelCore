@@ -1,0 +1,21 @@
+@bone move (-0.012,0.042,0.02) {
+  @bone rotate (-8,128,0) scale (0.842105,0.842105,0.842105) {
+    @bone move (0.109375,-0.148438,0.242188) {
+      @box from (-0.0390625,0.03125,-0.359375) to (0,0.265625,-0.125) texture "blocks:peka_steel"
+      @box from (-0.1375,0.03125,-0.359375) to (-0.0390625,0.265625,-0.344531) texture "blocks:peka_silver"
+      @box from (-0.1375,0.03125,-0.328125) to (-0.0390625,0.265625,-0.313281) texture "blocks:peka_silver"
+      @box from (-0.1375,0.03125,-0.296875) to (-0.0390625,0.265625,-0.282031) texture "blocks:peka_silver"
+      @box from (-0.1375,0.03125,-0.265625) to (-0.0390625,0.265625,-0.250781) texture "blocks:peka_silver"
+      @box from (-0.1375,0.03125,-0.234375) to (-0.0390625,0.265625,-0.219531) texture "blocks:peka_silver"
+      @box from (-0.1375,0.03125,-0.203125) to (-0.0390625,0.265625,-0.188281) texture "blocks:peka_silver"
+      @box from (-0.1375,0.03125,-0.171875) to (-0.0390625,0.265625,-0.157031) texture "blocks:peka_silver"
+      @box from (-0.1375,0.03125,-0.140625) to (-0.0390625,0.265625,-0.125781) texture "blocks:peka_silver"
+      @box from (-0.2,0.03125,-0.359375) to (-0.1375,0.265625,-0.125) texture "blocks:peka_ink" {
+        @part tags (west) texture "blocks:peka_rotor" region (0,0,1,1)
+      }
+      @box from (-0.209062,0.0320312,-0.295312) to (-0.2,0.0703125,-0.189063) texture "blocks:peka_rust" {
+        @part tags (west) texture "blocks:peka_clock200" region (0,0,1,1)
+      }
+    }
+  }
+}

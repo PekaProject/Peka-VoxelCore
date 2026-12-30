@@ -1,6 +1,7 @@
 local wire = require("peka:multiplayer/wire")
 local pointer = require("machine.pointer")
 local keyboard = require("machine.keyboard")
+local keymap = require("voxelcore.peka.modules.keymap")
 local text = require("machine.text")
 local M = {}
 local half, word = wire.half, wire.word
@@ -84,6 +85,8 @@ function M.apply(pc, flags, a, b, c, d, points, data)
     pc:buttons(flags % 8)
     pc:keyboard(a, 0)
     pc:keyboard(b, 1)
+    keymap.indicators(pc, 2, c)
+    keymap.indicators(pc, 3, d)
     pc:keyboard(c, 2)
     pc:keyboard(d, 3)
     local head = math.floor(flags / 8) % 2

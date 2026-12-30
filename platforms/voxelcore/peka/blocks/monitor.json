@@ -4,6 +4,11 @@
     "rotation": "pane",
     "material": "base:metal",
     "script-name": "monitor",
-    "fields": {"output": {"type": "int32"}},
+    "fields": {
+        "output": {"type": "int32"},
+        "src_x": {"type": "int32"},
+        "src_y": {"type": "int32"},
+        "src_z": {"type": "int32"}
+    },
     "base:durability": 3.0
 }

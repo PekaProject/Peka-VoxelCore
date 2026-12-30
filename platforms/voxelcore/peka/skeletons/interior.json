@@ -25,6 +25,10 @@
             {
                 "name": "fdd"
             },
+            {"name": "preview"},
+            {"name": "loom"},
+            {"name": "disk_wire"},
+            {"name": "bay_wire"},
             {"name": "cooler", "model": "peka_blades"},
             {"name": "intake", "model": "peka_blades"}
         ]

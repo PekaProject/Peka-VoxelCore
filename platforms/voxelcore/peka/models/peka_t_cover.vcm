@@ -1,3 +1,12 @@
-@box from (-0.281797,-0.421875,-0.4375) to (-0.279922,0.453125,0.40625) texture "blocks:peka_graphite" {
-  @part tags (west) texture "blocks:peka_t_side" region (0,0,1,1)
-}
+@box from (-0.287813,-0.425,-0.440625) to (-0.278438,-0.38125,0.409375) texture "blocks:peka_carbon"
+@box from (-0.287813,0.4125,-0.440625) to (-0.278438,0.45625,0.409375) texture "blocks:peka_carbon"
+@box from (-0.287813,-0.38125,-0.440625) to (-0.278438,0.4125,-0.403125) texture "blocks:peka_carbon"
+@box from (-0.287813,-0.38125,0.371875) to (-0.278438,0.4125,0.409375) texture "blocks:peka_carbon"
+@box from (-0.292656,-0.414062,-0.417969) to (-0.287813,-0.390937,-0.394844) texture "blocks:peka_slate"
+@box from (-0.293594,-0.404531,-0.414531) to (-0.292656,-0.400781,-0.398281) texture "blocks:peka_ink"
+@box from (-0.292656,-0.414062,0.35625) to (-0.287813,-0.390937,0.379375) texture "blocks:peka_slate"
+@box from (-0.293594,-0.404531,0.359687) to (-0.292656,-0.400781,0.375937) texture "blocks:peka_ink"
+@box from (-0.292656,0.421875,-0.417969) to (-0.287813,0.445,-0.394844) texture "blocks:peka_slate"
+@box from (-0.293594,0.431406,-0.414531) to (-0.292656,0.435156,-0.398281) texture "blocks:peka_ink"
+@box from (-0.292656,0.421875,0.35625) to (-0.287813,0.445,0.379375) texture "blocks:peka_slate"
+@box from (-0.293594,0.431406,0.359687) to (-0.292656,0.435156,0.375937) texture "blocks:peka_ink"

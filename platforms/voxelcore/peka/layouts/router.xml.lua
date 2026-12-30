@@ -1,3 +1,4 @@
+local text=require("peka:text")
 local ethernet=require("peka:ethernet")
 local multiplayer=require("peka:multiplayer")
 local key=require("voxelcore.peka.modules.panels").key
@@ -15,8 +16,8 @@ local function refresh()
     document.save.enabled=v.name~=""
     if v.total==0 then viewing=false end
     if index>(viewing and v.total or #v.peers) then index=1 end
-    document.count.text=v.count>0 and "Запросы   "..v.count or "В сети   "..#v.peers
-    document.access.text=access and "К настройкам" or v.count>0 and "Запросы   "..v.count or "Разрешения   "..v.total
+    document.count.text=v.count>0 and text("router.requests").."   "..v.count or text("router.clients").."   "..#v.peers
+    document.access.text=access and text("router.settings") or v.count>0 and text("router.requests").."   "..v.count or text("router.access").."   "..v.total
     document.access.enabled=not multiplayer.client
     document.settings.visible=not access
     document.save.visible=not access
@@ -25,17 +26,17 @@ local function refresh()
     if not access then
         local n=v.peers[index]
         document.peer.text=n and (n.name.."    "..n.ip.."    "..(n.wifi and "Wi-Fi" or "Ethernet").."     "..index.." / "..#v.peers)
-            or "Нет подключённых компьютеров"
+            or text("router.empty")
         document.peer.enabled=#v.peers>1
         -- VoxelCore returns the placeholder as .text for an empty field. Show hints in the notice
         -- only.
-        document.internet.text=internet and "Включён" or "Выключен"
+        document.internet.text=internet and text("router.on") or text("router.off")
         document.internet.enabled=v.online or internet
-        document.notice.text=v.error or result or (v.multiple and "В одной линии должен быть один роутер"
-            or multiplayer.client and (savedKey~="" and "Пустое поле сохранит пароль. Доступна только локальная сеть" or "Открытая локальная сеть")
-            or not v.online and "Внешняя сеть недоступна в VoxelCore"
-            or savedKey~="" and "Оставьте поле пустым, чтобы сохранить пароль"
-            or "Открытая сеть. Пароль можно оставить пустым")
+        document.notice.text=text(v.error or result) or (v.multiple and text("router.multiple")
+            or multiplayer.client and (savedKey~="" and text("router.keepLAN") or text("router.openLAN"))
+            or not v.online and text("router.offline")
+            or savedKey~="" and text("router.keep")
+            or text("router.open"))
         return
     end
     local q=viewing and v.grant or v.request
@@ -47,15 +48,15 @@ local function refresh()
     document.yes.visible=request~=nil
     document.yes.enabled=time.precise_time()>=unlock
     document.list.enabled=v.total>0
-    document.list.text=viewing and "К запросам" or "Выданы разрешения   "..v.total
+    document.list.text=viewing and text("router.back") or text("router.grants").."   "..v.total
     document.next.visible=viewing and v.total>1
-    document.next.text="Дальше     "..index.." / "..v.total
+    document.next.text=text("router.next").."   "..index.." / "..v.total
     document.revoke.visible=viewing
     if q then ethernet.describe(document,q)
     else
-        document.source.text="Запросов нет"
+        document.source.text=text("router.none")
         document.direction.text=""
-        document.target.text=v.internet and "Доступ по разрешению игрока" or "Интернет выключен"
+        document.target.text=v.internet and text("router.permission") or text("router.disabled")
         document.details.text=""
         document.warning.text=""
     end
@@ -64,13 +65,13 @@ end
 function clear_key()
     savedKey=""
     document.password.text=""
-    result="Сеть станет открытой после применения"
+    result="router.willOpen"
     refresh()
 end
 
 function toggle_internet()
     internet=not internet
-    result=internet and "Для каждого внешнего адреса потребуется разрешение" or "Внешние соединения закроются после применения"
+    result=internet and "router.willAsk" or "router.willClose"
     refresh()
 end
 
@@ -131,6 +132,16 @@ function advance()
 end
 
 function on_open(x,y,z)
+    document.title.text=text("router.title")
+    document.ssidLabel.text=text("router.ssid")
+    document.passwordLabel.text=text("router.password")
+    document.clear.text=text("router.clear")
+    document.netLabel.text=text("router.internet")
+    document.consentLabel.text=text("router.consent")
+    document.no.text=text("router.deny")
+    document.yes.text=text("router.allow")
+    document.revoke.text=text("router.revoke")
+    document.save.text=text("router.apply")
     target,index,viewing,unlock=key(x,y,z),1,false,0
     local v=ethernet.view(target)
     if not v then return leave() end

@@ -2,11 +2,11 @@
 
 [English](../DEVICE_API.md) · Русский
 
-Пак VoxelCore может добавить собственный компьютер, который игрок держит в руках. Пак поставляет предмет, модель, кнопки и загрузочный образ HDD. За запуск, экран, звук и сон отвечает Peka. При отключённом паке предмет не нужен остальным компьютерам.
+Для портативного ПК задайте предмет, модель, кнопки и загрузочный образ HDD. За запуск, экран, звук и сон отвечает Peka.
 
 ## Минимальный пример
 
-Модуль [peka:device_api](../../platforms/voxelcore/peka/modules/device_api.lua) версии 1 есть в [Peka 1.0.2](https://github.com/PekaProject/Peka-VoxelCore/releases/tag/peka-v1.0.2). Добавьте зависимость `!peka@>=1.0.2` в `package.json` своего пака. Здесь его идентификатор `player`.
+Для [peka:device_api](../../platforms/voxelcore/peka/modules/device_api.lua) версии 1 добавьте `!peka@>=1.0.2` в зависимости `package.json`. В примере ID пака - `player`.
 
 1. Объявите предмет `player:unit` со `stack-size` 1 и `script-name` `unit`. Задайте обычную модель для предмета в руке.
 2. Сохраните загрузочный образ в `disks/system.img`. Подойдёт [HDD с PekOS](https://github.com/PekaProject/PekOS/blob/main/docs/ru/OS.md) со своим [стартовым меню](https://github.com/PekaProject/PekOS/blob/main/docs/ru/DEVELOPMENT.md#своё-меню-и-своё-ядро).

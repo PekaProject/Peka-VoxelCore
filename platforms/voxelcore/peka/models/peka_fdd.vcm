@@ -1,15 +1,11 @@
-@box from (-0.25,0.046875,0.015625) to (0.03125,0.096875,0.390625) texture "blocks:peka_steel"
-@box from (-0.25,0.1375,0.015625) to (0.03125,0.234375,0.390625) texture "blocks:peka_steel"
-@box from (-0.25,0.096875,0.015625) to (0.03125,0.1375,0.03125) texture "blocks:peka_graphite"
-@box from (-0.265625,0.140625,0.03125) to (-0.25,0.226562,0.359375) texture "blocks:peka_silver"
-@box from (-0.265625,0.0625,0.03125) to (-0.25,0.09375,0.359375) texture "blocks:peka_silver"
-@box from (-0.26875,0.15625,0.15625) to (-0.265625,0.210938,0.3125) texture "blocks:peka_bone" {
+@box from (-0.248437,0.046875,0.0921875) to (0.0328125,0.0960937,0.371094) texture "blocks:peka_steel"
+@box from (-0.255469,0.0515625,0.096875) to (-0.248437,0.0914062,0.366406) texture "blocks:peka_silver"
+@box from (-0.248437,0.138281,0.0921875) to (0.0328125,0.227344,0.371094) texture "blocks:peka_steel"
+@box from (-0.255469,0.142969,0.096875) to (-0.248437,0.222656,0.366406) texture "blocks:peka_silver"
+@box from (-0.258594,0.148438,0.157813) to (-0.255469,0.214063,0.30625) texture "blocks:peka_bone" {
   @part tags (west) texture "blocks:peka_fdd_plate" region (0,0,1,1)
 }
-@box from (-0.270313,0.078125,0.046875) to (-0.264062,0.203125,0.0625) texture "blocks:peka_slate"
-@box from (-0.273438,0.171875,0.046875) to (-0.269531,0.1875,0.0625) texture "blocks:peka_silver"
-@box from (-0.270313,0.078125,0.328125) to (-0.264062,0.203125,0.34375) texture "blocks:peka_slate"
-@box from (-0.273438,0.171875,0.328125) to (-0.269531,0.1875,0.34375) texture "blocks:peka_silver"
-@box from (-0.21875,0.0546875,0) to (-0.15625,0.0859375,0.015625) texture "blocks:peka_wire"
-@box from (-0.203125,0.015625,0) to (-0.171875,0.0625,0.015625) texture "blocks:peka_red"
-@box from (-0.171875,0.015625,0) to (-0.15625,0.0625,0.015625) texture "blocks:peka_gold"
+@box from (-0.259375,0.0625,0.101562) to (-0.255469,0.196875,0.114062) texture "blocks:peka_slate"
+@box from (-0.261719,0.171875,0.101562) to (-0.259375,0.184375,0.114062) texture "blocks:peka_silver"
+@box from (-0.259375,0.0625,0.35) to (-0.255469,0.196875,0.3625) texture "blocks:peka_slate"
+@box from (-0.261719,0.171875,0.35) to (-0.259375,0.184375,0.3625) texture "blocks:peka_silver"

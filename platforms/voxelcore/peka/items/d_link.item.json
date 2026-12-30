@@ -1,0 +1,8 @@
+{
+    "icon-type": "block",
+    "icon": "peka:d_link_preview",
+    "description": "peka.tip.link",
+    "model-name": "peka_link_hand",
+    "placing-block": "core:air",
+    "script-name": "cable_item"
+}

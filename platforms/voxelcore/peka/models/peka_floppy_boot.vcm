@@ -4,8 +4,8 @@
 @box from (-0.214062,0.0107812,-0.435937) to (0.214062,0.0120312,-0.0234375) texture "blocks:peka_slate" {
   @part tags (top) texture "blocks:peka_floppy" region (0,0,1,1)
 }
-@box from (-0.15625,-0.0128125,-0.454688) to (0.140625,-0.0101562,-0.289062) texture "blocks:peka_steel"
-@box from (-0.15625,-0.0109375,-0.455469) to (0.140625,0.0109375,-0.452969) texture "blocks:peka_silver"
+@box from (-0.15625,-0.0128125,-0.454688) to (0.140625,-0.0107812,-0.289062) texture "blocks:peka_steel"
+@box from (-0.15625,-0.0107812,-0.455469) to (0.140625,0.0120313,-0.452969) texture "blocks:peka_silver"
 @box from (-0.15625,0.0120313,-0.454688) to (0.140625,0.0139063,-0.289062) texture "blocks:peka_silver" {
   @part tags (top) texture "blocks:peka_shutter" region (0,0,1,1)
 }

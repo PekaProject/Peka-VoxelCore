@@ -1,0 +1,28 @@
+@bone move (0.5,0.0328125,0.578125) {
+  @bone rotate (0,0,0) {
+@box from (-0.5,-0.0253125,-0.0253125) to (0.5,0.0253125,0.0253125) texture "blocks:peka_ink" {
+  @part tags (top) texture "blocks:peka_wire" region (0,0,1,1)
+}
+  }
+}
+@bone move (0.421875,0,0.578125) {
+@box from (-0.0273438,0,-0.0609375) to (0.0273438,0.00796875,0.0609375) texture "blocks:peka_steel"
+@box from (-0.026875,0.00796875,-0.0375) to (0.026875,0.0607812,-0.0260937) texture "blocks:peka_steel"
+@box from (-0.026875,0.00796875,0.0260937) to (0.026875,0.0607812,0.0375) texture "blocks:peka_steel"
+@box from (-0.026875,0.0607813,-0.0375) to (0.026875,0.0720313,0.0375) texture "blocks:peka_silver"
+@box from (-0.0146875,0.0720313,-0.0375) to (0.0146875,0.0739063,0.0375) texture "blocks:peka_amber"
+}
+@bone move (0.5,0.0328125,0.421875) {
+  @bone rotate (0,0,0) {
+@box from (-0.5,-0.0253125,-0.0253125) to (0.5,0.0253125,0.0253125) texture "blocks:peka_cable_blue" {
+  @part tags (top) texture "blocks:peka_cable_sky" region (0,0,1,1)
+}
+  }
+}
+@bone move (0.578125,0,0.421875) {
+@box from (-0.0273438,0,-0.0609375) to (0.0273438,0.00796875,0.0609375) texture "blocks:peka_steel"
+@box from (-0.026875,0.00796875,-0.0375) to (0.026875,0.0607812,-0.0260937) texture "blocks:peka_steel"
+@box from (-0.026875,0.00796875,0.0260937) to (0.026875,0.0607812,0.0375) texture "blocks:peka_steel"
+@box from (-0.026875,0.0607813,-0.0375) to (0.026875,0.0720313,0.0375) texture "blocks:peka_silver"
+@box from (-0.0146875,0.0720313,-0.0375) to (0.0146875,0.0739063,0.0375) texture "blocks:peka_cable_blue"
+}

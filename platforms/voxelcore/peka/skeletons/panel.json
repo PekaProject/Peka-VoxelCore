@@ -1,5 +1,8 @@
 {
     "root": {
-        "nodes": [{"name": "picture", "model": "peka_picture"}]
+        "nodes": [
+            {"name": "picture", "model": "peka_picture"},
+            {"name": "readout"}
+        ]
     }
 }

@@ -26,14 +26,7 @@ function notebook.place(x, y, z, pid, normal)
         data = inventory.get_data(bag, slot, key)
     end
     local id = block.index("peka:n12")
-    local camera = vc.is_client() and cameras.get(player.get_camera(pid))
-    local front = camera and camera:get_front() or {0, 0, -1}
-    local rotation, best = 0, 1
-    for i = 0, 3 do
-        local dx, _, dz = block.get_Z(id, i)
-        local d = dx * front[1] + dz * front[3]
-        if d < best then rotation, best = i, d end
-    end
+    local rotation = handheld.rotation(pid, id)
     block.place(x, y, z, id, rotation, pid)
     local box = chassis.get(x, y, z)
     if not box or box.id ~= id then return end

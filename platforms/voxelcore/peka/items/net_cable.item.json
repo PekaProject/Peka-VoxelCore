@@ -1,0 +1,8 @@
+{
+    "icon-type": "block",
+    "icon": "peka:net_cable_preview",
+    "description": "peka.tip.ethernet",
+    "model-name": "peka_lan_hand",
+    "placing-block": "core:air",
+    "script-name": "cable_item"
+}

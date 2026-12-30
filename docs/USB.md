@@ -2,6 +2,8 @@
 
 English · [Русский](ru/USB.md)
 
+[Sharing files with Shared USB](ASSEMBLY.md#sharing-files-with-shared-usb) Each drive holds 64 MiB and up to 1,023 entries. Names can use up to 47 UTF-8 bytes. PekOS skips names starting with a dot.
+
 On the D2, T40 and A14, port 1 is on the left and port 2 is on the right. On the [N12](ASSEMBLY.md#n12-laptop) both ports are on the left, with port 1 near the screen and port 2 near the player. Type `dev` in PekOS to see the protocol and version. [Shared USB](https://github.com/PekaProject/Peka-Computer/blob/main/docs/HARDWARE.md#shared-usb) has a separate file interface.
 
 ## PekOS programs
@@ -72,7 +74,7 @@ Writing a kernel? See [M1 port 44](https://github.com/PekaProject/Peka-Computer/
 
 ## Creative USB
 
-Inserting a drive with protocol `peka:creative` version 1 allows every program on this PC to interact with the world. Enable cheats and set `creative=true` in the mod configuration. Removing the device revokes access and clears the queue. Blocks already placed stay in the world.
+`peka:creative` version 1 requires cheats and `creative=true`. All programs on the PC gain access. Removal revokes access and clears the queue. World changes persist.
 
 Operation 1 takes a method name and tab-separated arguments without a trailing newline, up to 1024 bytes per request and 128 per argument. One request might be `block.get\t12\t65\t18`. Replies also use tabs and encode booleans as 1 or 0. To list the methods available in your version of VoxelCore, run the following.
 

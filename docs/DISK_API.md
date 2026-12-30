@@ -2,7 +2,7 @@
 
 English · [Русский](ru/DISK_API.md)
 
-A VoxelCore pack can add a read-only floppy for the standard Peka drive. Applications from the [PekOS catalog](https://github.com/PekaProject/PekOS/blob/main/docs/APPS.md) can be installed without one.
+A VoxelCore pack can add a read-only floppy for the standard Peka drive.
 
 ## Adding a disk to your pack
 
@@ -22,4 +22,4 @@ The item name including the pack prefix can take up to 64 bytes. Peka looks only
 
 The [drive](../platforms/voxelcore/peka/modules/storage.lua) opens the pack image read-only. Each drive has its own position. The snapshot stores the image size and checksum, so it can omit the disk contents.
 
-`task test:disk-api` opens an isolated world with two small images. The [DEV and SRC disks](../tests/dev_disks/scripts/world.lua) use the same API in `task dev`.
+The [DEV and SRC disks](../tests/dev_disks/scripts/world.lua) use the same API in `task dev`.

@@ -15,5 +15,19 @@
         1,
         0.1,
         0.46
-    ]
+    ],
+    "fields": {
+        "output": {
+            "type": "int32"
+        },
+        "src_x": {
+            "type": "int32"
+        },
+        "src_y": {
+            "type": "int32"
+        },
+        "src_z": {
+            "type": "int32"
+        }
+    }
 }

@@ -1,10 +1,13 @@
 -- Each packet starts with a version and opcode. b/h/u are unsigned 8/16/32-bit fields, i is a
 -- signed coordinate and s consumes the remaining bytes.
-local M = { version = 2, chunk = 24576, up = 2048, down = 24640 }
+local M = { version = 3, chunk = 24576, up = 2048, down = 24640 }
 
 local requests = {
     H = "u",                -- Connection ID, zero after state loss
     O = "iiibu",            -- Block, action, held item
+    D = "iiibb",            -- Physical display, control and value
+    W = "biiihh",           -- Wall release, left, right or drag, tile and point on its face
+    T = "iiiiiib",          -- Peripheral, D-Link source, output (2 restores automatic selection)
     X = "u",                -- Close session
     C = "uubbhu",           -- Session, revision, command, port, player slot, item
     L = "uubbs",            -- LAN settings, name length, keep password
@@ -26,13 +29,22 @@ local replies = {
     e = "u",                -- End stream
     j = "uuhbs",            -- Session (zero for world), block, rate, volume, stereo PCM
     p = "iiibs",            -- Case appearance and installed parts
-    g = "iiibb"             -- Display output or speaker state
+    g = "iiibbiiibbb"       -- Output, mute, source (Y+1), off/LED flags, brightness and volume
 }
+
+M.dials = { "power", "brightness", "volume", "output" }
 
 M.open = {
     use = 0, case = 1, monitor = 2, switch = 3, cover = 4, drive = 5,
     power = 6, force = 7, reset = 8, usb1 = 9, usb2 = 10, router = 11
 }
+for i = 1, 8 do M.open["slot" .. i] = 11 + i end
+M.open.pickup = M.open.slot8 + 1
+for i = 0, 3 do M.open["place" .. i] = M.open.pickup + 1 + i end
+for i = 0, 3 do M.open["empty" .. i] = M.open.place3 + 1 + i end
+for i = 0, 5 do M.open["lay" .. i] = M.open.empty3 + 1 + i end
+M.open.cut1, M.open.cut2 = M.open.lay5 + 1, M.open.lay5 + 2
+M.open.resetUp = M.open.cut2 + 1
 M.command = { start = 1, stop = 2, cover = 3, background = 4, exchange = 5, display = 6 }
 
 local char, floor = string.char, math.floor

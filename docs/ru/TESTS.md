@@ -2,17 +2,20 @@
 
 [English](../TESTS.md) · Русский
 
+[M1](HOST.md) · [Устройства](DEVICE_API.md) · [Дискеты](DISK_API.md) · [USB](USB.md)
+
 Установите Git, Python 3.10+, [Task](https://taskfile.dev/) и [d2cc](https://github.com/PekaProject/D2/blob/main/docs/ru/D2CC.md). В корне репозитория выполните `task package`. Скрипт скачает версии из [peka.lock](../../peka.lock) и положит ZIP в `dist`. Для сборки распакованного пака в `build/content/peka` есть `task build`.
 
-Для запуска укажите в `VOXELCORE_ROOT` каталог с исполняемым файлом игры и папкой `res`. Команда `task play` открывает отдельный постоянный мир. [Как мод подключает плату M1](HOST.md)
+Для релизной сборки нужны LLVM и Clang 21. До первой сборки можно указать `CLANG` (путь к компилятору) и `LLVM_DIR` (каталог с `LLVMConfig.cmake`).
+
+Для `task play` укажите в `VOXELCORE_ROOT` каталог с игрой и `res`. Мир сохраняется между запусками.
 
 ## Программы и диски
 
-- `task dev` открывает мир разработки. Вставьте синюю дискету **DEV**, выполните `A:/setup`, нажмите Y и выньте дискету. На коричневой **SRC** лежат исходники системы и инструментов.
+- `task dev` открывает мир с инструментами DEV (`A:/setup`) и исходниками SRC.
+- `task os -- --monitors` подключает две видеостены и монитор.
 - `task os -- --data build/data.img` добавляет в инвентарь [дискету с программой](https://github.com/PekaProject/PekOS/blob/main/docs/ru/OS.md#собственная-программа). Загрузите PekOS, смените дискету и выполните `A:/games/hello`.
 - `task desk -- --data build/counter.img` открывает рабочий стол. Вставьте [диск со счётчиком](https://github.com/PekaProject/PekOS/blob/main/docs/ru/DESK.md#собственное-окно) и откройте `A:/APPS/COUNTER.D2`.
-
-В последних двух командах замените путь после `--data` на путь к готовому образу из проекта PekOS.
 
 ### Своя загрузочная дискета
 
@@ -28,8 +31,6 @@ task package -- --boot build/kernel.img --boot-label "Kernel SDK"
 `--boot` принимает образ D2B1 до 16 МиБ. Он заменит установочную дискету в готовом ПК. Результат появится в `build/custom/content/peka` и `dist/Peka-<версия>-custom.zip`. Используйте одну сборку в пределах мира. Чтобы загрузиться с дискеты при уже установленной ОС, выберите FDD в меню загрузки M1.
 
 ## Проверки
-
-Выберите проверку по изменению. Для игры скрипты создают временный профиль.
 
 | Что изменилось | Команда |
 | --- | --- |
@@ -51,13 +52,11 @@ task package -- --boot build/kernel.img --boot-label "Kernel SDK"
 
 ## Проверка выпуска
 
-Положите скачанный архив [PekOS](https://pekaproject.github.io/PekOS/pekos/PekOS.zip) в корень проекта. Чтобы установить Dev с настоящего канала и выполнить программу на C внутри гостевой системы, запустите
+Положите [PekOS.zip](https://pekaproject.github.io/PekOS/pekos/PekOS.zip) в корень проекта. Проверка устанавливает Dev из каталога и запускает программу на C.
 
 ```sh
 task package
-task test:update -- --live PekOS.zip --pack dist/Peka-1.0.2.zip --apps
+task test:update -- --live PekOS.zip --pack dist/Peka-1.1.0.zip --apps
 ```
 
 Для проверки обновления с более ранней версии нужен архив системы с тем же адресом канала. Сценарий берёт копию `hdd.img` из ZIP.
-
-[Устройства](DEVICE_API.md) · [Дискеты](DISK_API.md) · [USB](USB.md)

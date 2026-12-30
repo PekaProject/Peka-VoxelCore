@@ -134,22 +134,25 @@ return function(box,pid,shoot,app,test,frames)
     if not game then shoot("os-setup") end
     test.press("enter")
     wait("Подтверждение",function(m) return installer(m)=="format" end)
-    input("y")
-    wait("Окончание установки",function(machine)
-        local state=screen(machine)
-        return installer(machine)=="done" or state:find("C:/>",1,true)
-    end)
-    assert(installer(pc)=="done")
+    -- test.fill also sends Enter, which can accept the restart dialog.
+    click(180,319)
+    wait("Окончание установки",function(machine) return installer(machine)=="done" end,12)
     assert(inventory.get_data(box.inv,6,"peka:medium"))
     local previous=pc
-    click(438,319)
-    wait("Перезагрузка установщика",function(machine) return machine~=previous and machine.bios and machine.bus end,12)
-    panel=env("display").document
     test.click(panel.cabinet)
     frames(2)
     local ui=env("case")
     test.click(ui.document.part8,{button="right"})
     assert(not case.get(x,y,z).parts.medium and not ui.document.medium.visible,"Установочная дискета осталась в приводе")
+    test.click(ui.document.start)
+    frames(3)
+    panel=env("display").document
+    assert(pc==previous and installer(pc)=="done")
+    click(438,319)
+    wait("Перезагрузка установщика",function(machine) return machine~=previous and machine.bios and machine.bus end,12)
+    test.click(env("display").document.cabinet)
+    frames(2)
+    ui=env("case")
     ui.power_off()
     wait("Штатное выключение после установки",function() return not terminal.powered(box) end)
     pc=nil
@@ -157,7 +160,7 @@ return function(box,pid,shoot,app,test,frames)
         profile.pressed=function(name) return name=="key:left-shift" end
     end
     ui.power_on()
-    assert(not pc and ui.document.start.text=="К экрану")
+    assert(not pc and ui.document.start.text==gui.str("case.screen","peka"))
     ui.power_on()
     if os.getenv("D2_DESK")=="yes" then return desk() end
     text("C:/>")

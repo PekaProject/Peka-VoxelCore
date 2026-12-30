@@ -1,0 +1,3 @@
+@box from (0,-0.0253125,-0.0253125) to (1,0.0253125,0.0253125) texture "blocks:peka_ink" {
+  @part tags (top) texture "blocks:peka_wire" region (0,0,1,1)
+}

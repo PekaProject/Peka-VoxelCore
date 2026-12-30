@@ -175,7 +175,10 @@ local function display(pixels, state, w, message, h)
         if state == "restart" then return end
         controls.leave()
         if state ~= "off" and state ~= "halt" then
-            time.post_runnable(function() gui.alert(tostring(state) .. " " .. tostring(w or "")) end)
+            time.post_runnable(function()
+                local text = require("peka:text")
+                gui.alert(text(tostring(state)) .. " " .. tostring(w or ""))
+            end)
         end
         return
     end

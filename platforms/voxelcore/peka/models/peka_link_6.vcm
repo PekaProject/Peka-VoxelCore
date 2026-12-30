@@ -1,0 +1,35 @@
+@bone move (0.164062,0.0328125,0.578125) {
+  @bone rotate (0,0,0) {
+@box from (-0.164062,-0.0253125,-0.0253125) to (0.164062,0.0253125,0.0253125) texture "blocks:peka_ink" {
+  @part tags (top) texture "blocks:peka_wire" region (0,0,1,1)
+}
+  }
+}
+@bone move (0.358594,0.0328125,0.585625) {
+  @bone rotate (0,-13.8287,0) {
+@box from (-0.038097,-0.0253125,-0.0253125) to (0.038097,0.0253125,0.0253125) texture "blocks:peka_ink" {
+  @part tags (top) texture "blocks:peka_wire" region (0,0,1,1)
+}
+  }
+}
+@bone move (0.397969,0.0328125,0.602031) {
+  @bone rotate (0,-45,0) {
+@box from (-0.0193141,-0.0253125,-0.0253125) to (0.0193141,0.0253125,0.0253125) texture "blocks:peka_ink" {
+  @part tags (top) texture "blocks:peka_wire" region (0,0,1,1)
+}
+  }
+}
+@bone move (0.414375,0.0328125,0.641406) {
+  @bone rotate (0,-76.1713,0) {
+@box from (-0.038097,-0.0253125,-0.0253125) to (0.038097,0.0253125,0.0253125) texture "blocks:peka_ink" {
+  @part tags (top) texture "blocks:peka_wire" region (0,0,1,1)
+}
+  }
+}
+@bone move (0.421875,0.0328125,0.835938) {
+  @bone rotate (0,-90,0) {
+@box from (-0.164062,-0.0253125,-0.0253125) to (0.164062,0.0253125,0.0253125) texture "blocks:peka_ink" {
+  @part tags (top) texture "blocks:peka_wire" region (0,0,1,1)
+}
+  }
+}

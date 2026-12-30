@@ -1,6 +1,8 @@
 {
+    "stack-size": 1,
     "icon-type": "block",
     "icon": "peka:t40_preview",
-    "description": "ПКМ - готовый ПК. Shift + ПКМ - пустой корпус.",
+    "description": "peka.tip.case",
+    "placing-block": "core:air",
     "script-name": "case_item"
 }

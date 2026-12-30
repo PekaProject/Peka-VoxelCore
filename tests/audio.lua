@@ -54,7 +54,9 @@ local function main()
         return machine.cpu.value
     end
     step(0.1)
-    assert(request(20,0)==27 and request(11,0)==0)
+    local capabilities=request(20,0)
+    assert(capabilities==27+(card.output.input and 32 or 0),"Флаги звуковой карты  "..capabilities)
+    assert(request(11,0)==0)
     local raw={}
     for i=1,1102 do
         local v=math.floor(3500*math.sin(2*math.pi*i*330/11025))

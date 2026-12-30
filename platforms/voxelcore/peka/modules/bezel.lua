@@ -1,9 +1,12 @@
+local text=require("peka:text")
 -- Scale GUI rectangles only.
 
 local controls = require("peka:controls")
 local cursor = require("peka:cursor")
 local settings = require("peka:preferences")
 local mechanics = require("peka:mechanics")
+local monitors = require("peka:monitors")
+local knobs = require("peka:dials")
 
 local M = {}
 
@@ -14,10 +17,10 @@ local hideAt, scrollX, scrollY, scrollUntil
 
 local dials = { "sizeDial", "lightDial", "volumeDial" }
 local marks = { "sizeMark", "lightMark", "volumeMark" }
-local names = { "Размер", "Яркость", "Громкость" }
+local names = { "display.size", "display.brightness", "display.volume" }
 local fields = { "size", "brightness", "volume" }
 
-local geometry
+local geometry, display, device, brightness, volume
 
 local function shape(lcd)
     flat = lcd
@@ -65,9 +68,9 @@ local function bar()
     doc.mode.visible = not locked and not keyboard
     doc.capture.visible = locked or keyboard
     doc.capture.size = { size - 29, 22 }
-    doc.capture.text = zoom and string.format("Вид   %.1f×     ЛКМ / Enter   Готово", zoom)
-        or (locked and not (keyboard and controls.desktop()) and controls.label .. "   Мышь"
-            or "ПК    " .. controls.label .. "   Вид")
+    doc.capture.text = zoom and string.format(text("display.camera"), zoom)
+        or (locked and not (keyboard and controls.desktop()) and text(controls.label) .. "   " .. text("display.mouse")
+            or text("display.pcMode") .. "    " .. text(controls.label) .. "   " .. text("display.look"))
     doc.divider.pos = { size, 7 }
     doc.hint.pos = { size + 13, 5 }
     doc.shrink.visible = full
@@ -83,7 +86,7 @@ function M.capture(active, scale)
 end
 
 local function instrument(i)
-    local value = settings[fields[i]]
+    local value = (device and device[fields[i]]) or settings[fields[i]]
     local level = value / 100
 
     if i == 1 then
@@ -96,7 +99,7 @@ local function instrument(i)
 
     scaled(doc[marks[i]], frameW - 18, geometry.rail[2] + 24 + (i - 1) * 84 + 33 * (1 - math.max(0, math.min(1, level))),
         9, 2)
-    doc[dials[i]].tooltip = names[i] .. "  " .. value .. "%"
+    doc[dials[i]].tooltip = text(names[i]) .. "  " .. value .. "%"
 end
 
 local function layout(view)
@@ -141,9 +144,9 @@ local function layout(view)
     rect(doc.well, x, y, w, h)
     rect(doc.output, x + 16, y + 16, w - 32, h - 32)
     local dx, dy, iw, ih = cursor.fit(w, h, glassW, glassH, settings.integer)
-    local fit = settings.integer and "Целые пиксели" or "Вписать"
+    local fit = settings.integer and text("display.integer") or text("display.fit")
     local hint = fit .. "   " .. glassW .. "×" .. glassH
-    doc.expand.tooltip = "На весь экран     " .. hint
+    doc.expand.tooltip = text("display.full") .. "     " .. hint
     doc.shrink.tooltip = hint
     for _, node in ipairs({ doc.screen, doc.glass, doc.shade }) do
         rect(node, x + dx, y + dy, iw, ih)
@@ -159,7 +162,9 @@ local frames = {
     [6] = { name = "N12", src = "gui/n12", flat = true }
 }
 
-function M.open(document, external)
+function M.open(document, external, panel)
+    display, device = panel, panel and panel.cells[1]
+    brightness, volume = nil, nil
     doc, keyboard, full, locked, dirty = document, external == 2, false, false, false
     glassW, glassH = 640, 400
     scrollUntil = 0
@@ -174,7 +179,7 @@ end
 
 function M.close()
     if dirty then settings.save() end
-    doc, dirty = nil, nil
+    doc, dirty, display, device = nil, nil, nil, nil
 end
 
 function M.dimensions(width, height)
@@ -198,9 +203,32 @@ function M.fit()
     layout(gui.get_viewport())
 end
 
+function M.external()
+    return display ~= nil
+end
+
+function M.off()
+    if display and knobs.set(display, "power", 0) then controls.leave() end
+end
+
+local function refresh()
+    local g = monitors.at(device.x, device.y, device.z)
+    if not g or g.off or g.id ~= display.id then return end
+    display, device = g, g.cells[1]
+    if device.brightness ~= brightness or device.volume ~= volume then
+        brightness, volume = device.brightness, device.volume
+        instrument(2)
+        instrument(3)
+    end
+end
+
 function M.turn(i, delta)
     if not doc or full or keyboard or locked then return end
     local key = fields[i]
+    if display and i > 1 then
+        if doc.power.enabled and knobs.turn(display, key, delta) then refresh() end
+        return
+    end
     if delta == 0 then
         settings[key] = 100
     elseif i == 1 then
@@ -225,6 +253,7 @@ end
 
 function M.tick()
     if not doc then return end
+    if display then refresh() end
     local view = gui.get_viewport()
     if view[1] ~= vw or view[2] ~= vh then layout(view) end
     if keyboard or doc.consent.visible then return end

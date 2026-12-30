@@ -10,6 +10,18 @@ return function(lab)
     local open = wire.pack("O", -1, 25, -2147483648, wire.open.use, 7)
     local op, x, y, z, action, held = wire.unpack(open, true)
     assert(op == "O" and x == -1 and y == 25 and z == -2147483648 and action == 0 and held == 7)
+    local _, finger, tx, ty, tz, u, v = wire.unpack(wire.pack("W", 2, -11, 12, 9, 65535, 0), true)
+    assert(finger == 2 and tx == -11 and ty == 12 and tz == 9 and u == 65535 and v == 0)
+    local _, _, _, _, _, _, _, _, _, lamps, light, volume =
+        wire.unpack(wire.pack("g", 2, 1, 0, 0, 0, 0, 0, 0, 6, 20, 85))
+    assert(lamps == 6 and light == 20 and volume == 85)
+    local actions = {}
+    for _, code in pairs(wire.open) do
+        assert(not actions[code])
+        actions[code] = true
+        local _, _, _, _, received = wire.unpack(wire.pack("O", 0, 0, 0, code, 0), true)
+        assert(received == code)
+    end
     for i = 0, #open - 1 do assert(not wire.unpack(open:sub(1, i), true)) end
     assert(not wire.unpack(open) and not wire.unpack(open .. "x", true))
     assert(not wire.unpack(string.char(255) .. open:sub(2), true))
@@ -185,6 +197,13 @@ return function(lab)
     assert(input.apply(guest, flags, a, b, c, d, points, data))
     assert(guest.keys == 4 and guest.keyboardState[2].mask == 4 and guest.textQueue[1] == 1071)
     assert(guest.mouseQueue[1].x == -21 and guest.mouseQueue[1].wheel == -3)
+    for _ = 1, 2 do
+        assert(input.apply(guest, 0, 0, 0, 8192, 4, 0, ""))
+        assert(guest.locks == 3)
+    end
+    assert(input.apply(guest, 0, 0, 0, 0, 0, 0, ""))
+    assert(input.apply(guest, 0, 0, 0, 8192, 0, 0, ""))
+    assert(guest.locks == 2)
     local board = audio.device(false)
     local out = board.output
     local now = lab.time()

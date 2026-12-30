@@ -1,6 +1,7 @@
 {
     "icon-type": "sprite",
     "icon": "items:d2_usb",
+    "description": "peka.tip.shared",
     "model-name": "peka_usb_hand",
     "stack-size": 1
 }

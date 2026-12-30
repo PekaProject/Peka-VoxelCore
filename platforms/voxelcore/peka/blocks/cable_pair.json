@@ -1,0 +1,35 @@
+{
+    "rotation": "pipe",
+    "material": "base:metal",
+    "script-name": "cable",
+    "hitbox": [
+        0.18,
+        0,
+        0.18,
+        0.64,
+        0.19,
+        0.64
+    ],
+    "light-passing": true,
+    "sky-light-passing": true,
+    "obstacle": false,
+    "base:durability": -1,
+    "texture": "peka_wire",
+    "model": "none",
+    "hidden": true,
+    "breakable": false,
+    "state-based": {
+        "offset": 0,
+        "bits": 2,
+        "variants": [
+            {
+                "model": "custom",
+                "model-name": "peka_pair_x"
+            },
+            {
+                "model": "custom",
+                "model-name": "peka_pair_z"
+            }
+        ]
+    }
+}

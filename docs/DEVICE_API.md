@@ -2,11 +2,11 @@
 
 English · [Русский](ru/DEVICE_API.md)
 
-A VoxelCore pack can add a handheld computer. Supply the item, model, buttons and bootable hard drive image. Peka handles startup, display, sound and sleep. Other computers keep working with the pack disabled.
+Supply an item, model, buttons and bootable drive image for a handheld PC. Peka handles startup, display, sound and sleep.
 
 ## Minimal example
 
-[peka:device_api](../platforms/voxelcore/peka/modules/device_api.lua) version 1 ships with [Peka 1.0.2](https://github.com/PekaProject/Peka-VoxelCore/releases/tag/peka-v1.0.2). Add `!peka@>=1.0.2` as a dependency in `package.json`. This example uses the pack ID `player`.
+For [peka:device_api](../platforms/voxelcore/peka/modules/device_api.lua) version 1, add `!peka@>=1.0.2` to the dependencies in `package.json`. The sample pack ID is `player`.
 
 1. Declare `player:unit` with `stack-size` 1 and `script-name` set to `unit`. Assign a regular in-hand item model.
 2. Save your boot image as `disks/system.img`. Try a [PekOS hard drive](https://github.com/PekaProject/PekOS/blob/main/docs/OS.md) with a [custom startup menu](https://github.com/PekaProject/PekOS/blob/main/docs/DEVELOPMENT.md#your-own-menu-and-kernel).

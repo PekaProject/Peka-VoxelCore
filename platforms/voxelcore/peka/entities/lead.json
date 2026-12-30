@@ -1,0 +1,14 @@
+{
+    "components": [],
+    "skeleton-name": "peka:lead",
+    "hitbox": [
+        0.01,
+        0.01,
+        0.01
+    ],
+    "body-type": "static",
+    "save": false,
+    "selectable": false,
+    "blocking": false,
+    "solid": false
+}

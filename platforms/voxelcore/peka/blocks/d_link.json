@@ -1,21 +1,22 @@
 {
-    "texture": "peka_shadow",
-    "model": "custom",
-    "model-name": "peka_link_0",
-    "rotation": "pane",
+    "rotation": "pipe",
     "material": "base:metal",
-    "script-name": "monitor",
+    "script-name": "cable",
     "hitbox": [
-        0.31,
+        0.18,
         0,
-        0.31,
-        0.38,
-        0.14,
-        0.38
+        0.18,
+        0.64,
+        0.19,
+        0.64
     ],
     "light-passing": true,
     "sky-light-passing": true,
     "obstacle": false,
+    "base:durability": 0.15,
+    "texture": "peka_ink",
+    "model": "custom",
+    "model-name": "peka_link_0",
     "state-based": {
         "offset": 0,
         "bits": 4,
@@ -24,16 +25,10 @@
                 "model-name": "peka_link_1"
             },
             {
+                "model-name": "peka_link_2"
+            },
+            {
                 "model-name": "peka_link_3"
-            },
-            {
-                "model-name": "peka_link_17"
-            },
-            {
-                "model-name": "peka_link_19"
-            },
-            {
-                "model-name": "peka_link_51"
             },
             {
                 "model-name": "peka_link_4"
@@ -42,19 +37,34 @@
                 "model-name": "peka_link_5"
             },
             {
+                "model-name": "peka_link_6"
+            },
+            {
                 "model-name": "peka_link_7"
             },
             {
-                "model-name": "peka_link_21"
-            },
-            {
-                "model-name": "peka_link_23"
-            },
-            {
-                "model-name": "peka_link_55"
-            },
-            {
                 "model-name": "peka_link_8"
+            },
+            {
+                "model-name": "peka_link_9"
+            },
+            {
+                "model-name": "peka_link_10"
+            },
+            {
+                "model-name": "peka_link_11"
+            },
+            {
+                "model-name": "peka_link_12"
+            },
+            {
+                "model-name": "peka_link_13"
+            },
+            {
+                "model-name": "peka_link_14"
+            },
+            {
+                "model-name": "peka_link_15"
             }
         ]
     }

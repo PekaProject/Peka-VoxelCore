@@ -17,7 +17,10 @@
         "computer_preview",
         "t40_preview",
         "a14_preview",
-        "n12_preview"
+        "n12_preview",
+        "cable_pair",
+        "d_link_preview",
+        "net_cable_preview"
     ],
     "items": [
         "d2_m1",
@@ -38,19 +41,24 @@
         "d2_data",
         "d2_data32",
         "d2_hd32",
+        "tester",
         "d2_pt80",
         "d2_usb",
         "d2_creative",
         "computer.item",
         "t40.item",
         "a14.item",
-        "n12.item"
+        "n12.item",
+        "d_link.item",
+        "net_cable.item"
     ],
     "entities": [
         "activity",
         "interior",
         "panel",
         "switches",
-        "usb_tip"
+        "usb_tip",
+        "lead",
+        "keybed"
     ]
 }
