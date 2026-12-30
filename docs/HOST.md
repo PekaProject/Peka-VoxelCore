@@ -28,7 +28,7 @@ In single player, a loaded chunk keeps the computer running. The board stores `p
 
 After serving network peers, the open PC gets a double share, at least a third of the remaining time. Waiting or presenting a frame leaves time for another PC. If the budget runs out, the next pass starts with the first PC missed.
 
-[config.lua](../platforms/voxelcore/peka/modules/config.lua) sets `worldRamMiB` to 96 by default. This counts guest RAM across all PCs. Host stacks, translated code and devices use additional memory. A [dedicated server](MULTIPLAYER.md) has its own tick budget.
+[config.lua](../platforms/voxelcore/peka/modules/config.lua) sets `worldRamMiB` to 96 by default. This counts guest RAM across all PCs. Host stacks, translated code and devices use additional memory. Mods in the same Lua state share the LuaJIT cache set by Peka (8,000 traces and 8 MiB of machine code). A [dedicated server](MULTIPLAYER.md) has its own tick budget.
 
 ## Displays
 

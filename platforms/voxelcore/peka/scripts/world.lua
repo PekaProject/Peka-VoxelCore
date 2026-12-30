@@ -1,3 +1,11 @@
+-- D2 runs locally in single player and on the server in multiplayer.
+-- On Apple Silicon a second code area can flush the shared LuaJIT cache.
+if jit and jit.opt and jit.opt.start then
+    local area = jit.os == "OSX" and jit.arch == "arm64" and 8192 or 64
+    local ok, err = pcall(jit.opt.start, "sizemcode=" .. area, "maxmcode=8192", "maxtrace=8000")
+    if not ok then print("Peka", err) end
+end
+
 local terminal = require("peka:terminal")
 local usb = require("peka:usb_api")
 local creative = require("peka:creative")
